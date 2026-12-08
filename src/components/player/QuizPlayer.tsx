@@ -22,6 +22,7 @@ import { QuestionRenderer } from "./QuestionRenderer";
 import { SaveIndicator, type AutoSaveStatus } from "./SaveIndicator";
 import { buildQuestionPath, getNextQuestionId } from "@/lib/quiz/flow";
 import { calculateQuizReport } from "@/lib/quiz/results";
+import { TrackingPixels } from "./TrackingPixels";
 
 interface StoredSessionData {
   resumeToken: string;
@@ -49,9 +50,12 @@ export function QuizPlayer({
   const { theme, settings, questions } = snapshot;
   const sessionKey = `quizpulse_session_${snapshot.quizId}`;
   const localCacheKey = `quizpulse_cache_${snapshot.quizId}`;
+  const requiresExplicitConsent =
+    settings.privacy.enabled && settings.privacy.requireConsent;
+  const showStartScreen = settings.welcome.enabled || requiresExplicitConsent;
 
   const [step, setStep] = React.useState<"welcome" | "question" | "ending">(
-    settings.welcome.enabled ? "welcome" : "question"
+    showStartScreen ? "welcome" : "question"
   );
   const [currentIndex, setCurrentIndex] = React.useState(0);
   const [answers, setAnswers] = React.useState<Record<string, QuizAnswerValue>>({});
@@ -315,7 +319,7 @@ export function QuizPlayer({
     localStorage.removeItem(sessionKey);
     localStorage.removeItem(localCacheKey);
     setCurrentIndex(0);
-    setStep(settings.welcome.enabled ? "welcome" : "question");
+    setStep(showStartScreen ? "welcome" : "question");
     await ensureServerSession(consentChecked, true);
   }
 
@@ -604,7 +608,7 @@ export function QuizPlayer({
     setValidationError(null);
     if (currentIndex > 0) {
       setCurrentIndex((i) => i - 1);
-    } else if (settings.welcome.enabled) {
+    } else if (showStartScreen) {
       setStep("welcome");
     }
   }
@@ -631,6 +635,18 @@ export function QuizPlayer({
         fontFamily: getFontFamilyCss(theme.fontFamily),
       }}
     >
+      <TrackingPixels
+        quizId={snapshot.quizId}
+        config={settings.tracking}
+        active={
+          !settings.privacy.enabled ||
+          !settings.privacy.requireConsent ||
+          consentChecked
+        }
+        completed={step === "ending"}
+        isPreview={isPreview}
+      />
+
       {isPreview && (
         <div className="bg-amber-500 px-4 py-1.5 text-center text-xs font-semibold text-slate-950">
           Modo Pré-visualização (rascunho) — respostas não são gravadas
@@ -762,32 +778,42 @@ export function QuizPlayer({
                   transition={{ duration: 0.2 }}
                   className="text-center space-y-5"
                 >
-                  {settings.welcome.imageUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={settings.welcome.imageUrl}
-                      alt={settings.welcome.title}
-                      className="mx-auto max-h-56 rounded-xl object-cover"
-                    />
-                  )}
-                  <h1 className={`font-bold leading-tight ${textSizes.title}`}>
-                    {settings.welcome.title}
-                  </h1>
-                  <p
-                    className={textSizes.description}
-                    style={{ color: theme.mutedTextColor }}
-                  >
-                    {settings.welcome.description}
-                  </p>
-                  {settings.welcome.showQuestionCount && (
-                    <p
-                      className="text-xs font-medium"
-                      style={{ color: theme.mutedTextColor }}
-                    >
-                      {questions.length}{" "}
-                      {questions.length === 1 ? "pergunta" : "perguntas"} ·
-                      Respostas salvas automaticamente
-                    </p>
+                  {settings.welcome.enabled ? (
+                    <>
+                      {settings.welcome.imageUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={settings.welcome.imageUrl}
+                          alt={settings.welcome.title}
+                          className="mx-auto max-h-56 rounded-xl object-cover"
+                        />
+                      )}
+                      <h1
+                        className={`font-bold leading-tight ${textSizes.title}`}
+                      >
+                        {settings.welcome.title}
+                      </h1>
+                      <p
+                        className={textSizes.description}
+                        style={{ color: theme.mutedTextColor }}
+                      >
+                        {settings.welcome.description}
+                      </p>
+                      {settings.welcome.showQuestionCount && (
+                        <p
+                          className="text-xs font-medium"
+                          style={{ color: theme.mutedTextColor }}
+                        >
+                          {questions.length}{" "}
+                          {questions.length === 1 ? "pergunta" : "perguntas"} ·
+                          Respostas salvas automaticamente
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <h1 className={`font-bold leading-tight ${textSizes.title}`}>
+                      Antes de começar
+                    </h1>
                   )}
 
                   {settings.privacy.enabled && (
@@ -874,7 +900,7 @@ export function QuizPlayer({
 
                   <div className="flex items-center justify-between gap-3 pt-2">
                     {settings.allowBackNavigation &&
-                    (currentIndex > 0 || settings.welcome.enabled) ? (
+                    (currentIndex > 0 || showStartScreen) ? (
                       <button
                         type="button"
                         onClick={handleBackClick}

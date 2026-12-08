@@ -3,6 +3,11 @@ import { QUIZ_TEMPLATES } from "./templates";
 import { mergeSettingsConfig, mergeThemeConfig } from "./themes";
 import { generateUniqueSlug, sanitizeExternalUrl, slugify } from "@/lib/utils/slug";
 import { QUESTION_TYPE_META } from "./types";
+import {
+  normalizeGoogleAdsConversionId,
+  normalizeGoogleAdsConversionLabel,
+  normalizeMetaPixelId,
+} from "./tracking";
 
 describe("Quiz Templates & Config", () => {
   it("possui todos os 12 tipos de perguntas documentados", () => {
@@ -25,6 +30,16 @@ describe("Quiz Templates & Config", () => {
     const mergedSettings = mergeSettingsConfig({ autoAdvance: false });
     expect(mergedSettings.autoAdvance).toBe(false);
     expect(mergedSettings.privacy.consentText).toBeTruthy();
+    expect(mergedSettings.tracking.metaPixelId).toBe("");
+  });
+
+  it("valida IDs e rótulos dos pixels antes de gerar scripts", () => {
+    expect(normalizeMetaPixelId(" 123456789012345 ")).toBe("123456789012345");
+    expect(normalizeMetaPixelId("123abc")).toBeNull();
+    expect(normalizeGoogleAdsConversionId("aw-123456789")).toBe("AW-123456789");
+    expect(normalizeGoogleAdsConversionId("AW-123abc")).toBeNull();
+    expect(normalizeGoogleAdsConversionLabel("Ab/c-123")).toBe("Ab/c-123");
+    expect(normalizeGoogleAdsConversionLabel("")).toBeNull();
   });
 });
 

@@ -90,6 +90,12 @@ export interface PrivacyConfig {
   retentionDays: number;
 }
 
+export interface QuizTrackingConfig {
+  metaPixelId: string;
+  googleAdsConversionId: string;
+  googleAdsConversionLabel: string;
+}
+
 export interface QuizSettingsConfig {
   autoAdvance: boolean;
   allowBackNavigation: boolean;
@@ -97,6 +103,7 @@ export interface QuizSettingsConfig {
   ending: EndingScreenConfig;
   report: QuizReportConfig;
   privacy: PrivacyConfig;
+  tracking: QuizTrackingConfig;
   inactivityTimeoutMinutes: number;
 }
 

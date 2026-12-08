@@ -151,6 +151,11 @@ export const DEFAULT_SETTINGS_CONFIG: QuizSettingsConfig = {
     requireConsent: false,
     retentionDays: 180,
   },
+  tracking: {
+    metaPixelId: "",
+    googleAdsConversionId: "",
+    googleAdsConversionLabel: "",
+  },
 };
 
 export function mergeThemeConfig(partial?: Partial<QuizThemeConfig> | null): QuizThemeConfig {
@@ -184,6 +189,10 @@ export function mergeSettingsConfig(
     privacy: {
       ...DEFAULT_SETTINGS_CONFIG.privacy,
       ...(partial?.privacy ?? {}),
+    },
+    tracking: {
+      ...DEFAULT_SETTINGS_CONFIG.tracking,
+      ...(partial?.tracking ?? {}),
     },
   };
 }

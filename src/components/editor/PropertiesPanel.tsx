@@ -15,6 +15,11 @@ import type { EditorSelection } from "./QuestionSidebar";
 import { ImageUploadField } from "./ImageUploadField";
 import { ThemeCustomizer } from "./ThemeCustomizer";
 import { wouldCreateFlowCycle } from "@/lib/quiz/flow";
+import {
+  normalizeGoogleAdsConversionId,
+  normalizeGoogleAdsConversionLabel,
+  normalizeMetaPixelId,
+} from "@/lib/quiz/tracking";
 
 export function PropertiesPanel({
   quizId,
@@ -47,6 +52,17 @@ export function PropertiesPanel({
     selection.kind === "question"
       ? questions.find((q) => q.id === selection.questionId) ?? null
       : null;
+  const invalidMetaPixelId =
+    Boolean(settings.tracking.metaPixelId) &&
+    !normalizeMetaPixelId(settings.tracking.metaPixelId);
+  const invalidGoogleAdsId =
+    Boolean(settings.tracking.googleAdsConversionId) &&
+    !normalizeGoogleAdsConversionId(settings.tracking.googleAdsConversionId);
+  const invalidGoogleAdsLabel =
+    Boolean(settings.tracking.googleAdsConversionLabel) &&
+    !normalizeGoogleAdsConversionLabel(
+      settings.tracking.googleAdsConversionLabel
+    );
 
   function updateReportCategory(
     categoryId: string,
@@ -735,6 +751,97 @@ export function PropertiesPanel({
                   </div>
                 </>
               )}
+            </div>
+
+            <div className="pt-3 border-t border-slate-100 space-y-3">
+              <div>
+                <h4 className="text-xs font-semibold text-slate-800">
+                  Pixels e anúncios
+                </h4>
+                <p className="mt-1 text-[11px] leading-4 text-slate-500">
+                  Os pixels registram a visualização do quiz e, quando aplicável,
+                  a conclusão como lead. No modo de prévia, os eventos não são enviados.
+                </p>
+              </div>
+
+              <label className="block text-xs font-medium text-slate-700">
+                ID do Pixel da Meta
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  aria-invalid={invalidMetaPixelId}
+                  value={settings.tracking.metaPixelId}
+                  onChange={(e) =>
+                    onChangeSettings({
+                      ...settings,
+                      tracking: {
+                        ...settings.tracking,
+                        metaPixelId: e.target.value,
+                      },
+                    })
+                  }
+                  placeholder="Ex.: 123456789012345"
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                />
+                {invalidMetaPixelId && (
+                  <span className="mt-1 block text-[11px] text-rose-600">
+                    Informe apenas o ID numérico do Pixel da Meta.
+                  </span>
+                )}
+              </label>
+
+              <label className="block text-xs font-medium text-slate-700">
+                ID de conversão do Google Ads
+                <input
+                  type="text"
+                  aria-invalid={invalidGoogleAdsId}
+                  value={settings.tracking.googleAdsConversionId}
+                  onChange={(e) =>
+                    onChangeSettings({
+                      ...settings,
+                      tracking: {
+                        ...settings.tracking,
+                        googleAdsConversionId: e.target.value,
+                      },
+                    })
+                  }
+                  placeholder="Ex.: AW-123456789"
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                />
+                {invalidGoogleAdsId && (
+                  <span className="mt-1 block text-[11px] text-rose-600">
+                    Informe um ID válido no formato AW-123456789.
+                  </span>
+                )}
+              </label>
+
+              <label className="block text-xs font-medium text-slate-700">
+                Rótulo da conversão (opcional)
+                <input
+                  type="text"
+                  aria-invalid={invalidGoogleAdsLabel}
+                  value={settings.tracking.googleAdsConversionLabel}
+                  onChange={(e) =>
+                    onChangeSettings({
+                      ...settings,
+                      tracking: {
+                        ...settings.tracking,
+                        googleAdsConversionLabel: e.target.value,
+                      },
+                    })
+                  }
+                  placeholder="Rótulo da ação de conversão"
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                />
+                <span className="mt-1 block text-[11px] leading-4 text-slate-500">
+                  Sem rótulo, o Google Ads não envia o evento de conversão.
+                </span>
+                {invalidGoogleAdsLabel && (
+                  <span className="mt-1 block text-[11px] text-rose-600">
+                    O rótulo deve ter entre 1 e 256 caracteres.
+                  </span>
+                )}
+              </label>
             </div>
           </div>
         ) : selectedQuestion ? (

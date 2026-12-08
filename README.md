@@ -18,6 +18,18 @@ até serem conectadas: arraste o ponto azul da alternativa até a entrada de uma
 pergunta ou selecione a alternativa e depois clique no destino. Use **Tela
 cheia** para expandir o fluxo; `Esc` retorna ao editor normal.
 
+## Pixels por quiz
+
+No editor, selecione **Comportamento & LGPD → Pixels e anúncios** para
+configurar o ID do Pixel da Meta ou o ID de conversão do Google Ads (`AW-...`).
+Para enviar conversões ao Google Ads, informe também o rótulo da ação de
+conversão.
+
+Os quizzes publicados enviam `PageView` ao abrir e `Lead` ao concluir; no
+Google Ads, o evento de conversão só é enviado quando há um rótulo configurado.
+Os scripts não são carregados na pré-visualização. Se o quiz exigir aceite
+explícito, eles só são carregados depois do aceite do participante.
+
 ## Variáveis de Ambiente
 
 Copie `.env.example` para `.env.local` e preencha:
