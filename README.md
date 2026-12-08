@@ -31,6 +31,9 @@ CRON_SECRET=defina-um-segredo-aleatorio-forte
 PLATFORM_ADMIN_EMAILS=seu-email@exemplo.com
 ```
 
+Em produção, defina `NEXT_PUBLIC_APP_URL` com o domínio público do projeto
+(por exemplo, `https://seu-projeto.vercel.app`) e faça um novo deploy.
+
 > **Segurança:** nunca exponha `SUPABASE_SERVICE_ROLE_KEY` no frontend. Ela é utilizada apenas em `src/lib/supabase/admin.ts` (`import "server-only"`) dentro de Route Handlers validados por `resume_token`.
 
 ## Migrations do Banco de Dados (Supabase)
@@ -57,7 +60,9 @@ The fifth migration adds a JSON snapshot for personalized quiz results on
 completed participant sessions.
 
 Configure em **Authentication -> URL Configuration** a Redirect URL:
-`http://localhost:3000/api/auth/callback`
+`http://localhost:3000/api/auth/callback` para desenvolvimento local e
+`https://seu-projeto.vercel.app/api/auth/callback` para produção. Em produção,
+use também o domínio do site como **Site URL**.
 
 ## Scripts Disponíveis
 

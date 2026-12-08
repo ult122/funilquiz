@@ -38,7 +38,10 @@ export default function RegisterPage() {
           data: {
             full_name: fullName.trim(),
           },
-          emailRedirectTo: `${window.location.origin}/api/auth/callback`,
+          emailRedirectTo: new URL(
+            "/api/auth/callback",
+            process.env.NEXT_PUBLIC_APP_URL || window.location.origin
+          ).toString(),
         },
       });
 

@@ -26,9 +26,10 @@ A terceira migration concede privilégios SQL ao papel `authenticated`, com a
 RLS limitando o acesso aos dados do próprio usuário. A quarta concede
 privilégios ao `service_role`, que deve ser usado apenas no servidor porque
 ignora a RLS.
-4. Em **Authentication -> URL Configuration**, adicione:
-   - Site URL: `http://localhost:3000` (ou seu domínio em produção)
-   - Redirect URLs: `http://localhost:3000/api/auth/callback`
+4. Em **Authentication -> URL Configuration**, configure:
+   - Site URL: domínio público em produção (por exemplo, `https://seu-projeto.vercel.app`); use `http://localhost:3000` apenas para desenvolvimento local.
+   - Redirect URLs: `https://seu-projeto.vercel.app/api/auth/callback` e `http://localhost:3000/api/auth/callback`.
+   - Em produção, mantenha `NEXT_PUBLIC_APP_URL` igual ao domínio público em Vercel e faça um novo deploy após alterá-lo.
 
 ## Rotina de Abandono (Cron)
 
