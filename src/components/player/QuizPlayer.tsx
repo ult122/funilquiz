@@ -380,7 +380,10 @@ export function QuizPlayer({
     }
   }
 
-  async function finishQuiz() {
+  async function finishQuiz(
+    finalQuestionId?: string,
+    finalAnswer?: QuizAnswerValue
+  ) {
     setCompleting(true);
     setCompletionError(null);
     try {
@@ -394,16 +397,22 @@ export function QuizPlayer({
         throw new Error("Uma ou mais respostas ainda não foram salvas. Verifique a conexão e tente novamente.");
       }
 
+      const lastQuestion =
+        questions.find((question) => question.id === finalQuestionId) ??
+        currentQuestion;
+      const lastAnswer =
+        finalAnswer ?? (lastQuestion ? answers[lastQuestion.id] : undefined);
+
       // Re-salva resposta atual imediatamente se existir
-      if (currentQuestion && answers[currentQuestion.id]) {
+      if (lastQuestion && lastAnswer) {
         const saved = await sendAnswerToServer({
-          questionId: currentQuestion.id,
-          questionTitle: currentQuestion.title,
-          questionType: currentQuestion.type,
-          answerValue: answers[currentQuestion.id],
+          questionId: lastQuestion.id,
+          questionTitle: lastQuestion.title,
+          questionType: lastQuestion.type,
+          answerValue: lastAnswer,
           answerText: formatAnswerText(
-            currentQuestion,
-            answers[currentQuestion.id]
+            lastQuestion,
+            lastAnswer
           ),
           currentQuestionId: null,
         });
@@ -496,7 +505,7 @@ export function QuizPlayer({
       ]);
       setCurrentIndex(idx + 1);
     } else {
-      void finishQuiz();
+      void finishQuiz(questionId, answer);
     }
   }
 

@@ -198,6 +198,59 @@ describe("quiz result reports", () => {
     expect(report?.score).toBe(3);
   });
 
+  it("adds scores from multiple answered questions", () => {
+    const questions = [
+      question("q1", [
+        {
+          id: "a",
+          question_id: "q1",
+          position: 0,
+          label: "A",
+          value: "a",
+          image_url: null,
+          score: 2,
+          next_question_id: null,
+        },
+      ]),
+      question("q2", [
+        {
+          id: "b",
+          question_id: "q2",
+          position: 0,
+          label: "B",
+          value: "b",
+          image_url: null,
+          score: 3,
+          next_question_id: null,
+        },
+      ]),
+    ];
+    const report = calculateQuizReport(
+      questions,
+      {
+        enabled: true,
+        categories: [
+          {
+            id: "total",
+            name: "Total",
+            minScore: 5,
+            maxScore: 5,
+            title: "Resultado",
+            summary: "",
+            recommendations: "",
+          },
+        ],
+      },
+      {
+        q1: { selectedOptionIds: ["a"] },
+        q2: { selectedOptionIds: ["b"] },
+      }
+    );
+
+    expect(report?.score).toBe(5);
+    expect(report?.categoryId).toBe("total");
+  });
+
   it("rejects overlapping or invalid score ranges before publication", () => {
     expect(
       validateQuizReportConfig({
