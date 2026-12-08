@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# QuizPulse — Plataforma SaaS de Quizzes (Fase 1 MVP)
 
-## Getting Started
+Plataforma SaaS completa para criação, personalização, publicação e captação de leads (incluindo respostas parciais) inspirada no Typeform e Youform.
 
-First, run the development server:
+## Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Next.js 16** (App Router, SSR, Route Handlers, `src/proxy.ts`)
+- **React 19** + **TypeScript**
+- **Tailwind CSS 4**
+- **Supabase** (PostgreSQL, Auth, Storage, Row Level Security)
+- **@dnd-kit** (drag-and-drop de perguntas), **@xyflow/react** (fluxo avançado), **Motion** (transições suaves), **Zod** (validação)
+
+## Editor de fluxo avançado
+
+No editor do quiz, selecione **Avançado** para abrir a caixa de ferramentas,
+o fluxograma e as propriedades. Perguntas criadas nesse modo ficam flutuantes
+até serem conectadas: arraste o ponto azul da alternativa até a entrada de uma
+pergunta ou selecione a alternativa e depois clique no destino. Use **Tela
+cheia** para expandir o fluxo; `Esc` retorna ao editor normal.
+
+## Variáveis de Ambiente
+
+Copie `.env.example` para `.env.local` e preencha:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://seu-projeto.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=sua-anon-key-publica
+SUPABASE_SERVICE_ROLE_KEY=sua-service-role-key-privada
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+CRON_SECRET=defina-um-segredo-aleatorio-forte
+PLATFORM_ADMIN_EMAILS=seu-email@exemplo.com
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+> **Segurança:** nunca exponha `SUPABASE_SERVICE_ROLE_KEY` no frontend. Ela é utilizada apenas em `src/lib/supabase/admin.ts` (`import "server-only"`) dentro de Route Handlers validados por `resume_token`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Migrations do Banco de Dados (Supabase)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Execute os arquivos em ordem no **SQL Editor** do Supabase (ou via `supabase db push`):
 
-## Learn More
+1. `supabase/migrations/001_initial_schema.sql`
+2. `supabase/migrations/002_storage_bucket.sql`
+3. `supabase/migrations/003_authenticated_table_grants.sql`
+4. `supabase/migrations/004_service_role_table_grants.sql`
+5. `supabase/migrations/005_quiz_report_snapshot.sql`
+6. `supabase/migrations/006_account_roles.sql`
 
-To learn more about Next.js, take a look at the following resources:
+Configure `PLATFORM_ADMIN_EMAILS` no ambiente do servidor com os e-mails de
+administradores iniciais, separados por vírgula. Novos cadastros são clientes;
+papéis, status de conta e plano só podem ser alterados pela área administrativa.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The third migration grants SQL privileges to authenticated users, with Row
+Level Security restricting access to their own data. The fourth grants
+privileges to the server-only `service_role`; never expose its key to the
+browser.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The fifth migration adds a JSON snapshot for personalized quiz results on
+completed participant sessions.
 
-## Deploy on Vercel
+Configure em **Authentication -> URL Configuration** a Redirect URL:
+`http://localhost:3000/api/auth/callback`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Scripts Disponíveis
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm.cmd run dev        # Servidor de desenvolvimento
+npm.cmd run typecheck  # Verificação de tipos TypeScript
+npm.cmd run lint       # Lint ESLint
+npm.cmd run test       # Testes automatizados (Vitest)
+npm.cmd run build      # Build de produção Next.js
+```
+
+## Rotina de Abandono
+
+As sessões inativas por mais de `inactivity_timeout_minutes` (padrão: 30 min) são marcadas automaticamente como `abandoned` via função SQL `mark_abandoned_sessions()`:
+- Sob demanda ao abrir o Dashboard ou o painel de Participantes;
+- Por chamada agendada em `POST /api/cron/mark-abandoned` com cabeçalho `Authorization: Bearer <CRON_SECRET>`.

@@ -1,0 +1,1017 @@
+"use client";
+
+import * as React from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowLeft, ArrowRight, ExternalLink, RotateCcw, Play } from "lucide-react";
+import type {
+  PublishedQuizSnapshot,
+  QuizAnswerValue,
+  QuizQuestion,
+  QuizReportResult,
+} from "@/lib/quiz/types";
+import {
+  getBorderRadiusPx,
+  getCardRadiusPx,
+  getFontFamilyCss,
+  getSpacingClass,
+  getTextSizeClasses,
+} from "@/lib/quiz/themeStyles";
+import { formatAnswerText, validateQuestionAnswer } from "@/lib/quiz/validation";
+import { sanitizeExternalUrl } from "@/lib/utils/slug";
+import { QuestionRenderer } from "./QuestionRenderer";
+import { SaveIndicator, type AutoSaveStatus } from "./SaveIndicator";
+import { buildQuestionPath, getNextQuestionId } from "@/lib/quiz/flow";
+import { calculateQuizReport } from "@/lib/quiz/results";
+
+interface StoredSessionData {
+  resumeToken: string;
+  sessionId: string;
+}
+
+interface PendingAnswerPayload {
+  questionId: string;
+  questionTitle: string;
+  questionType: QuizQuestion["type"];
+  answerValue: QuizAnswerValue;
+  answerText: string;
+  currentQuestionId: string | null;
+}
+
+export function QuizPlayer({
+  snapshot,
+  isPreview = false,
+  isEmbed = false,
+}: {
+  snapshot: PublishedQuizSnapshot;
+  isPreview?: boolean;
+  isEmbed?: boolean;
+}) {
+  const { theme, settings, questions } = snapshot;
+  const sessionKey = `quizpulse_session_${snapshot.quizId}`;
+  const localCacheKey = `quizpulse_cache_${snapshot.quizId}`;
+
+  const [step, setStep] = React.useState<"welcome" | "question" | "ending">(
+    settings.welcome.enabled ? "welcome" : "question"
+  );
+  const [currentIndex, setCurrentIndex] = React.useState(0);
+  const [answers, setAnswers] = React.useState<Record<string, QuizAnswerValue>>({});
+  const [validationError, setValidationError] = React.useState<string | null>(null);
+
+  const [consentChecked, setConsentChecked] = React.useState(
+    !settings.privacy.enabled || !settings.privacy.requireConsent
+  );
+  const [consentError, setConsentError] = React.useState<string | null>(null);
+
+  const [resumeToken, setResumeToken] = React.useState<string | null>(null);
+  const [resumePrompt, setResumePrompt] = React.useState<{
+    token: string;
+    answeredCount: number;
+    savedAnswers: Record<string, QuizAnswerValue>;
+    savedPath: string[];
+    resumeIndex: number;
+  } | null>(null);
+
+  const [questionPath, setQuestionPath] = React.useState<string[]>(
+    questions[0] ? [questions[0].id] : []
+  );
+  const [reportResult, setReportResult] =
+    React.useState<QuizReportResult | null>(null);
+  const [completionError, setCompletionError] = React.useState<string | null>(
+    null
+  );
+
+  const [saveStatus, setSaveStatus] = React.useState<AutoSaveStatus>("idle");
+  const [completing, setCompleting] = React.useState(false);
+  const [redirectCountdown, setRedirectCountdown] = React.useState<number | null>(
+    null
+  );
+
+  const pendingQueueRef = React.useRef<Map<string, PendingAnswerPayload>>(new Map());
+  const debounceTimersRef = React.useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map()
+  );
+  const autoAdvanceTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
+  const creatingSessionRef = React.useRef<Promise<string | null> | null>(null);
+  const viewRecordedRef = React.useRef(false);
+
+  // Grava cache local temporário de segurança
+  const persistLocalCache = React.useCallback(
+    (nextAnswers: Record<string, QuizAnswerValue>) => {
+      try {
+        localStorage.setItem(localCacheKey, JSON.stringify(nextAnswers));
+      } catch {
+        // Ignora erro de quota
+      }
+    },
+    [localCacheKey]
+  );
+
+  // Cria sessão no servidor capturando origem e UTMs
+  const ensureServerSession = React.useCallback(
+    async (
+      consentGiven: boolean,
+      forceNew = false
+    ): Promise<string | null> => {
+      if (isPreview) return null;
+      if (!forceNew && resumeToken) return resumeToken;
+      if (creatingSessionRef.current) {
+        if (!forceNew) return creatingSessionRef.current;
+        await creatingSessionRef.current;
+      }
+
+      const promise = (async () => {
+        try {
+          const urlParams = new URLSearchParams(window.location.search);
+          const res = await fetch("/api/public/sessions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              quizId: snapshot.quizId,
+              versionId: snapshot.versionId,
+              totalQuestions: questions.length,
+              consentGiven,
+              utmSource: urlParams.get("utm_source"),
+              utmMedium: urlParams.get("utm_medium"),
+              utmCampaign: urlParams.get("utm_campaign"),
+              utmTerm: urlParams.get("utm_term"),
+              utmContent: urlParams.get("utm_content"),
+              referrer: document.referrer || null,
+            }),
+          });
+          if (!res.ok) return null;
+          const data = await res.json();
+          const stored: StoredSessionData = {
+            sessionId: data.sessionId,
+            resumeToken: data.resumeToken,
+          };
+          localStorage.setItem(sessionKey, JSON.stringify(stored));
+          setResumeToken(data.resumeToken);
+          return data.resumeToken as string;
+        } catch {
+          return null;
+        } finally {
+          creatingSessionRef.current = null;
+        }
+      })();
+
+      creatingSessionRef.current = promise;
+      return promise;
+    },
+    [isPreview, questions.length, resumeToken, sessionKey, snapshot.quizId, snapshot.versionId]
+  );
+
+  // Envia uma resposta com retentativa automática
+  const sendAnswerToServer = React.useCallback(
+    async (payload: PendingAnswerPayload, tokenOverride?: string | null) => {
+      if (isPreview) return true;
+      const activeToken =
+        tokenOverride ?? resumeToken ?? (await ensureServerSession(consentChecked));
+      if (!activeToken) {
+        pendingQueueRef.current.set(payload.questionId, payload);
+        setSaveStatus("offline");
+        return false;
+      }
+
+      const delays = [0, 700, 1800];
+      for (let attempt = 0; attempt < delays.length; attempt++) {
+        if (delays[attempt] > 0) {
+          await new Promise((r) => setTimeout(r, delays[attempt]));
+        }
+        try {
+          const res = await fetch(`/api/public/sessions/${activeToken}/answers`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (res.ok) {
+            pendingQueueRef.current.delete(payload.questionId);
+            setSaveStatus(pendingQueueRef.current.size === 0 ? "saved" : "saving");
+            return true;
+          }
+        } catch {
+          // Tenta novamente
+        }
+      }
+
+      pendingQueueRef.current.set(payload.questionId, payload);
+      setSaveStatus(navigator.onLine ? "error" : "offline");
+      return false;
+    },
+    [consentChecked, ensureServerSession, isPreview, resumeToken]
+  );
+
+  // Reenvia fila pendente ao reconectar
+  const flushPendingQueue = React.useCallback(async () => {
+    if (isPreview || pendingQueueRef.current.size === 0) return;
+    setSaveStatus("saving");
+    const items = Array.from(pendingQueueRef.current.values());
+    for (const item of items) {
+      await sendAnswerToServer(item);
+    }
+  }, [isPreview, sendAnswerToServer]);
+
+  React.useEffect(() => {
+    function handleOnline() {
+      void flushPendingQueue();
+    }
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+  }, [flushPendingQueue]);
+
+  // Registra visualização + verifica sessão anterior para recuperação
+  React.useEffect(() => {
+    if (isPreview) return;
+
+    if (!viewRecordedRef.current) {
+      viewRecordedRef.current = true;
+      void fetch(`/api/public/quizzes/${snapshot.slug}/view`, {
+        method: "POST",
+      }).catch(() => undefined);
+    }
+
+    let cancelled = false;
+
+    async function initSession() {
+      try {
+        const rawStored = localStorage.getItem(sessionKey);
+        if (rawStored) {
+          const parsed = JSON.parse(rawStored) as StoredSessionData;
+          if (parsed?.resumeToken) {
+            const res = await fetch(`/api/public/sessions/${parsed.resumeToken}`);
+            if (res.ok) {
+              const data = await res.json();
+              if (!cancelled && data.resumable) {
+                setResumeToken(parsed.resumeToken);
+                const savedMap: Record<string, QuizAnswerValue> = {};
+                for (const row of data.answers ?? []) {
+                  savedMap[row.question_id] = row.answer_value ?? {};
+                }
+                const savedPath = buildQuestionPath(questions, savedMap);
+                const answeredCount = savedPath.filter((id) => savedMap[id]).length;
+                const firstUnanswered = savedPath.findIndex((id) => !savedMap[id]);
+                if (answeredCount > 0) {
+                  setResumePrompt({
+                    token: parsed.resumeToken,
+                    answeredCount,
+                    savedAnswers: savedMap,
+                    savedPath,
+                    resumeIndex:
+                      firstUnanswered >= 0
+                        ? firstUnanswered
+                        : Math.max(savedPath.length - 1, 0),
+                  });
+                  return;
+                }
+                return;
+              }
+            }
+            localStorage.removeItem(sessionKey);
+          }
+        }
+      } catch {
+        // Ignora erro ao ler sessão anterior
+      }
+
+      if (!cancelled) {
+        await ensureServerSession(
+          !settings.privacy.enabled || !settings.privacy.requireConsent
+        );
+      }
+    }
+
+    void initSession();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    ensureServerSession,
+    isPreview,
+    questions,
+    sessionKey,
+    settings.privacy.enabled,
+    settings.privacy.requireConsent,
+    snapshot.slug,
+  ]);
+
+  function handleResumeProgress() {
+    if (!resumePrompt) return;
+    setAnswers(resumePrompt.savedAnswers);
+    setQuestionPath(resumePrompt.savedPath);
+    persistLocalCache(resumePrompt.savedAnswers);
+    setCurrentIndex(resumePrompt.resumeIndex);
+    setStep("question");
+    setResumePrompt(null);
+  }
+
+  async function handleStartFresh() {
+    setResumePrompt(null);
+    setResumeToken(null);
+    setAnswers({});
+    setQuestionPath(questions[0] ? [questions[0].id] : []);
+    setReportResult(null);
+    localStorage.removeItem(sessionKey);
+    localStorage.removeItem(localCacheKey);
+    setCurrentIndex(0);
+    setStep(settings.welcome.enabled ? "welcome" : "question");
+    await ensureServerSession(consentChecked, true);
+  }
+
+  async function handleStartQuiz() {
+    if (
+      settings.privacy.enabled &&
+      settings.privacy.requireConsent &&
+      !consentChecked
+    ) {
+      setConsentError("Você precisa concordar com o termo antes de continuar.");
+      return;
+    }
+    setConsentError(null);
+    const token = await ensureServerSession(consentChecked);
+    if (token && consentChecked && !isPreview) {
+      void fetch(`/api/public/sessions/${token}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "consent" }),
+      }).catch(() => undefined);
+    }
+    setStep("question");
+  }
+
+  const currentQuestion =
+    questions.find((question) => question.id === questionPath[currentIndex]) ??
+    null;
+
+  function scheduleSave(
+    question: QuizQuestion,
+    nextVal: QuizAnswerValue,
+    immediate: boolean,
+    nextQuestionId: string | null
+  ) {
+    const answerText = formatAnswerText(question, nextVal);
+    const payload: PendingAnswerPayload = {
+      questionId: question.id,
+      questionTitle: question.title,
+      questionType: question.type,
+      answerValue: nextVal,
+      answerText,
+      currentQuestionId: nextQuestionId,
+    };
+
+    const existingTimer = debounceTimersRef.current.get(question.id);
+    if (existingTimer) {
+      clearTimeout(existingTimer);
+      debounceTimersRef.current.delete(question.id);
+    }
+
+    if (immediate) {
+      setSaveStatus("saving");
+      void sendAnswerToServer(payload);
+    } else {
+      setSaveStatus("saving");
+      pendingQueueRef.current.set(question.id, payload);
+      const timer = setTimeout(() => {
+        debounceTimersRef.current.delete(question.id);
+        void sendAnswerToServer(payload);
+      }, 500);
+      debounceTimersRef.current.set(question.id, timer);
+    }
+  }
+
+  async function finishQuiz() {
+    setCompleting(true);
+    setCompletionError(null);
+    try {
+      // Garante que todos os debounces pendentes sejam enviados antes da conclusão
+      for (const [qId, timer] of debounceTimersRef.current.entries()) {
+        clearTimeout(timer);
+        debounceTimersRef.current.delete(qId);
+      }
+      await flushPendingQueue();
+      if (!isPreview && pendingQueueRef.current.size > 0) {
+        throw new Error("Uma ou mais respostas ainda não foram salvas. Verifique a conexão e tente novamente.");
+      }
+
+      // Re-salva resposta atual imediatamente se existir
+      if (currentQuestion && answers[currentQuestion.id]) {
+        const saved = await sendAnswerToServer({
+          questionId: currentQuestion.id,
+          questionTitle: currentQuestion.title,
+          questionType: currentQuestion.type,
+          answerValue: answers[currentQuestion.id],
+          answerText: formatAnswerText(
+            currentQuestion,
+            answers[currentQuestion.id]
+          ),
+          currentQuestionId: null,
+        });
+        if (!saved) {
+          throw new Error("Não foi possível salvar a última resposta.");
+        }
+      }
+
+      if (!isPreview && resumeToken) {
+        const response = await fetch(`/api/public/sessions/${resumeToken}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "complete" }),
+        });
+        if (!response.ok) {
+          const result = await response.json().catch(() => null);
+          throw new Error(
+            typeof result?.error === "string"
+              ? result.error
+              : "Não foi possível concluir a sessão no servidor."
+          );
+        }
+        const completion = await response.json();
+        setReportResult(completion.reportSnapshot ?? null);
+        localStorage.removeItem(sessionKey);
+        localStorage.removeItem(localCacheKey);
+      } else if (isPreview) {
+        const activeQuestions = questionPath
+          .slice(0, currentIndex + 1)
+          .map((id) => questions.find((question) => question.id === id))
+          .filter((question): question is QuizQuestion => Boolean(question));
+        setReportResult(
+          calculateQuizReport(activeQuestions, settings.report, answers)
+        );
+      } else if (settings.report.enabled) {
+        throw new Error("A sessão ainda não foi salva. Verifique a conexão e tente novamente.");
+      }
+
+      setStep("ending");
+
+      const validUrl = sanitizeExternalUrl(settings.ending.redirectUrl);
+      if (settings.ending.autoRedirect && validUrl && !isPreview) {
+        const delay = Math.max(0, settings.ending.redirectDelaySeconds);
+        setRedirectCountdown(delay);
+      }
+    } catch (error) {
+      setCompletionError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível concluir o quiz. Tente novamente."
+      );
+    } finally {
+      setCompleting(false);
+    }
+  }
+
+  // Contagem regressiva e redirecionamento pós-salvamento
+  React.useEffect(() => {
+    if (step !== "ending" || redirectCountdown === null) return;
+    const validUrl = sanitizeExternalUrl(settings.ending.redirectUrl);
+    if (!validUrl) return;
+
+    if (redirectCountdown <= 0) {
+      window.location.href = validUrl;
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setRedirectCountdown((c) => (c !== null ? c - 1 : null));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [redirectCountdown, settings.ending.redirectUrl, step]);
+
+  function shouldAutoAdvance(question: QuizQuestion): boolean {
+    const override = question.behavior_config.autoAdvanceOverride ?? "inherit";
+    if (override === "always") return true;
+    if (override === "never") return false;
+    return settings.autoAdvance;
+  }
+
+  function advanceFromIndex(idx: number, answer?: QuizAnswerValue) {
+    const questionId = questionPath[idx];
+    if (!questionId) return;
+    const nextQuestionId = getNextQuestionId(questions, questionId, answer);
+    if (nextQuestionId) {
+      setValidationError(null);
+      setQuestionPath((path) => [
+        ...path.slice(0, idx + 1),
+        nextQuestionId,
+      ]);
+      setCurrentIndex(idx + 1);
+    } else {
+      void finishQuiz();
+    }
+  }
+
+  function handleSelectChoice(optionId: string, isMultiple: boolean) {
+    if (!currentQuestion) return;
+    setValidationError(null);
+
+    const prevIds = answers[currentQuestion.id]?.selectedOptionIds ?? [];
+    const nextIds = isMultiple
+      ? prevIds.includes(optionId)
+        ? prevIds.filter((x) => x !== optionId)
+        : [...prevIds, optionId]
+      : [optionId];
+
+    const selectedLabels = nextIds
+      .map(
+        (id) => currentQuestion.options.find((o) => o.id === id)?.label ?? ""
+      )
+      .filter(Boolean);
+
+    const nextVal: QuizAnswerValue = {
+      selectedOptionIds: nextIds,
+      selectedLabels,
+    };
+
+    const nextAnswers = { ...answers, [currentQuestion.id]: nextVal };
+    setAnswers(nextAnswers);
+    persistLocalCache(nextAnswers);
+
+    const nextQId = getNextQuestionId(questions, currentQuestion.id, nextVal);
+    scheduleSave(currentQuestion, nextVal, true, nextQId);
+
+    if (!isMultiple && shouldAutoAdvance(currentQuestion)) {
+      if (autoAdvanceTimerRef.current) clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = setTimeout(() => {
+        advanceFromIndex(currentIndex, nextVal);
+      }, 260);
+    }
+  }
+
+  function handleSelectRating(score: number) {
+    if (!currentQuestion) return;
+    setValidationError(null);
+
+    const nextVal: QuizAnswerValue = { rating: score };
+    const nextAnswers = { ...answers, [currentQuestion.id]: nextVal };
+    setAnswers(nextAnswers);
+    persistLocalCache(nextAnswers);
+
+    const nextQId = getNextQuestionId(questions, currentQuestion.id, nextVal);
+    scheduleSave(currentQuestion, nextVal, true, nextQId);
+
+    if (shouldAutoAdvance(currentQuestion)) {
+      if (autoAdvanceTimerRef.current) clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = setTimeout(() => {
+        advanceFromIndex(currentIndex, nextVal);
+      }, 260);
+    }
+  }
+
+  function handleTextChange(nextVal: QuizAnswerValue) {
+    if (!currentQuestion) return;
+    setValidationError(null);
+
+    const nextAnswers = { ...answers, [currentQuestion.id]: nextVal };
+    setAnswers(nextAnswers);
+    persistLocalCache(nextAnswers);
+
+    scheduleSave(
+      currentQuestion,
+      nextVal,
+      false,
+      getNextQuestionId(questions, currentQuestion.id, nextVal)
+    );
+  }
+
+  async function handleNextClick() {
+    if (!currentQuestion) return;
+    const currentVal = answers[currentQuestion.id];
+    const check = validateQuestionAnswer(currentQuestion, currentVal);
+    if (!check.valid) {
+      setValidationError(check.error ?? "Verifique sua resposta.");
+      return;
+    }
+
+    if (currentVal) {
+      const nextQId = getNextQuestionId(questions, currentQuestion.id, currentVal);
+      scheduleSave(currentQuestion, currentVal, true, nextQId);
+    }
+
+    advanceFromIndex(currentIndex, currentVal);
+  }
+
+  function handleBackClick() {
+    if (autoAdvanceTimerRef.current) clearTimeout(autoAdvanceTimerRef.current);
+    setValidationError(null);
+    if (currentIndex > 0) {
+      setCurrentIndex((i) => i - 1);
+    } else if (settings.welcome.enabled) {
+      setStep("welcome");
+    }
+  }
+
+  const totalQuestions = Math.max(questions.length, 1);
+  const progressPct = Math.round(
+    (Math.min(currentIndex + 1, totalQuestions) / totalQuestions) * 100
+  );
+
+  const textSizes = getTextSizeClasses(theme.textSize);
+  const spacingClass = getSpacingClass(theme.spacing);
+  const cardRadius = getCardRadiusPx(theme.borderRadius);
+  const btnRadius = getBorderRadiusPx(theme.borderRadius);
+  const validRedirectUrl = sanitizeExternalUrl(settings.ending.redirectUrl);
+
+  return (
+    <div
+      className={`${
+        isEmbed ? "min-h-screen" : "min-h-screen"
+      } flex flex-col transition-colors`}
+      style={{
+        backgroundColor: theme.backgroundColor,
+        color: theme.textColor,
+        fontFamily: getFontFamilyCss(theme.fontFamily),
+      }}
+    >
+      {isPreview && (
+        <div className="bg-amber-500 px-4 py-1.5 text-center text-xs font-semibold text-slate-950">
+          Modo Pré-visualização (rascunho) — respostas não são gravadas
+        </div>
+      )}
+
+      {/* Capa superior opcional */}
+      {theme.coverImageUrl && (
+        <div className="h-32 sm:h-44 w-full overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={theme.coverImageUrl}
+            alt={snapshot.title}
+            className="h-full w-full object-cover"
+          />
+        </div>
+      )}
+
+      {/* Barra de progresso superior + indicador discreto */}
+      {step === "question" && (
+        <div className="mx-auto w-full max-w-2xl px-4 pt-5 flex items-center justify-between gap-4">
+          <div className="flex-1">
+            {theme.progressStyle === "bar" && (
+              <div className="h-2 w-full rounded-full bg-black/10 overflow-hidden">
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{
+                    width: `${progressPct}%`,
+                    backgroundColor: theme.progressColor,
+                  }}
+                />
+              </div>
+            )}
+            {theme.progressStyle === "percentage" && (
+              <span
+                className="text-xs font-semibold"
+                style={{ color: theme.mutedTextColor }}
+              >
+                {progressPct}% concluído
+              </span>
+            )}
+            {theme.progressStyle === "steps" && (
+              <span
+                className="text-xs font-semibold"
+                style={{ color: theme.mutedTextColor }}
+              >
+                Etapa {currentIndex + 1}
+              </span>
+            )}
+          </div>
+          <SaveIndicator status={saveStatus} />
+        </div>
+      )}
+
+      <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-2xl">
+          {theme.logoUrl && (
+            <div className="mb-5 flex justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={theme.logoUrl}
+                alt="Logo"
+                className="h-11 w-auto object-contain"
+              />
+            </div>
+          )}
+
+          {/* Banner de recuperação de sessão */}
+          {resumePrompt && (
+            <div
+              className="mb-4 rounded-2xl border p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              style={{
+                backgroundColor: theme.surfaceColor,
+                borderColor: theme.buttonColor,
+              }}
+            >
+              <div>
+                <p className="text-sm font-bold">
+                  Deseja continuar de onde parou?
+                </p>
+                <p className="text-xs mt-0.5" style={{ color: theme.mutedTextColor }}>
+                  Encontramos {resumePrompt.answeredCount} resposta(s) salva(s)
+                  neste navegador.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleStartFresh}
+                  className="inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-medium cursor-pointer"
+                  style={{ borderColor: theme.borderColor }}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Recomeçar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResumeProgress}
+                  className="inline-flex items-center gap-1 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
+                  style={{
+                    backgroundColor: theme.buttonColor,
+                    color: theme.buttonTextColor,
+                  }}
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  Continuar
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div
+            className={`w-full shadow-md ${spacingClass}`}
+            style={{
+              backgroundColor: theme.surfaceColor,
+              borderRadius: cardRadius,
+              borderWidth: `${theme.borderWidth}px`,
+              borderStyle: "solid",
+              borderColor: theme.borderColor,
+            }}
+          >
+            <AnimatePresence mode="wait">
+              {step === "welcome" && (
+                <motion.div
+                  key="welcome"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.2 }}
+                  className="text-center space-y-5"
+                >
+                  {settings.welcome.imageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={settings.welcome.imageUrl}
+                      alt={settings.welcome.title}
+                      className="mx-auto max-h-56 rounded-xl object-cover"
+                    />
+                  )}
+                  <h1 className={`font-bold leading-tight ${textSizes.title}`}>
+                    {settings.welcome.title}
+                  </h1>
+                  <p
+                    className={textSizes.description}
+                    style={{ color: theme.mutedTextColor }}
+                  >
+                    {settings.welcome.description}
+                  </p>
+                  {settings.welcome.showQuestionCount && (
+                    <p
+                      className="text-xs font-medium"
+                      style={{ color: theme.mutedTextColor }}
+                    >
+                      {questions.length}{" "}
+                      {questions.length === 1 ? "pergunta" : "perguntas"} ·
+                      Respostas salvas automaticamente
+                    </p>
+                  )}
+
+                  {settings.privacy.enabled && (
+                    <div
+                      className="rounded-xl border p-3.5 text-left text-xs space-y-2"
+                      style={{ borderColor: theme.borderColor }}
+                    >
+                      <label className="flex items-start gap-2.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={consentChecked}
+                          onChange={(e) => {
+                            setConsentChecked(e.target.checked);
+                            setConsentError(null);
+                          }}
+                          className="mt-0.5 h-4 w-4 rounded accent-blue-600 shrink-0"
+                        />
+                        <span style={{ color: theme.mutedTextColor }}>
+                          {settings.privacy.consentText}{" "}
+                          {settings.privacy.privacyPolicyUrl && (
+                            <a
+                              href={settings.privacy.privacyPolicyUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="underline font-medium"
+                              style={{ color: theme.buttonColor }}
+                            >
+                              Política de Privacidade
+                            </a>
+                          )}
+                        </span>
+                      </label>
+                      {consentError && (
+                        <p className="text-rose-600 font-medium">{consentError}</p>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={handleStartQuiz}
+                      className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer"
+                      style={{
+                        backgroundColor: theme.buttonColor,
+                        color: theme.buttonTextColor,
+                        borderRadius: btnRadius,
+                      }}
+                    >
+                      {settings.welcome.buttonText || "Começar"}
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+
+              {step === "question" && currentQuestion && (
+                <motion.div
+                  key={currentQuestion.id}
+                  initial={{ opacity: 0, x: 16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -16 }}
+                  transition={{ duration: 0.22 }}
+                  className="space-y-6"
+                >
+                  {completionError && (
+                    <p
+                      role="alert"
+                      className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"
+                    >
+                      {completionError}
+                    </p>
+                  )}
+                  <QuestionRenderer
+                    question={currentQuestion}
+                    theme={theme}
+                    value={answers[currentQuestion.id]}
+                    error={validationError}
+                    onSelectChoice={handleSelectChoice}
+                    onSelectRating={handleSelectRating}
+                    onTextChange={handleTextChange}
+                    onSubmitEnter={() => void handleNextClick()}
+                  />
+
+                  <div className="flex items-center justify-between gap-3 pt-2">
+                    {settings.allowBackNavigation &&
+                    (currentIndex > 0 || settings.welcome.enabled) ? (
+                      <button
+                        type="button"
+                        onClick={handleBackClick}
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border transition-colors cursor-pointer"
+                        style={{
+                          borderRadius: btnRadius,
+                          borderColor: theme.borderColor,
+                          color: theme.mutedTextColor,
+                        }}
+                      >
+                        <ArrowLeft className="h-4 w-4" />
+                        Voltar
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+
+                    <button
+                      type="button"
+                      disabled={completing}
+                      onClick={() => void handleNextClick()}
+                      className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold shadow-sm transition-transform active:scale-98 disabled:opacity-60 cursor-pointer"
+                      style={{
+                        backgroundColor: theme.buttonColor,
+                        color: theme.buttonTextColor,
+                        borderRadius: btnRadius,
+                      }}
+                    >
+                      {completing
+                        ? "Finalizando..."
+                        : !getNextQuestionId(
+                              questions,
+                              currentQuestion.id,
+                              answers[currentQuestion.id]
+                            )
+                          ? "Concluir"
+                          : currentQuestion.appearance_config.buttonText ||
+                            "Continuar"}
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+
+              {step === "ending" && (
+                <motion.div
+                  key="ending"
+                  initial={{ opacity: 0, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.25 }}
+                  className="text-center space-y-5 py-4"
+                >
+                  {settings.ending.imageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={settings.ending.imageUrl}
+                      alt={settings.ending.title}
+                      className="mx-auto max-h-56 rounded-xl object-cover"
+                    />
+                  )}
+                  <h2 className={`font-bold ${textSizes.title}`}>
+                    {settings.ending.title}
+                  </h2>
+                  <p
+                    className={textSizes.description}
+                    style={{ color: theme.mutedTextColor }}
+                  >
+                    {settings.ending.description}
+                  </p>
+
+                  {settings.report.enabled && reportResult && (
+                    <section
+                      aria-label="Relatório personalizado"
+                      className="space-y-3 rounded-2xl border p-4 text-left"
+                      style={{ borderColor: theme.borderColor }}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-sm font-bold">
+                          {reportResult.title}
+                        </h3>
+                        <span
+                          className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                          style={{
+                            backgroundColor: `${theme.buttonColor}18`,
+                            color: theme.buttonColor,
+                          }}
+                        >
+                          {reportResult.categoryName} · {reportResult.score} pontos
+                        </span>
+                      </div>
+                      <p
+                        className="whitespace-pre-wrap text-sm leading-6"
+                        style={{ color: theme.mutedTextColor }}
+                      >
+                        {reportResult.summary}
+                      </p>
+                      {reportResult.recommendations && (
+                        <div
+                          className="border-t pt-3 text-sm leading-6"
+                          style={{ borderColor: theme.borderColor }}
+                        >
+                          <p className="mb-1 text-xs font-semibold">
+                            Recomendações
+                          </p>
+                          <p
+                            className="whitespace-pre-wrap"
+                            style={{ color: theme.mutedTextColor }}
+                          >
+                            {reportResult.recommendations}
+                          </p>
+                        </div>
+                      )}
+                    </section>
+                  )}
+
+                  {redirectCountdown !== null && validRedirectUrl && (
+                    <p
+                      className="text-xs font-medium"
+                      style={{ color: theme.mutedTextColor }}
+                    >
+                      Redirecionando em {redirectCountdown}s...
+                    </p>
+                  )}
+
+                  {settings.ending.showButton && validRedirectUrl && (
+                    <div className="pt-2">
+                      <a
+                        href={validRedirectUrl}
+                        className="inline-flex items-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98"
+                        style={{
+                          backgroundColor: theme.buttonColor,
+                          color: theme.buttonTextColor,
+                          borderRadius: btnRadius,
+                        }}
+                      >
+                        {settings.ending.buttonText || "Continuar"}
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

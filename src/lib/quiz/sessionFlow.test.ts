@@ -1,0 +1,49 @@
+import { describe, it, expect } from "vitest";
+import { QUIZ_TEMPLATES } from "./templates";
+import { mergeSettingsConfig, mergeThemeConfig } from "./themes";
+import { generateUniqueSlug, sanitizeExternalUrl, slugify } from "@/lib/utils/slug";
+import { QUESTION_TYPE_META } from "./types";
+
+describe("Quiz Templates & Config", () => {
+  it("possui todos os 12 tipos de perguntas documentados", () => {
+    expect(Object.keys(QUESTION_TYPE_META)).toHaveLength(12);
+  });
+
+  it("templates possuem perguntas válidas e configurações completas", () => {
+    expect(QUIZ_TEMPLATES.length).toBeGreaterThanOrEqual(3);
+    for (const tpl of QUIZ_TEMPLATES) {
+      expect(tpl.questions.length).toBeGreaterThan(0);
+      expect(tpl.settings.inactivityTimeoutMinutes).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it("mescla configurações parciais com defaults de forma segura", () => {
+    const mergedTheme = mergeThemeConfig({ buttonColor: "#111111" });
+    expect(mergedTheme.buttonColor).toBe("#111111");
+    expect(mergedTheme.backgroundColor).toBeTruthy();
+
+    const mergedSettings = mergeSettingsConfig({ autoAdvance: false });
+    expect(mergedSettings.autoAdvance).toBe(false);
+    expect(mergedSettings.privacy.consentText).toBeTruthy();
+  });
+});
+
+describe("Slug & URL Sanitization", () => {
+  it("gera slugs limpos sem acentos ou caracteres inválidos", () => {
+    expect(slugify("Diagnóstico de Vendas & Conversão!")).toBe(
+      "diagnostico-de-vendas-conversao"
+    );
+    expect(generateUniqueSlug("Meu Quiz")).toMatch(/^meu-quiz-[a-z0-9]{5}$/);
+  });
+
+  it("aceita URLs externas http/https e bloqueia esquemas inseguros", () => {
+    expect(sanitizeExternalUrl("https://pay.hotmart.com/xyz")).toBe(
+      "https://pay.hotmart.com/xyz"
+    );
+    expect(sanitizeExternalUrl("https://wa.me/5511999999999")).toBe(
+      "https://wa.me/5511999999999"
+    );
+    expect(sanitizeExternalUrl("javascript:alert(1)")).toBeNull();
+    expect(sanitizeExternalUrl("not-a-url")).toBeNull();
+  });
+});

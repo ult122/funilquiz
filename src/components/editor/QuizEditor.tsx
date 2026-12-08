@@ -1,0 +1,724 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { arrayMove } from "@dnd-kit/sortable";
+import {
+  ArrowLeft,
+  Undo2,
+  Redo2,
+  Eye,
+  Globe,
+  Users,
+  Check,
+  Loader2,
+  AlertCircle,
+  GitBranch,
+  PanelsTopLeft,
+  Maximize2,
+  Minimize2,
+} from "lucide-react";
+import {
+  QUESTION_TYPE_META,
+  type QuestionType,
+  type QuizQuestion,
+  type QuizRecord,
+  type QuizSettingsConfig,
+  type QuizThemeConfig,
+} from "@/lib/quiz/types";
+import { Button } from "@/components/ui/Button";
+import { QuestionSidebar, type EditorSelection } from "./QuestionSidebar";
+import { EditorCanvas } from "./EditorCanvas";
+import { PropertiesPanel } from "./PropertiesPanel";
+import { QuizFlowCanvas } from "./QuizFlowCanvas";
+
+interface EditorSnapshot {
+  title: string;
+  slug: string;
+  theme: QuizThemeConfig;
+  settings: QuizSettingsConfig;
+  questions: QuizQuestion[];
+}
+
+export function QuizEditor({
+  initialQuiz,
+  initialQuestions,
+}: {
+  initialQuiz: QuizRecord;
+  initialQuestions: QuizQuestion[];
+}) {
+  const initialState: EditorSnapshot = {
+    title: initialQuiz.title,
+    slug: initialQuiz.slug,
+    theme: initialQuiz.theme_config,
+    settings: initialQuiz.settings_config,
+    questions: initialQuestions,
+  };
+
+  const [present, setPresent] = React.useState<EditorSnapshot>(initialState);
+  const [past, setPast] = React.useState<EditorSnapshot[]>([]);
+  const [future, setFuture] = React.useState<EditorSnapshot[]>([]);
+  const [status, setStatus] = React.useState(initialQuiz.status);
+  const [editorMode, setEditorMode] = React.useState<"simple" | "flow">("simple");
+  const [isFlowFullscreen, setIsFlowFullscreen] = React.useState(false);
+  const [fullscreenNotice, setFullscreenNotice] = React.useState<string | null>(
+    null
+  );
+
+  const [selection, setSelection] = React.useState<EditorSelection>(() =>
+    initialQuestions[0]
+      ? { kind: "question", questionId: initialQuestions[0].id }
+      : { kind: "welcome" }
+  );
+
+  const [saveState, setSaveState] = React.useState<
+    "saved" | "saving" | "dirty" | "error"
+  >("saved");
+  const [publishing, setPublishing] = React.useState(false);
+  const [bannerMsg, setBannerMsg] = React.useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const isFirstRender = React.useRef(true);
+
+  const commitChange = React.useCallback(
+    (updater: (curr: EditorSnapshot) => EditorSnapshot) => {
+      setPresent((curr) => {
+        const next = updater(curr);
+        setPast((p) => [...p.slice(-29), curr]);
+        setFuture([]);
+        setSaveState("dirty");
+        return next;
+      });
+    },
+    []
+  );
+
+  const enterFlowFullscreen = React.useCallback(async () => {
+    setFullscreenNotice(null);
+    setIsFlowFullscreen(true);
+    if (
+      !document.fullscreenEnabled ||
+      !document.documentElement.requestFullscreen
+    ) {
+      setFullscreenNotice(
+        "Seu navegador não liberou a tela cheia; o editor foi expandido dentro da janela."
+      );
+      return;
+    }
+
+    try {
+      await document.documentElement.requestFullscreen();
+    } catch (error) {
+      setFullscreenNotice(
+        error instanceof Error
+          ? `Não foi possível ativar a tela cheia: ${error.message}`
+          : "Não foi possível ativar a tela cheia do navegador."
+      );
+    }
+  }, []);
+
+  const exitFlowFullscreen = React.useCallback(async () => {
+    setFullscreenNotice(null);
+    if (!document.fullscreenElement) {
+      setIsFlowFullscreen(false);
+      return;
+    }
+    try {
+      await document.exitFullscreen();
+    } catch (error) {
+      setFullscreenNotice(
+        error instanceof Error
+          ? `Não foi possível sair da tela cheia: ${error.message}`
+          : "Não foi possível sair da tela cheia do navegador."
+      );
+    }
+  }, []);
+
+  const undo = React.useCallback(() => {
+    setPast((p) => {
+      if (p.length === 0) return p;
+      const previous = p[p.length - 1];
+      setFuture((f) => [present, ...f]);
+      setPresent(previous);
+      setSaveState("dirty");
+      return p.slice(0, -1);
+    });
+  }, [present]);
+
+  const redo = React.useCallback(() => {
+    setFuture((f) => {
+      if (f.length === 0) return f;
+      const next = f[0];
+      setPast((p) => [...p, present]);
+      setPresent(next);
+      setSaveState("dirty");
+      return f.slice(1);
+    });
+  }, [present]);
+
+  // Atalhos de teclado Ctrl+Z / Ctrl+Y
+  React.useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        const tag = (e.target as HTMLElement)?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [undo, redo]);
+
+  React.useEffect(() => {
+    if (!isFlowFullscreen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !document.fullscreenElement) {
+        setIsFlowFullscreen(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isFlowFullscreen]);
+
+  React.useEffect(() => {
+    function syncFullscreenState() {
+      setIsFlowFullscreen(Boolean(document.fullscreenElement));
+    }
+    document.addEventListener("fullscreenchange", syncFullscreenState);
+    return () =>
+      document.removeEventListener("fullscreenchange", syncFullscreenState);
+  }, []);
+
+  // Salvamento automático debounced
+  const saveDraft = React.useCallback(
+    async (snapshot: EditorSnapshot): Promise<boolean> => {
+      setSaveState("saving");
+      try {
+        const res = await fetch(`/api/quizzes/${initialQuiz.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: snapshot.title,
+            slug: snapshot.slug,
+            theme_config: snapshot.theme,
+            settings_config: snapshot.settings,
+            inactivity_timeout_minutes:
+              snapshot.settings.inactivityTimeoutMinutes,
+            questions: snapshot.questions,
+          }),
+        });
+        if (!res.ok) {
+          setSaveState("error");
+          return false;
+        }
+        setSaveState("saved");
+        return true;
+      } catch {
+        setSaveState("error");
+        return false;
+      }
+    },
+    [initialQuiz.id]
+  );
+
+  React.useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    const timer = setTimeout(() => {
+      void saveDraft(present);
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [present, saveDraft]);
+
+  function handleAddQuestion(type: QuestionType) {
+    const meta = QUESTION_TYPE_META[type];
+    const newId = crypto.randomUUID();
+    const newQuestion: QuizQuestion = {
+      id: newId,
+      quiz_id: initialQuiz.id,
+      position: present.questions.length,
+      type,
+      title: `Nova pergunta (${meta.shortLabel})`,
+      description: null,
+      required: true,
+      media_url: null,
+      validation_config: {},
+      appearance_config: {},
+      behavior_config: {},
+      options: meta.hasOptions
+        ? [
+            {
+              id: crypto.randomUUID(),
+              question_id: newId,
+              position: 0,
+              label: "Opção 1",
+              value: "opcao_1",
+              image_url: null,
+              score: 0,
+              next_question_id: null,
+            },
+            {
+              id: crypto.randomUUID(),
+              question_id: newId,
+              position: 1,
+              label: "Opção 2",
+              value: "opcao_2",
+              image_url: null,
+              score: 0,
+              next_question_id: null,
+            },
+          ]
+        : [],
+    };
+
+    commitChange((curr) => ({
+      ...curr,
+      questions: [...curr.questions, newQuestion],
+    }));
+    setSelection({ kind: "question", questionId: newId });
+  }
+
+  function handleDuplicateQuestion(id: string) {
+    const source = present.questions.find((q) => q.id === id);
+    if (!source) return;
+    const newId = crypto.randomUUID();
+    const cloned: QuizQuestion = {
+      ...source,
+      id: newId,
+      title: `${source.title} (Cópia)`,
+      options: source.options.map((o) => ({
+        ...o,
+        id: crypto.randomUUID(),
+        question_id: newId,
+      })),
+    };
+    const idx = present.questions.findIndex((q) => q.id === id);
+    commitChange((curr) => {
+      const nextList = [...curr.questions];
+      nextList.splice(idx + 1, 0, cloned);
+      return {
+        ...curr,
+        questions: nextList.map((q, i) => ({ ...q, position: i })),
+      };
+    });
+    setSelection({ kind: "question", questionId: newId });
+  }
+
+  function handleDeleteQuestion(id: string) {
+    commitChange((curr) => {
+      const filtered = curr.questions
+        .filter((q) => q.id !== id)
+        .map((q, i) => ({
+          ...q,
+          position: i,
+          options: q.options.map((option) =>
+            option.next_question_id === id
+              ? { ...option, next_question_id: null }
+              : option
+          ),
+        }));
+      return { ...curr, questions: filtered };
+    });
+    if (selection.kind === "question" && selection.questionId === id) {
+      setSelection({ kind: "welcome" });
+    }
+  }
+
+  function handleReorderQuestions(activeId: string, overId: string) {
+    commitChange((curr) => {
+      const oldIndex = curr.questions.findIndex((q) => q.id === activeId);
+      const newIndex = curr.questions.findIndex((q) => q.id === overId);
+      if (oldIndex === -1 || newIndex === -1) return curr;
+      const moved = arrayMove(curr.questions, oldIndex, newIndex).map(
+        (q, i) => ({ ...q, position: i })
+      );
+      return { ...curr, questions: moved };
+    });
+  }
+
+  async function handlePublish() {
+    setBannerMsg(null);
+    setPublishing(true);
+    try {
+      const saved = await saveDraft(present);
+      if (!saved) {
+        setBannerMsg({
+          type: "error",
+          text: "Não foi possível salvar as alterações. Verifique a conexão e tente publicar novamente.",
+        });
+        return;
+      }
+
+      const res = await fetch(`/api/quizzes/${initialQuiz.id}/publish`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "publish" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBannerMsg({
+          type: "error",
+          text: data.error ?? "Erro ao publicar quiz",
+        });
+        return;
+      }
+      setStatus("published");
+      setBannerMsg({
+        type: "success",
+        text: `Versão v${data.versionNumber} publicada em /q/${data.slug}!`,
+      });
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  return (
+    <div
+      className={`flex flex-col overflow-hidden bg-white ${
+        isFlowFullscreen
+          ? "fixed inset-0 z-[100] h-screen w-screen"
+          : "h-[calc(100vh-4rem)]"
+      }`}
+    >
+      {isFlowFullscreen ? (
+        <div className="relative flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <GitBranch className="h-4 w-4 shrink-0 text-blue-600" />
+            <span className="text-sm font-semibold text-slate-800">
+              Fluxo avançado
+            </span>
+            <span className="truncate text-xs text-slate-500">
+              {present.title}
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-xs text-slate-500 sm:inline-flex sm:items-center sm:gap-1">
+              {saveState === "saving" && <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />}
+              {saveState === "saved" && <Check className="h-3.5 w-3.5 text-emerald-600" />}
+              {saveState === "error" ? "Erro ao salvar" : saveState === "dirty" ? "Alterações pendentes" : saveState === "saving" ? "Salvando..." : "Salvo"}
+            </span>
+            <button
+              type="button"
+              onClick={() => void exitFlowFullscreen()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <Minimize2 className="h-4 w-4" />
+              Sair da tela cheia
+            </button>
+          </div>
+          {fullscreenNotice && (
+            <p
+              role="alert"
+              className="absolute left-4 top-full z-10 rounded-b bg-amber-50 px-3 py-1 text-[11px] text-amber-700"
+            >
+              {fullscreenNotice}
+            </p>
+          )}
+        </div>
+      ) : (
+      <>
+      {/* Barra superior do Editor */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-2.5 bg-white">
+        <div className="flex items-center gap-3 min-w-0">
+          <Link
+            href="/dashboard"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 shrink-0"
+            title="Voltar ao Dashboard"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+          <input
+            type="text"
+            value={present.title}
+            onChange={(e) =>
+              commitChange((c) => ({ ...c, title: e.target.value }))
+            }
+            className="min-w-[160px] max-w-xs truncate rounded-lg border border-transparent hover:border-slate-200 focus:border-blue-500 px-2 py-1 text-sm font-semibold text-slate-900 outline-none"
+          />
+          <span className="hidden md:inline-flex items-center gap-1 text-xs text-slate-500">
+            {saveState === "saving" && (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />
+                Salvando...
+              </>
+            )}
+            {saveState === "saved" && (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                Salvo
+              </>
+            )}
+            {saveState === "dirty" && "Alterações pendentes..."}
+            {saveState === "error" && (
+              <span className="text-rose-600 inline-flex items-center gap-1">
+                <AlertCircle className="h-3.5 w-3.5" />
+                Erro ao salvar
+              </span>
+            )}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="flex items-center rounded-xl border border-slate-200 p-0.5">
+            <button
+              type="button"
+              onClick={() => {
+                setEditorMode("simple");
+                setIsFlowFullscreen(false);
+              }}
+              aria-pressed={editorMode === "simple"}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors ${
+                editorMode === "simple"
+                  ? "bg-blue-600 text-white"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <PanelsTopLeft className="h-3.5 w-3.5" />
+              Simples
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditorMode("flow")}
+              aria-pressed={editorMode === "flow"}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors ${
+                editorMode === "flow"
+                  ? "bg-blue-600 text-white"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <GitBranch className="h-3.5 w-3.5" />
+              Avançado
+            </button>
+          </div>
+
+          {editorMode === "flow" && (
+            <button
+              type="button"
+              onClick={() => void enterFlowFullscreen()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-medium text-blue-700 hover:bg-blue-100"
+              title="Expandir o fluxo para tela cheia"
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+              Tela cheia
+            </button>
+          )}
+
+          <div className="hidden sm:flex items-center border-r border-slate-200 pr-2 gap-1">
+            <button
+              type="button"
+              disabled={past.length === 0}
+              onClick={undo}
+              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
+              title="Desfazer"
+            >
+              <Undo2 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              disabled={future.length === 0}
+              onClick={redo}
+              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
+              title="Refazer"
+            >
+              <Redo2 className="h-4 w-4" />
+            </button>
+          </div>
+
+          <Link
+            href={`/quizzes/${initialQuiz.id}/participants`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <Users className="h-3.5 w-3.5" />
+            Participantes
+          </Link>
+
+          <a
+            href={`/q/${present.slug}?preview=1`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            Visualizar
+          </a>
+
+          <Button size="sm" className="h-9" loading={publishing} onClick={handlePublish}>
+            <Globe className="h-3.5 w-3.5" />
+            {status === "published" ? "Atualizar publicação" : "Publicar"}
+          </Button>
+        </div>
+      </div>
+
+      {bannerMsg && (
+        <div
+          className={`px-4 py-2 text-xs font-medium flex items-center justify-between ${
+            bannerMsg.type === "success"
+              ? "bg-emerald-50 text-emerald-800 border-b border-emerald-200"
+              : "bg-rose-50 text-rose-800 border-b border-rose-200"
+          }`}
+        >
+          <span>{bannerMsg.text}</span>
+          <div className="flex items-center gap-3">
+            {bannerMsg.type === "success" && (
+              <a
+                href={`/q/${present.slug}`}
+                target="_blank"
+                rel="noreferrer"
+                className="underline font-semibold"
+              >
+                Abrir quiz publicado
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => setBannerMsg(null)}
+              className="opacity-70 hover:opacity-100 cursor-pointer"
+            >
+              Fechar
+            </button>
+          </div>
+        </div>
+      )}
+      </>
+      )}
+
+      {editorMode === "simple" ? (
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-[280px_1fr_340px] overflow-hidden">
+          <div className="h-full overflow-hidden">
+            <QuestionSidebar
+              questions={present.questions}
+              selection={selection}
+              onSelect={setSelection}
+              onAddQuestion={handleAddQuestion}
+              onDuplicateQuestion={handleDuplicateQuestion}
+              onDeleteQuestion={handleDeleteQuestion}
+              onReorderQuestions={handleReorderQuestions}
+            />
+          </div>
+
+          <div className="h-full overflow-hidden">
+            <EditorCanvas
+              selection={selection}
+              questions={present.questions}
+              theme={present.theme}
+              settings={present.settings}
+              onUpdateWelcome={(patch) =>
+                commitChange((c) => ({
+                  ...c,
+                  settings: {
+                    ...c.settings,
+                    welcome: { ...c.settings.welcome, ...patch },
+                  },
+                }))
+              }
+              onUpdateEnding={(patch) =>
+                commitChange((c) => ({
+                  ...c,
+                  settings: {
+                    ...c.settings,
+                    ending: { ...c.settings.ending, ...patch },
+                  },
+                }))
+              }
+              onUpdateQuestion={(id, updater) =>
+                commitChange((c) => ({
+                  ...c,
+                  questions: c.questions.map((q) => (q.id === id ? updater(q) : q)),
+                }))
+              }
+            />
+          </div>
+
+          <div className="h-full overflow-hidden">
+            <PropertiesPanel
+              quizId={initialQuiz.id}
+              slug={present.slug}
+              onSlugChange={(slug) => commitChange((c) => ({ ...c, slug }))}
+              selection={selection}
+              questions={present.questions}
+              theme={present.theme}
+              settings={present.settings}
+              onChangeTheme={(theme) => commitChange((c) => ({ ...c, theme }))}
+              onChangeSettings={(settings) =>
+                commitChange((c) => ({ ...c, settings }))
+              }
+              onUpdateQuestion={(id, updater) =>
+                commitChange((c) => ({
+                  ...c,
+                  questions: c.questions.map((q) => (q.id === id ? updater(q) : q)),
+                }))
+              }
+            />
+          </div>
+        </div>
+      ) : (
+        <div
+          className={`flex-1 grid min-h-0 grid-cols-1 overflow-hidden bg-slate-100/70 ${
+            isFlowFullscreen
+              ? "lg:grid-cols-[235px_minmax(0,1fr)_310px]"
+              : "lg:grid-cols-[260px_minmax(0,1fr)_340px]"
+          }`}
+        >
+          <div className="h-full overflow-hidden">
+            <QuestionSidebar
+              mode="flow"
+              questions={present.questions}
+              selection={selection}
+              onSelect={setSelection}
+              onAddQuestion={handleAddQuestion}
+              onDuplicateQuestion={handleDuplicateQuestion}
+              onDeleteQuestion={handleDeleteQuestion}
+              onReorderQuestions={handleReorderQuestions}
+            />
+          </div>
+          <div className="h-full min-h-0 overflow-hidden">
+            <QuizFlowCanvas
+              questions={present.questions}
+              selectedQuestionId={
+                selection.kind === "question" ? selection.questionId : null
+              }
+              onSelectQuestion={(questionId) =>
+                setSelection({ kind: "question", questionId })
+              }
+              onSelectReport={() => setSelection({ kind: "report" })}
+              onUpdateQuestion={(id, updater) =>
+                commitChange((c) => ({
+                  ...c,
+                  questions: c.questions.map((q) => (q.id === id ? updater(q) : q)),
+                }))
+              }
+            />
+          </div>
+          <div className="h-full overflow-hidden">
+            <PropertiesPanel
+              quizId={initialQuiz.id}
+              slug={present.slug}
+              onSlugChange={(slug) => commitChange((c) => ({ ...c, slug }))}
+              selection={selection}
+              questions={present.questions}
+              theme={present.theme}
+              settings={present.settings}
+              flowMode
+              onChangeTheme={(theme) => commitChange((c) => ({ ...c, theme }))}
+              onChangeSettings={(settings) =>
+                commitChange((c) => ({ ...c, settings }))
+              }
+              onUpdateQuestion={(id, updater) =>
+                commitChange((c) => ({
+                  ...c,
+                  questions: c.questions.map((q) => (q.id === id ? updater(q) : q)),
+                }))
+              }
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,458 @@
+"use client";
+
+import * as React from "react";
+import { Monitor, Smartphone, ArrowRight, Check, ExternalLink } from "lucide-react";
+import type {
+  QuizQuestion,
+  QuizSettingsConfig,
+  QuizThemeConfig,
+} from "@/lib/quiz/types";
+import {
+  getBorderRadiusPx,
+  getCardRadiusPx,
+  getFontFamilyCss,
+  getSpacingClass,
+  getTextSizeClasses,
+} from "@/lib/quiz/themeStyles";
+import type { EditorSelection } from "./QuestionSidebar";
+
+export function EditorCanvas({
+  selection,
+  questions,
+  theme,
+  settings,
+  onUpdateWelcome,
+  onUpdateEnding,
+  onUpdateQuestion,
+}: {
+  selection: EditorSelection;
+  questions: QuizQuestion[];
+  theme: QuizThemeConfig;
+  settings: QuizSettingsConfig;
+  onUpdateWelcome: (patch: Partial<QuizSettingsConfig["welcome"]>) => void;
+  onUpdateEnding: (patch: Partial<QuizSettingsConfig["ending"]>) => void;
+  onUpdateQuestion: (id: string, updater: (q: QuizQuestion) => QuizQuestion) => void;
+}) {
+  const [device, setDevice] = React.useState<"desktop" | "mobile">("desktop");
+  const [previewSelected, setPreviewSelected] = React.useState<string[]>([]);
+
+  const selectedQuestion =
+    selection.kind === "question"
+      ? questions.find((q) => q.id === selection.questionId) ?? questions[0] ?? null
+      : null;
+
+  const qIndex = selectedQuestion
+    ? questions.findIndex((q) => q.id === selectedQuestion.id)
+    : 0;
+  const totalQuestions = Math.max(questions.length, 1);
+  const progressPct = Math.round(((qIndex + 1) / totalQuestions) * 100);
+
+  const textSizes = getTextSizeClasses(theme.textSize);
+  const spacingClass = getSpacingClass(theme.spacing);
+  const cardRadius = getCardRadiusPx(theme.borderRadius);
+  const btnRadius = getBorderRadiusPx(theme.borderRadius);
+
+  return (
+    <section className="flex h-full flex-col bg-slate-100/80 overflow-hidden">
+      {/* Barra de dispositivo */}
+      <div className="flex items-center justify-between border-b border-slate-200 bg-white/70 px-4 py-2">
+        <span className="text-xs font-medium text-slate-500">
+          Pré-visualização em tempo real (clique no texto para editar direto)
+        </span>
+        <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5">
+          <button
+            type="button"
+            onClick={() => setDevice("desktop")}
+            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer ${
+              device === "desktop"
+                ? "bg-slate-900 text-white"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Monitor className="h-3.5 w-3.5" />
+            Desktop
+          </button>
+          <button
+            type="button"
+            onClick={() => setDevice("mobile")}
+            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer ${
+              device === "mobile"
+                ? "bg-slate-900 text-white"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Smartphone className="h-3.5 w-3.5" />
+            Celular
+          </button>
+        </div>
+      </div>
+
+      {/* Área central */}
+      <div className="flex-1 overflow-y-auto p-4 sm:p-8 flex items-center justify-center">
+        <div
+          className={`transition-all duration-200 shadow-lg overflow-hidden flex flex-col ${
+            device === "mobile"
+              ? "w-[380px] min-h-[640px] rounded-[2rem] border-8 border-slate-800"
+              : "w-full max-w-2xl min-h-[460px] rounded-2xl border border-slate-200"
+          }`}
+          style={{
+            backgroundColor: theme.backgroundColor,
+            color: theme.textColor,
+            fontFamily: getFontFamilyCss(theme.fontFamily),
+          }}
+        >
+          {/* Capa */}
+          {theme.coverImageUrl && (
+            <div className="h-32 w-full overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={theme.coverImageUrl}
+                alt="Capa do quiz"
+                className="h-full w-full object-cover"
+              />
+            </div>
+          )}
+
+          {/* Barra de progresso */}
+          {selection.kind === "question" && theme.progressStyle !== "hidden" && (
+            <div className="px-6 pt-4">
+              {theme.progressStyle === "bar" && (
+                <div className="h-1.5 w-full rounded-full bg-black/10 overflow-hidden">
+                  <div
+                    className="h-full transition-all duration-300"
+                    style={{
+                      width: `${progressPct}%`,
+                      backgroundColor: theme.progressColor,
+                    }}
+                  />
+                </div>
+              )}
+              {theme.progressStyle === "percentage" && (
+                <p
+                  className="text-xs font-semibold text-right"
+                  style={{ color: theme.mutedTextColor }}
+                >
+                  {progressPct}% concluído
+                </p>
+              )}
+              {theme.progressStyle === "steps" && (
+                <p
+                  className="text-xs font-semibold"
+                  style={{ color: theme.mutedTextColor }}
+                >
+                  Pergunta {qIndex + 1} de {totalQuestions}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="flex-1 flex flex-col justify-center p-5 sm:p-8">
+            {/* Logo */}
+            {theme.logoUrl && (
+              <div className="mb-4 flex justify-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={theme.logoUrl}
+                  alt="Logo"
+                  className="h-10 w-auto object-contain"
+                />
+              </div>
+            )}
+
+            <div
+              className={`w-full ${spacingClass}`}
+              style={{
+                backgroundColor: theme.surfaceColor,
+                borderRadius: cardRadius,
+                borderWidth: `${theme.borderWidth}px`,
+                borderStyle: "solid",
+                borderColor: theme.borderColor,
+              }}
+            >
+              {selection.kind === "welcome" ? (
+                <div className="text-center space-y-4">
+                  {settings.welcome.imageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={settings.welcome.imageUrl}
+                      alt="Boas-vindas"
+                      className="mx-auto max-h-48 rounded-xl object-cover"
+                    />
+                  )}
+                  <input
+                    type="text"
+                    value={settings.welcome.title}
+                    onChange={(e) => onUpdateWelcome({ title: e.target.value })}
+                    className={`w-full bg-transparent text-center font-bold outline-none focus:ring-2 focus:ring-blue-500/30 rounded-lg px-2 ${textSizes.title}`}
+                  />
+                  <textarea
+                    rows={2}
+                    value={settings.welcome.description}
+                    onChange={(e) =>
+                      onUpdateWelcome({ description: e.target.value })
+                    }
+                    className={`w-full bg-transparent text-center resize-none outline-none focus:ring-2 focus:ring-blue-500/30 rounded-lg px-2 ${textSizes.description}`}
+                    style={{ color: theme.mutedTextColor }}
+                  />
+                  {settings.welcome.showQuestionCount && (
+                    <p
+                      className="text-xs font-medium"
+                      style={{ color: theme.mutedTextColor }}
+                    >
+                      {questions.length}{" "}
+                      {questions.length === 1 ? "pergunta" : "perguntas"}
+                    </p>
+                  )}
+                  <div className="pt-2">
+                    <span
+                      className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold shadow-xs"
+                      style={{
+                        backgroundColor: theme.buttonColor,
+                        color: theme.buttonTextColor,
+                        borderRadius: btnRadius,
+                      }}
+                    >
+                      {settings.welcome.buttonText}
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
+                  </div>
+                </div>
+              ) : selection.kind === "ending" ? (
+                <div className="text-center space-y-4">
+                  {settings.ending.imageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={settings.ending.imageUrl}
+                      alt="Tela final"
+                      className="mx-auto max-h-48 rounded-xl object-cover"
+                    />
+                  )}
+                  <input
+                    type="text"
+                    value={settings.ending.title}
+                    onChange={(e) => onUpdateEnding({ title: e.target.value })}
+                    className={`w-full bg-transparent text-center font-bold outline-none focus:ring-2 focus:ring-blue-500/30 rounded-lg px-2 ${textSizes.title}`}
+                  />
+                  <textarea
+                    rows={2}
+                    value={settings.ending.description}
+                    onChange={(e) =>
+                      onUpdateEnding({ description: e.target.value })
+                    }
+                    className={`w-full bg-transparent text-center resize-none outline-none focus:ring-2 focus:ring-blue-500/30 rounded-lg px-2 ${textSizes.description}`}
+                    style={{ color: theme.mutedTextColor }}
+                  />
+                  {settings.ending.showButton && (
+                    <div className="pt-2">
+                      <span
+                        className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold"
+                        style={{
+                          backgroundColor: theme.buttonColor,
+                          color: theme.buttonTextColor,
+                          borderRadius: btnRadius,
+                        }}
+                      >
+                        {settings.ending.buttonText || "Continuar"}
+                        <ExternalLink className="h-4 w-4" />
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ) : selection.kind === "report" ? (
+                <div className="space-y-4">
+                  <div className="text-center">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">
+                      Relatório personalizado
+                    </p>
+                    <h2 className={`mt-2 font-bold ${textSizes.title}`}>
+                      {settings.report.categories[0]?.title || "Seu resultado"}
+                    </h2>
+                    <p
+                      className={`mt-2 ${textSizes.description}`}
+                      style={{ color: theme.mutedTextColor }}
+                    >
+                      {settings.report.categories[0]?.summary ||
+                        "A prévia do resultado será definida pelas respostas e pontuação."}
+                    </p>
+                  </div>
+                  {settings.report.categories[0]?.recommendations && (
+                    <div
+                      className="rounded-xl border p-4 text-sm"
+                      style={{ borderColor: theme.borderColor }}
+                    >
+                      <p className="mb-1 text-xs font-semibold">Recomendações</p>
+                      <p style={{ color: theme.mutedTextColor }}>
+                        {settings.report.categories[0].recommendations}
+                      </p>
+                    </div>
+                  )}
+                  {!settings.report.enabled && (
+                    <p className="text-center text-xs text-amber-700">
+                      Ative o relatório para exibi-lo ao concluir o quiz.
+                    </p>
+                  )}
+                </div>
+              ) : selectedQuestion ? (
+                <div
+                  className={`space-y-4 ${
+                    theme.questionLayout === "centered" ? "text-center" : "text-left"
+                  }`}
+                >
+                  {selectedQuestion.media_url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={selectedQuestion.media_url}
+                      alt={selectedQuestion.title}
+                      className="w-full max-h-52 rounded-xl object-cover"
+                    />
+                  )}
+
+                  <input
+                    type="text"
+                    value={selectedQuestion.title}
+                    onChange={(e) =>
+                      onUpdateQuestion(selectedQuestion.id, (prev) => ({
+                        ...prev,
+                        title: e.target.value,
+                      }))
+                    }
+                    className={`w-full bg-transparent font-bold outline-none focus:ring-2 focus:ring-blue-500/30 rounded-lg px-1 ${
+                      theme.questionLayout === "centered" ? "text-center" : "text-left"
+                    } ${textSizes.title}`}
+                  />
+
+                  <textarea
+                    rows={2}
+                    value={selectedQuestion.description ?? ""}
+                    placeholder="Clique para adicionar uma descrição..."
+                    onChange={(e) =>
+                      onUpdateQuestion(selectedQuestion.id, (prev) => ({
+                        ...prev,
+                        description: e.target.value || null,
+                      }))
+                    }
+                    className={`w-full bg-transparent resize-none outline-none focus:ring-2 focus:ring-blue-500/30 rounded-lg px-1 ${
+                      theme.questionLayout === "centered" ? "text-center" : "text-left"
+                    } ${textSizes.description}`}
+                    style={{ color: theme.mutedTextColor }}
+                  />
+
+                  {/* Renderização interativa de prévia */}
+                  {selectedQuestion.options.length > 0 ? (
+                    <div
+                      className={`grid gap-2.5 ${
+                        selectedQuestion.type === "image_choice"
+                          ? "grid-cols-2"
+                          : "grid-cols-1"
+                      }`}
+                    >
+                      {selectedQuestion.options.map((opt) => {
+                        const isPicked = previewSelected.includes(opt.id);
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() =>
+                              setPreviewSelected((prev) =>
+                                selectedQuestion.type === "multiple_choice"
+                                  ? prev.includes(opt.id)
+                                    ? prev.filter((x) => x !== opt.id)
+                                    : [...prev, opt.id]
+                                  : [opt.id]
+                              )
+                            }
+                            className={`flex items-center gap-3 p-3.5 text-left transition-all cursor-pointer ${textSizes.option}`}
+                            style={{
+                              borderRadius:
+                                theme.optionStyle === "pill"
+                                  ? "9999px"
+                                  : btnRadius,
+                              borderWidth: "1px",
+                              borderStyle: "solid",
+                              borderColor: isPicked
+                                ? theme.buttonColor
+                                : theme.borderColor,
+                              backgroundColor: isPicked
+                                ? `${theme.buttonColor}15`
+                                : "transparent",
+                            }}
+                          >
+                            {opt.image_url && (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={opt.image_url}
+                                alt={opt.label}
+                                className="h-12 w-12 rounded-lg object-cover shrink-0"
+                              />
+                            )}
+                            <span className="flex-1 font-medium">{opt.label}</span>
+                            {isPicked && (
+                              <Check
+                                className="h-4 w-4 shrink-0"
+                                style={{ color: theme.buttonColor }}
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : selectedQuestion.type === "rating" ? (
+                    <div className="flex flex-wrap justify-center gap-2 pt-1">
+                      {Array.from(
+                        { length: selectedQuestion.validation_config.ratingMax ?? 5 },
+                        (_, i) => i + 1
+                      ).map((num) => (
+                        <span
+                          key={num}
+                          className="flex h-11 w-11 items-center justify-center font-semibold border"
+                          style={{
+                            borderRadius: btnRadius,
+                            borderColor: theme.borderColor,
+                          }}
+                        >
+                          {num}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <input
+                      type="text"
+                      disabled
+                      placeholder={
+                        selectedQuestion.validation_config.placeholder ||
+                        "Campo de resposta do participante..."
+                      }
+                      className="w-full px-4 py-3 text-sm bg-transparent border opacity-75"
+                      style={{
+                        borderRadius: btnRadius,
+                        borderColor: theme.borderColor,
+                      }}
+                    />
+                  )}
+
+                  <div className="pt-2 flex justify-end">
+                    <span
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-semibold"
+                      style={{
+                        backgroundColor: theme.buttonColor,
+                        color: theme.buttonTextColor,
+                        borderRadius: btnRadius,
+                      }}
+                    >
+                      {selectedQuestion.appearance_config.buttonText || "Continuar"}
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-center text-sm opacity-70">
+                  Adicione uma pergunta no menu à esquerda para começar.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
