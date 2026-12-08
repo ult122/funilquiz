@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Trash2, Palette, Sliders } from "lucide-react";
+import { Plus, Trash2, Palette, Sliders, Activity } from "lucide-react";
 import {
   QUESTION_TYPE_META,
   type QuestionType,
@@ -46,7 +46,9 @@ export function PropertiesPanel({
   onChangeSettings: (settings: QuizSettingsConfig) => void;
   onUpdateQuestion: (questionId: string, updater: (q: QuizQuestion) => QuizQuestion) => void;
 }) {
-  const [tab, setTab] = React.useState<"element" | "theme">("element");
+  const [tab, setTab] = React.useState<"element" | "theme" | "tracking">(
+    "element"
+  );
 
   const selectedQuestion =
     selection.kind === "question"
@@ -88,7 +90,7 @@ export function PropertiesPanel({
       }`}
     >
       <div
-        className={`grid grid-cols-2 border-b border-slate-200 ${
+        className={`grid grid-cols-3 border-b border-slate-200 ${
           flowMode ? "bg-white/60" : "bg-white"
         }`}
       >
@@ -116,6 +118,18 @@ export function PropertiesPanel({
           <Palette className="h-3.5 w-3.5" />
           Personalizar
         </button>
+        <button
+          type="button"
+          onClick={() => setTab("tracking")}
+          className={`flex items-center justify-center gap-1.5 py-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+            tab === "tracking"
+              ? "border-blue-600 text-blue-600 bg-blue-50/30"
+              : "border-transparent text-slate-500 hover:text-slate-800"
+          }`}
+        >
+          <Activity className="h-3.5 w-3.5" />
+          Rastreamento
+        </button>
       </div>
 
       <div
@@ -125,6 +139,97 @@ export function PropertiesPanel({
       >
         {tab === "theme" ? (
           <ThemeCustomizer quizId={quizId} theme={theme} onChange={onChangeTheme} />
+        ) : tab === "tracking" ? (
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Rastreamento de conversões
+              </h3>
+              <p className="mt-1 text-[11px] leading-4 text-slate-500">
+                Configure os pixels deste quiz. Eles registram a visualização e,
+                quando aplicável, a conclusão como lead. A prévia não envia eventos.
+              </p>
+            </div>
+
+            <label className="block text-xs font-medium text-slate-700">
+              ID do Pixel da Meta
+              <input
+                type="text"
+                inputMode="numeric"
+                aria-invalid={invalidMetaPixelId}
+                value={settings.tracking.metaPixelId}
+                onChange={(e) =>
+                  onChangeSettings({
+                    ...settings,
+                    tracking: {
+                      ...settings.tracking,
+                      metaPixelId: e.target.value,
+                    },
+                  })
+                }
+                placeholder="Ex.: 123456789012345"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+              />
+              {invalidMetaPixelId && (
+                <span className="mt-1 block text-[11px] text-rose-600">
+                  Informe apenas o ID numérico do Pixel da Meta.
+                </span>
+              )}
+            </label>
+
+            <label className="block text-xs font-medium text-slate-700">
+              ID de conversão do Google Ads
+              <input
+                type="text"
+                aria-invalid={invalidGoogleAdsId}
+                value={settings.tracking.googleAdsConversionId}
+                onChange={(e) =>
+                  onChangeSettings({
+                    ...settings,
+                    tracking: {
+                      ...settings.tracking,
+                      googleAdsConversionId: e.target.value,
+                    },
+                  })
+                }
+                placeholder="Ex.: AW-123456789"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+              />
+              {invalidGoogleAdsId && (
+                <span className="mt-1 block text-[11px] text-rose-600">
+                  Informe um ID válido no formato AW-123456789.
+                </span>
+              )}
+            </label>
+
+            <label className="block text-xs font-medium text-slate-700">
+              Rótulo da conversão (opcional)
+              <input
+                type="text"
+                aria-invalid={invalidGoogleAdsLabel}
+                value={settings.tracking.googleAdsConversionLabel}
+                onChange={(e) =>
+                  onChangeSettings({
+                    ...settings,
+                    tracking: {
+                      ...settings.tracking,
+                      googleAdsConversionLabel: e.target.value,
+                    },
+                  })
+                }
+                placeholder="Rótulo da ação de conversão"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+              />
+              <span className="mt-1 block text-[11px] leading-4 text-slate-500">
+                Sem rótulo, o Google Ads não envia o evento de conversão.
+              </span>
+              {invalidGoogleAdsLabel && (
+                <span className="mt-1 block text-[11px] text-rose-600">
+                  O rótulo deve ter entre 1 e 256 caracteres.
+                </span>
+              )}
+            </label>
+          </div>
         ) : selection.kind === "welcome" ? (
           <div className="space-y-4">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -753,96 +858,6 @@ export function PropertiesPanel({
               )}
             </div>
 
-            <div className="pt-3 border-t border-slate-100 space-y-3">
-              <div>
-                <h4 className="text-xs font-semibold text-slate-800">
-                  Pixels e anúncios
-                </h4>
-                <p className="mt-1 text-[11px] leading-4 text-slate-500">
-                  Os pixels registram a visualização do quiz e, quando aplicável,
-                  a conclusão como lead. No modo de prévia, os eventos não são enviados.
-                </p>
-              </div>
-
-              <label className="block text-xs font-medium text-slate-700">
-                ID do Pixel da Meta
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  aria-invalid={invalidMetaPixelId}
-                  value={settings.tracking.metaPixelId}
-                  onChange={(e) =>
-                    onChangeSettings({
-                      ...settings,
-                      tracking: {
-                        ...settings.tracking,
-                        metaPixelId: e.target.value,
-                      },
-                    })
-                  }
-                  placeholder="Ex.: 123456789012345"
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
-                />
-                {invalidMetaPixelId && (
-                  <span className="mt-1 block text-[11px] text-rose-600">
-                    Informe apenas o ID numérico do Pixel da Meta.
-                  </span>
-                )}
-              </label>
-
-              <label className="block text-xs font-medium text-slate-700">
-                ID de conversão do Google Ads
-                <input
-                  type="text"
-                  aria-invalid={invalidGoogleAdsId}
-                  value={settings.tracking.googleAdsConversionId}
-                  onChange={(e) =>
-                    onChangeSettings({
-                      ...settings,
-                      tracking: {
-                        ...settings.tracking,
-                        googleAdsConversionId: e.target.value,
-                      },
-                    })
-                  }
-                  placeholder="Ex.: AW-123456789"
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
-                />
-                {invalidGoogleAdsId && (
-                  <span className="mt-1 block text-[11px] text-rose-600">
-                    Informe um ID válido no formato AW-123456789.
-                  </span>
-                )}
-              </label>
-
-              <label className="block text-xs font-medium text-slate-700">
-                Rótulo da conversão (opcional)
-                <input
-                  type="text"
-                  aria-invalid={invalidGoogleAdsLabel}
-                  value={settings.tracking.googleAdsConversionLabel}
-                  onChange={(e) =>
-                    onChangeSettings({
-                      ...settings,
-                      tracking: {
-                        ...settings.tracking,
-                        googleAdsConversionLabel: e.target.value,
-                      },
-                    })
-                  }
-                  placeholder="Rótulo da ação de conversão"
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
-                />
-                <span className="mt-1 block text-[11px] leading-4 text-slate-500">
-                  Sem rótulo, o Google Ads não envia o evento de conversão.
-                </span>
-                {invalidGoogleAdsLabel && (
-                  <span className="mt-1 block text-[11px] text-rose-600">
-                    O rótulo deve ter entre 1 e 256 caracteres.
-                  </span>
-                )}
-              </label>
-            </div>
           </div>
         ) : selectedQuestion ? (
           <QuestionProperties

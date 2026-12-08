@@ -20,7 +20,7 @@ cheia** para expandir o fluxo; `Esc` retorna ao editor normal.
 
 ## Pixels por quiz
 
-No editor, selecione **Comportamento & LGPD → Pixels e anúncios** para
+No editor do quiz, abra a aba **Rastreamento** no painel à direita para
 configurar o ID do Pixel da Meta ou o ID de conversão do Google Ads (`AW-...`).
 Para enviar conversões ao Google Ads, informe também o rótulo da ação de
 conversão.
