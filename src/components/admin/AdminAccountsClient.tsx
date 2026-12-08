@@ -6,6 +6,7 @@ import {
   ChevronUp,
   LoaderCircle,
   Shield,
+  Trash2,
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -201,6 +202,51 @@ export function AdminAccountsClient({
             : item
         )
       );
+    } catch {
+      setError("Não foi possível conectar ao painel administrativo.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function deleteAccount(account: AdminAccount) {
+    if (account.role !== "customer" || account.bootstrapAdmin) return;
+
+    const confirmed = window.confirm(
+      `Excluir permanentemente a conta ${account.email}?\n\nEsta ação também apaga todos os quizzes, perguntas, respostas, sessões e imagens do cliente. Não pode ser desfeita.`
+    );
+    if (!confirmed) return;
+
+    setBusyId(account.id);
+    setError(null);
+    try {
+      const response = await fetch(`/api/admin/accounts/${account.id}`, {
+        method: "DELETE",
+      });
+      const data: unknown = await response.json();
+      if (!response.ok) {
+        setError(getErrorMessage(data, "Não foi possível excluir a conta."));
+        return;
+      }
+
+      setAccounts((current) =>
+        current.filter((item) => item.id !== account.id)
+      );
+      setDrafts((current) => {
+        const next = { ...current };
+        delete next[account.id];
+        return next;
+      });
+      setQuizzesByAccount((current) => {
+        const next = { ...current };
+        delete next[account.id];
+        return next;
+      });
+      if (expandedAccount === account.id) setExpandedAccount(null);
+
+      const nextPage = accounts.length === 1 && page > 1 ? page - 1 : page;
+      setPage(nextPage);
+      await loadAccounts(nextPage);
     } catch {
       setError("Não foi possível conectar ao painel administrativo.");
     } finally {
@@ -439,6 +485,18 @@ export function AdminAccountsClient({
                           <ChevronDown className="h-4 w-4" />
                         )}
                       </Button>
+                      {account.role === "customer" && !account.bootstrapAdmin && (
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          onClick={() => void deleteAccount(account)}
+                          loading={busyId === account.id}
+                          aria-label={`Excluir cliente ${account.email}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          Excluir cliente
+                        </Button>
+                      )}
                     </div>
                   </div>
 

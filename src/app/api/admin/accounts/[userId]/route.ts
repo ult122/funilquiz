@@ -108,3 +108,130 @@ export async function PATCH(
     },
   });
 }
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ userId: string }> }
+) {
+  const access = await getAdministratorAccess();
+  if (access.kind === "denied") {
+    return NextResponse.json(
+      { error: access.message },
+      { status: access.status }
+    );
+  }
+
+  const { userId } = await context.params;
+  if (!uuidSchema.safeParse(userId).success) {
+    return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+  }
+  if (userId === access.account.user.id) {
+    return NextResponse.json(
+      { error: "Não é permitido excluir a própria conta." },
+      { status: 400 }
+    );
+  }
+
+  const admin = createAdminClient();
+  const { data: targetResult, error: userError } =
+    await admin.auth.admin.getUserById(userId);
+  if (userError) {
+    const status = userError.status === 404 ? 404 : 500;
+    return NextResponse.json(
+      { error: status === 404 ? "Conta não encontrada." : userError.message },
+      { status }
+    );
+  }
+  if (!targetResult.user) {
+    return NextResponse.json({ error: "Conta não encontrada." }, { status: 404 });
+  }
+
+  if (
+    isConfiguredAdministrator(
+      targetResult.user.email,
+      targetResult.user.email_confirmed_at
+    )
+  ) {
+    return NextResponse.json(
+      { error: "A conta administradora inicial não pode ser excluída por aqui." },
+      { status: 400 }
+    );
+  }
+
+  const { data: profile, error: profileError } = await admin
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .maybeSingle();
+  if (profileError) {
+    return NextResponse.json({ error: profileError.message }, { status: 500 });
+  }
+  if (profile?.role === "administrator") {
+    return NextResponse.json(
+      { error: "Somente contas de clientes podem ser excluídas por aqui." },
+      { status: 400 }
+    );
+  }
+
+  const bucket = admin.storage.from("quiz-assets");
+  const filePaths: string[] = [];
+  const pageSize = 1000;
+
+  const collectFiles = async (prefix: string): Promise<void> => {
+    let offset = 0;
+    while (true) {
+      const { data: entries, error } = await bucket.list(prefix, {
+        limit: pageSize,
+        offset,
+        sortBy: { column: "name", order: "asc" },
+      });
+      if (error) throw new Error(error.message);
+
+      const items = entries ?? [];
+      for (const entry of items) {
+        const path = `${prefix}/${entry.name}`;
+        if (entry.id === null) {
+          await collectFiles(path);
+        } else {
+          filePaths.push(path);
+        }
+      }
+
+      if (items.length < pageSize) break;
+      offset += items.length;
+    }
+  };
+
+  try {
+    await collectFiles(userId);
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Erro inesperado ao listar arquivos.";
+    return NextResponse.json(
+      { error: `Não foi possível preparar a exclusão dos arquivos: ${message}` },
+      { status: 500 }
+    );
+  }
+
+  for (let index = 0; index < filePaths.length; index += 100) {
+    const { error } = await bucket.remove(filePaths.slice(index, index + 100));
+    if (error) {
+      return NextResponse.json(
+        { error: `Não foi possível excluir os arquivos do cliente: ${error.message}` },
+        { status: 500 }
+      );
+    }
+  }
+
+  const { error: deleteError } = await admin.auth.admin.deleteUser(userId, false);
+  if (deleteError) {
+    return NextResponse.json(
+      {
+        error: `Os arquivos do cliente foram removidos, mas não foi possível excluir a conta: ${deleteError.message}`,
+      },
+      { status: 500 }
+    );
+  }
+
+  return NextResponse.json({ deletedUserId: userId });
+}

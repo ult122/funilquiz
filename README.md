@@ -50,6 +50,9 @@ Execute os arquivos em ordem no **SQL Editor** do Supabase (ou via `supabase db 
 Configure `PLATFORM_ADMIN_EMAILS` no ambiente do servidor com os e-mails de
 administradores iniciais, separados por vírgula. Novos cadastros são clientes;
 papéis, status de conta e plano só podem ser alterados pela área administrativa.
+A exclusão permanente de um cliente também remove seus quizzes, respostas,
+sessões e imagens enviadas; contas administradoras não podem ser excluídas por
+essa ação.
 
 The third migration grants SQL privileges to authenticated users, with Row
 Level Security restricting access to their own data. The fourth grants
