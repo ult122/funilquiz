@@ -1,7 +1,17 @@
+import * as React from "react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { ArrowRight, CheckCircle2, Layers, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { QuizPlayer } from "@/components/player/QuizPlayer";
+import { getPublishedQuizByHostname } from "@/lib/quiz/publicLoader";
+import {
+  getPlatformDomain,
+  isPlatformSubdomain,
+  normalizeRequestHostname,
+} from "@/lib/domains/hostnames";
 
-export default function HomePage() {
+function PlatformHomePage() {
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-b from-slate-50 via-white to-slate-50">
       <header className="border-b border-slate-200/80 bg-white/80 backdrop-blur-md sticky top-0 z-30">
@@ -111,5 +121,52 @@ export default function HomePage() {
         QuizPulse SaaS — Construtor de Quizzes e Captação de Leads
       </footer>
     </div>
+  );
+}
+
+async function TenantHomePage() {
+  const requestHeaders = await headers();
+  const hostname = normalizeRequestHostname(requestHeaders.get("host"));
+  const platformDomain = getPlatformDomain();
+  const isLocalHost = hostname === "localhost" || hostname === "127.0.0.1";
+  const isVercelPreviewHost = Boolean(hostname?.endsWith(".vercel.app"));
+  const isPlatformRoot = Boolean(
+    platformDomain &&
+      hostname &&
+      (hostname === platformDomain || hostname === `www.${platformDomain}`)
+  );
+
+  if (
+    hostname &&
+    !isPlatformRoot &&
+    !isLocalHost &&
+    !isVercelPreviewHost
+  ) {
+    const quiz = await getPublishedQuizByHostname(hostname);
+    if (quiz?.snapshot) {
+      return <QuizPlayer snapshot={quiz.snapshot} isPreview={false} />;
+    }
+
+    if (isPlatformSubdomain(hostname, platformDomain)) {
+      notFound();
+    }
+
+    notFound();
+  }
+
+  return <PlatformHomePage />;
+}
+
+export default function HomePage() {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-slate-50">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+        </div>
+      }
+    >
+      <TenantHomePage />
+    </React.Suspense>
   );
 }

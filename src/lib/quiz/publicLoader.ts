@@ -1,6 +1,9 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import {
+  getQuizSubdomainFromPlatformHostname,
+} from "@/lib/domains/hostnames";
 import { mergeSettingsConfig, mergeThemeConfig } from "./themes";
 import type { PublishedQuizSnapshot, QuizOption, QuizQuestion } from "./types";
 
@@ -71,6 +74,7 @@ export async function getPublishedQuizBySlug(
           },
         };
       }
+
     }
   }
 
@@ -136,4 +140,65 @@ export async function getPublishedQuizBySlug(
       publishedAt: version.published_at,
     },
   };
+}
+
+export async function getPublishedQuizByHostname(hostname: string) {
+  const subdomain = getQuizSubdomainFromPlatformHostname(hostname);
+  const admin = createAdminClient();
+
+  if (subdomain) {
+    const { data: quiz, error } = await admin
+      .from("quizzes")
+      .select("slug")
+      .eq("subdomain", subdomain)
+      .eq("status", "published")
+      .maybeSingle();
+
+    if (error) {
+      console.error("Failed to resolve platform subdomain.", {
+        hostname,
+        code: error.code,
+        message: error.message,
+      });
+      throw new Error("Não foi possível localizar o quiz deste subdomínio.");
+    }
+
+    return quiz ? getPublishedQuizBySlug(quiz.slug) : null;
+  }
+
+  const { data: domain, error: domainError } = await admin
+    .from("quiz_domains")
+    .select("quiz_id")
+    .eq("hostname", hostname)
+    .eq("status", "active")
+    .maybeSingle();
+
+  if (domainError) {
+    console.error("Failed to resolve custom quiz domain.", {
+      hostname,
+      code: domainError.code,
+      message: domainError.message,
+    });
+    throw new Error("Não foi possível localizar o quiz deste domínio.");
+  }
+  if (!domain) return null;
+
+  const { data: quiz, error: quizError } = await admin
+    .from("quizzes")
+    .select("slug")
+    .eq("id", domain.quiz_id)
+    .eq("status", "published")
+    .maybeSingle();
+
+  if (quizError) {
+    console.error("Failed to load quiz for custom domain.", {
+      hostname,
+      quizId: domain.quiz_id,
+      code: quizError.code,
+      message: quizError.message,
+    });
+    throw new Error("Não foi possível carregar o quiz deste domínio.");
+  }
+
+  return quiz ? getPublishedQuizBySlug(quiz.slug) : null;
 }

@@ -9,6 +9,11 @@ import {
   normalizeCustomDomain,
   normalizeMetaPixelId,
 } from "./tracking";
+import {
+  getQuizSubdomainHostname,
+  getQuizSubdomainFromPlatformHostname,
+  normalizeRequestHostname,
+} from "@/lib/domains/hostnames";
 
 describe("Quiz Templates & Config", () => {
   it("possui todos os 12 tipos de perguntas documentados", () => {
@@ -55,6 +60,28 @@ describe("Slug & URL Sanitization", () => {
       "diagnostico-de-vendas-conversao"
     );
     expect(generateUniqueSlug("Meu Quiz")).toMatch(/^meu-quiz-[a-z0-9]{5}$/);
+  });
+
+  it("normaliza hosts e resolve o subdomínio de um quiz", () => {
+    expect(normalizeRequestHostname("Quiz.Example.com:443")).toBe(
+      "quiz.example.com"
+    );
+    expect(normalizeRequestHostname("localhost:3000")).toBe("localhost");
+    expect(
+      getQuizSubdomainHostname("diagnostico", "quizzes.example.com")
+    ).toBe("diagnostico.quizzes.example.com");
+    expect(
+      getQuizSubdomainFromPlatformHostname(
+        "diagnostico.other.quizzes.example.com",
+        "quizzes.example.com"
+      )
+    ).toBeNull();
+    expect(
+      getQuizSubdomainFromPlatformHostname(
+        "diagnostico.example.com",
+        "example.com"
+      )
+    ).toBe("diagnostico");
   });
 
   it("aceita URLs externas http/https e bloqueia esquemas inseguros", () => {

@@ -168,6 +168,7 @@ export interface QuizRecord {
   user_id: string;
   title: string;
   slug: string;
+  subdomain: string;
   description: string | null;
   status: QuizStatus;
   published_version_id: string | null;

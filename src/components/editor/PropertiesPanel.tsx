@@ -21,6 +21,7 @@ import {
 import type { EditorSelection } from "./QuestionSidebar";
 import { ImageUploadField } from "./ImageUploadField";
 import { ThemeCustomizer } from "./ThemeCustomizer";
+import { Button } from "@/components/ui/Button";
 import { wouldCreateFlowCycle } from "@/lib/quiz/flow";
 import {
   normalizeGoogleAdsConversionId,
@@ -73,9 +74,112 @@ export function PropertiesPanel({
     !normalizeGoogleAdsConversionLabel(
       settings.tracking.googleAdsConversionLabel
     );
+  const [domainInput, setDomainInput] = React.useState("");
+  const [domainInfo, setDomainInfo] = React.useState<{
+    domain: {
+      hostname: string;
+      status: "pending" | "active";
+      verification: {
+        domain: string;
+        type: string;
+        value: string;
+        reason?: string;
+      }[];
+    } | null;
+    subdomainHostname: string | null;
+    domainsConfigured: boolean;
+  } | null>(null);
+  const [domainLoading, setDomainLoading] = React.useState(true);
+  const [domainBusy, setDomainBusy] = React.useState(false);
+  const [domainError, setDomainError] = React.useState<string | null>(null);
+  const [domainMessage, setDomainMessage] = React.useState<string | null>(null);
   const invalidCustomDomain =
-    Boolean(settings.domain.hostname) &&
-    !normalizeCustomDomain(settings.domain.hostname);
+    Boolean(domainInput) && !normalizeCustomDomain(domainInput);
+
+  React.useEffect(() => {
+    let active = true;
+
+    async function loadDomainInfo() {
+      setDomainLoading(true);
+      setDomainError(null);
+      try {
+        const response = await fetch(`/api/quizzes/${quizId}/domain`);
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error ?? "Não foi possível carregar os domínios.");
+        }
+        if (active) {
+          setDomainInfo(data);
+          setDomainInput(data.domain?.hostname ?? "");
+        }
+      } catch (error) {
+        if (active) {
+          setDomainError(
+            error instanceof Error
+              ? error.message
+              : "Não foi possível carregar os domínios."
+          );
+        }
+      } finally {
+        if (active) setDomainLoading(false);
+      }
+    }
+
+    void loadDomainInfo();
+    return () => {
+      active = false;
+    };
+  }, [quizId]);
+
+  async function submitDomainAction(
+    action: "add" | "verify" | "remove"
+  ) {
+    setDomainBusy(true);
+    setDomainError(null);
+    setDomainMessage(null);
+    try {
+      const response = await fetch(
+        action === "verify"
+          ? `/api/quizzes/${quizId}/domain/verify`
+          : `/api/quizzes/${quizId}/domain`,
+        {
+          method: action === "add" ? "POST" : action === "verify" ? "POST" : "DELETE",
+          ...(action === "add"
+            ? {
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ hostname: domainInput }),
+              }
+            : {}),
+        }
+      );
+      const data = await response.json();
+      if (data.domain && domainInfo) {
+        setDomainInfo({ ...domainInfo, domain: data.domain });
+        setDomainInput(data.domain.hostname);
+      }
+      if (!response.ok) {
+        throw new Error(data.error ?? "Não foi possível atualizar o domínio.");
+      }
+
+      if (action === "remove") {
+        if (domainInfo) setDomainInfo({ ...domainInfo, domain: null });
+        setDomainInput("");
+        setDomainMessage("Domínio removido.");
+      } else {
+        setDomainMessage(
+          action === "verify" ? "Domínio verificado e ativo." : "Domínio cadastrado."
+        );
+      }
+    } catch (error) {
+      setDomainError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível atualizar o domínio."
+      );
+    } finally {
+      setDomainBusy(false);
+    }
+  }
 
   function updateReportCategory(
     categoryId: string,
@@ -258,57 +362,163 @@ export function PropertiesPanel({
           <div className="space-y-4">
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Domínio próprio do quiz
+                Endereços deste quiz
               </h3>
               <p className="mt-1 text-[11px] leading-4 text-slate-500">
-                Informe o domínio ou subdomínio que você possui, sem{" "}
-                <code>https://</code> ou caminhos.
+                Use o subdomínio gratuito da plataforma ou conecte um domínio seu.
               </p>
             </div>
 
-            <label className="block text-xs font-medium text-slate-700">
-              Domínio
-              <input
-                type="text"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                aria-invalid={invalidCustomDomain}
-                value={settings.domain.hostname}
-                onChange={(e) =>
-                  onChangeSettings({
-                    ...settings,
-                    domain: {
-                      ...settings.domain,
-                      hostname: e.target.value,
-                    },
-                  })
-                }
-                placeholder="quiz.suaempresa.com.br"
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
-              />
-              {invalidCustomDomain && (
-                <span className="mt-1 block text-[11px] text-rose-600">
-                  Informe um domínio válido, como quiz.suaempresa.com.br.
-                </span>
-              )}
-            </label>
+            {domainLoading ? (
+              <p className="text-xs text-slate-500">Carregando endereços...</p>
+            ) : (
+              <>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <p className="text-xs font-semibold text-slate-800">
+                    Subdomínio gratuito
+                  </p>
+                  {domainInfo?.subdomainHostname ? (
+                    <a
+                      href={`https://${domainInfo.subdomainHostname}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-1 block break-all text-xs text-blue-700 underline"
+                    >
+                      https://{domainInfo.subdomainHostname}
+                    </a>
+                  ) : (
+                    <p className="mt-1 text-[11px] leading-4 text-amber-800">
+                      Configure PLATFORM_DOMAIN e o DNS curinga da plataforma para ativar
+                      este endereço.
+                    </p>
+                  )}
+                  {domainInfo?.subdomainHostname && (
+                    <p className="mt-1 text-[11px] leading-4 text-slate-500">
+                      O subdomínio acompanha o slug do quiz e não usa a cota de domínios
+                      próprios da Vercel.
+                    </p>
+                  )}
+                </div>
 
-            <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-[11px] leading-4 text-blue-900">
-              <p className="font-semibold">Próximos passos</p>
-              <ol className="mt-2 list-inside list-decimal space-y-1">
-                <li>Adicione o domínio ao projeto no seu provedor de hospedagem.</li>
-                <li>Crie o registro DNS indicado pelo provedor, geralmente um CNAME.</li>
-                <li>Aguarde a propagação do DNS e a emissão do certificado HTTPS.</li>
-              </ol>
-            </div>
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-slate-800">
+                    Domínio próprio
+                  </p>
+                  {!domainInfo?.domain ? (
+                    <>
+                      <label className="block text-xs font-medium text-slate-700">
+                        Domínio ou subdomínio
+                        <input
+                          type="text"
+                          autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          aria-invalid={invalidCustomDomain}
+                          value={domainInput}
+                          onChange={(event) => setDomainInput(event.target.value)}
+                          placeholder="quiz.suaempresa.com.br"
+                          className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                        />
+                        {invalidCustomDomain && (
+                          <span className="mt-1 block text-[11px] text-rose-600">
+                            Informe um domínio válido, sem https:// ou caminho.
+                          </span>
+                        )}
+                      </label>
+                      <Button
+                        size="sm"
+                        loading={domainBusy}
+                        disabled={!domainInput || invalidCustomDomain || !domainInfo?.domainsConfigured}
+                        onClick={() => void submitDomainAction("add")}
+                      >
+                        Conectar domínio
+                      </Button>
+                      {!domainInfo?.domainsConfigured && (
+                        <p className="text-[11px] leading-4 text-amber-800">
+                          A integração Vercel ainda não foi configurada no servidor.
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <div className="rounded-xl border border-slate-200 p-3">
+                      <a
+                        href={`https://${domainInfo.domain.hostname}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="break-all text-xs text-blue-700 underline"
+                      >
+                        https://{domainInfo.domain.hostname}
+                      </a>
+                      <p
+                        className={`mt-1 text-[11px] font-medium ${
+                          domainInfo.domain.status === "active"
+                            ? "text-emerald-700"
+                            : "text-amber-700"
+                        }`}
+                      >
+                        {domainInfo.domain.status === "active"
+                          ? "Ativo"
+                          : "Aguardando configuração do DNS"}
+                      </p>
+                      {domainInfo.domain.status === "pending" && (
+                        <>
+                          <div className="mt-2 rounded-lg bg-blue-50 p-2 text-[11px] leading-4 text-blue-900">
+                            <p className="font-semibold">Configure o DNS na Vercel</p>
+                            <p className="mt-1">
+                              Use o endereço e os registros exibidos em Vercel → Project
+                              Settings → Domains. Normalmente, o domínio raiz usa A
+                              apontando para 76.76.21.21 e um subdomínio usa CNAME para
+                              cname.vercel-dns.com. Se aparecer um desafio TXT abaixo,
+                              configure também esse registro.
+                            </p>
+                            {domainInfo.domain.verification.map((challenge) => (
+                              <p
+                                key={`${challenge.domain}-${challenge.type}-${challenge.value}`}
+                                className="mt-2 break-all font-mono"
+                              >
+                                {challenge.type} {challenge.domain} → {challenge.value}
+                              </p>
+                            ))}
+                          </div>
+                          <Button
+                            className="mt-2"
+                            variant="outline"
+                            size="sm"
+                            loading={domainBusy}
+                            disabled={!domainInfo.domainsConfigured}
+                            onClick={() => void submitDomainAction("verify")}
+                          >
+                            Verificar DNS
+                          </Button>
+                        </>
+                      )}
+                      <Button
+                        className="mt-2"
+                        variant="ghost"
+                        size="sm"
+                        loading={domainBusy}
+                        disabled={!domainInfo.domainsConfigured}
+                        onClick={() => void submitDomainAction("remove")}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Remover domínio
+                      </Button>
+                    </div>
+                  )}
+                </div>
 
-            <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-4 text-amber-900">
-              Este campo salva o domínio desejado para o quiz, mas a hospedagem
-              ainda não está integrada: não há verificação de DNS nem roteamento
-              automático. Até essa integração, o quiz continua usando o link
-              padrão da plataforma.
-            </p>
+                {domainError && (
+                  <p className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-[11px] leading-4 text-rose-700">
+                    {domainError}
+                  </p>
+                )}
+                {domainMessage && (
+                  <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-[11px] leading-4 text-emerald-700">
+                    {domainMessage}
+                  </p>
+                )}
+              </>
+            )}
           </div>
         ) : selection.kind === "welcome" ? (
           <div className="space-y-4">

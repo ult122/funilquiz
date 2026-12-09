@@ -30,13 +30,24 @@ Google Ads, o evento de conversão só é enviado quando há um rótulo configur
 Os scripts não são carregados na pré-visualização. Se o quiz exigir aceite
 explícito, eles só são carregados depois do aceite do participante.
 
-## Domínio próprio por quiz
+## Subdomínio e domínio próprio por quiz
 
-No editor, abra a aba **Domínio** para salvar o domínio ou subdomínio desejado
-para aquele quiz. A aba traz instruções genéricas de DNS, mas a hospedagem ainda
-não está integrada: verificação de DNS, roteamento e ativação do domínio
-dependem de integrar o provedor de hospedagem. Até lá, o quiz continua usando
-seu link padrão.
+Na aba **Domínio** do editor, cada quiz publicado pode ser acessado pelo
+subdomínio gerado a partir do seu slug e, opcionalmente, por um domínio próprio.
+O subdomínio exige um domínio raiz seu em `PLATFORM_DOMAIN` e um wildcard
+configurado na Vercel (por exemplo, `*.seudominio.com`). Sem domínio próprio,
+continue compartilhando pelo endereço padrão da Vercel (`/q/{slug}`). Um domínio
+trazido pelo cliente pode ser conectado sem `PLATFORM_DOMAIN`: ele é adicionado
+ao projeto Vercel pelo backend, fica pendente até a verificação de DNS e só
+então serve o quiz. Para isso, configure `VERCEL_ACCESS_TOKEN`,
+`VERCEL_PROJECT_ID` e, opcionalmente, `VERCEL_TEAM_ID`; o token nunca deve ser
+exposto ao navegador.
+
+Execute também `007_quiz_domains.sql` no Supabase. O plano Hobby da Vercel tem
+limite de 50 domínios próprios por projeto; domínios curinga são suportados em
+todos os planos e os subdomínios dos quizzes não são cadastrados um a um. Como
+este produto é um SaaS, confirme se o plano escolhido permite o uso comercial
+antes de disponibilizá-lo a clientes pagantes.
 
 ## Variáveis de Ambiente
 
@@ -47,14 +58,21 @@ NEXT_PUBLIC_SUPABASE_URL=https://seu-projeto.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=sua-anon-key-publica
 SUPABASE_SERVICE_ROLE_KEY=sua-service-role-key-privada
 NEXT_PUBLIC_APP_URL=http://localhost:3000
+PLATFORM_DOMAIN=seudominio.com
+VERCEL_ACCESS_TOKEN=seu-token-de-acesso
+VERCEL_PROJECT_ID=id-ou-nome-do-projeto
+# Opcional quando o projeto pertence a uma equipe Vercel
+VERCEL_TEAM_ID=
 CRON_SECRET=defina-um-segredo-aleatorio-forte
 PLATFORM_ADMIN_EMAILS=seu-email@exemplo.com
 ```
 
-Em produção, defina `NEXT_PUBLIC_APP_URL` com o domínio público do projeto
-(por exemplo, `https://seu-projeto.vercel.app`) e faça um novo deploy.
+Em produção, defina `NEXT_PUBLIC_APP_URL` com o domínio público do projeto.
+`PLATFORM_DOMAIN` é opcional e só deve ser preenchido quando você tiver um
+domínio raiz próprio; configure-o e o wildcard correspondente na Vercel/DNS
+antes de ativar os subdomínios.
 
-> **Segurança:** nunca exponha `SUPABASE_SERVICE_ROLE_KEY` no frontend. Ela é utilizada apenas em `src/lib/supabase/admin.ts` (`import "server-only"`) dentro de Route Handlers validados por `resume_token`.
+> **Segurança:** nunca exponha `SUPABASE_SERVICE_ROLE_KEY` no frontend. Ela é utilizada apenas por código server-side através de `src/lib/supabase/admin.ts` (`import "server-only"`); nunca a envie ao navegador.
 
 ## Migrations do Banco de Dados (Supabase)
 
@@ -66,6 +84,7 @@ Execute os arquivos em ordem no **SQL Editor** do Supabase (ou via `supabase db 
 4. `supabase/migrations/004_service_role_table_grants.sql`
 5. `supabase/migrations/005_quiz_report_snapshot.sql`
 6. `supabase/migrations/006_account_roles.sql`
+7. `supabase/migrations/007_quiz_domains.sql`
 
 Configure `PLATFORM_ADMIN_EMAILS` no ambiente do servidor com os e-mails de
 administradores iniciais, separados por vírgula. Novos cadastros são clientes;

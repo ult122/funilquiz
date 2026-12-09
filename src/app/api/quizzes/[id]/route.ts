@@ -5,6 +5,10 @@ import { getQuizWithQuestions } from "@/lib/quiz/queries";
 import { questionTypeSchema } from "@/lib/quiz/validation";
 import { validateFlowRoutes } from "@/lib/quiz/flow";
 import { slugify } from "@/lib/utils/slug";
+import {
+  isVercelDomainsConfigured,
+  requestVercelDomain,
+} from "@/lib/domains/vercel";
 
 const optionSchema = z.object({
   id: z.string().uuid(),
@@ -248,6 +252,65 @@ export async function DELETE(
 
   if (!user) {
     return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
+  }
+
+  const { data: quiz, error: quizError } = await supabase
+    .from("quizzes")
+    .select("id")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (quizError) {
+    return NextResponse.json(
+      { error: "Não foi possível carregar o quiz." },
+      { status: 500 }
+    );
+  }
+  if (!quiz) {
+    return NextResponse.json({ error: "Quiz não encontrado" }, { status: 404 });
+  }
+
+  const { data: domain, error: domainError } = await supabase
+    .from("quiz_domains")
+    .select("hostname")
+    .eq("quiz_id", id)
+    .maybeSingle();
+  if (domainError) {
+    return NextResponse.json(
+      { error: "Não foi possível carregar o domínio cadastrado." },
+      { status: 500 }
+    );
+  }
+  if (domain) {
+    if (!isVercelDomainsConfigured()) {
+      return NextResponse.json(
+        {
+          error:
+            "Configure a integração com a Vercel antes de excluir um quiz com domínio próprio.",
+        },
+        { status: 503 }
+      );
+    }
+
+    try {
+      const result = await requestVercelDomain("remove", domain.hostname);
+      if (!result.ok && result.status !== 404) {
+        return NextResponse.json(
+          {
+            error:
+              result.data.error?.message ||
+              "Não foi possível remover o domínio próprio deste quiz.",
+          },
+          { status: 502 }
+        );
+      }
+    } catch (error) {
+      console.error("Could not remove custom domain before quiz deletion.", error);
+      return NextResponse.json(
+        { error: "Não foi possível conectar à Vercel para remover o domínio." },
+        { status: 502 }
+      );
+    }
   }
 
   const { error } = await supabase

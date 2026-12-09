@@ -3,6 +3,10 @@ import { z } from "zod";
 import { getAdministratorAccess } from "@/lib/auth/account";
 import { isConfiguredAdministrator } from "@/lib/auth/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  isVercelDomainsConfigured,
+  requestVercelDomain,
+} from "@/lib/domains/vercel";
 
 const uuidSchema = z.string().uuid();
 const updateAccountSchema = z
@@ -211,6 +215,68 @@ export async function DELETE(
       { error: `Não foi possível preparar a exclusão dos arquivos: ${message}` },
       { status: 500 }
     );
+  }
+
+  const { data: quizzes, error: quizzesError } = await admin
+    .from("quizzes")
+    .select("id")
+    .eq("user_id", userId);
+  if (quizzesError) {
+    return NextResponse.json(
+      { error: "Não foi possível carregar os quizzes para excluir seus domínios." },
+      { status: 500 }
+    );
+  }
+
+  const quizIds = (quizzes ?? []).map((quiz) => quiz.id);
+  if (quizIds.length > 0) {
+    const { data: domains, error: domainsError } = await admin
+      .from("quiz_domains")
+      .select("hostname")
+      .in("quiz_id", quizIds);
+    if (domainsError) {
+      return NextResponse.json(
+        { error: "Não foi possível carregar os domínios próprios do cliente." },
+        { status: 500 }
+      );
+    }
+
+    if ((domains ?? []).length > 0 && !isVercelDomainsConfigured()) {
+      return NextResponse.json(
+        {
+          error:
+            "Configure a integração Vercel antes de excluir uma conta com domínios próprios.",
+        },
+        { status: 503 }
+      );
+    }
+
+    for (const domain of domains ?? []) {
+      try {
+        const result = await requestVercelDomain("remove", domain.hostname);
+        if (!result.ok && result.status !== 404) {
+          return NextResponse.json(
+            {
+              error:
+                result.data.error?.message ||
+                `Não foi possível remover o domínio ${domain.hostname} da Vercel. Alguns domínios anteriores podem já ter sido removidos; tente novamente.`,
+            },
+            { status: 502 }
+          );
+        }
+      } catch (error) {
+        console.error("Could not remove customer domain before account deletion.", {
+          hostname: domain.hostname,
+          error,
+        });
+        return NextResponse.json(
+          {
+            error: `Não foi possível conectar à Vercel para remover ${domain.hostname}.`,
+          },
+          { status: 502 }
+        );
+      }
+    }
   }
 
   for (let index = 0; index < filePaths.length; index += 100) {
