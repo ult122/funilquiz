@@ -30,6 +30,14 @@ Google Ads, o evento de conversão só é enviado quando há um rótulo configur
 Os scripts não são carregados na pré-visualização. Se o quiz exigir aceite
 explícito, eles só são carregados depois do aceite do participante.
 
+## Domínio próprio por quiz
+
+No editor, abra a aba **Domínio** para salvar o domínio ou subdomínio desejado
+para aquele quiz. A aba traz instruções genéricas de DNS, mas a hospedagem ainda
+não está integrada: verificação de DNS, roteamento e ativação do domínio
+dependem de integrar o provedor de hospedagem. Até lá, o quiz continua usando
+seu link padrão.
+
 ## Variáveis de Ambiente
 
 Copie `.env.example` para `.env.local` e preencha:

@@ -6,6 +6,7 @@ import { QUESTION_TYPE_META } from "./types";
 import {
   normalizeGoogleAdsConversionId,
   normalizeGoogleAdsConversionLabel,
+  normalizeCustomDomain,
   normalizeMetaPixelId,
 } from "./tracking";
 
@@ -40,6 +41,11 @@ describe("Quiz Templates & Config", () => {
     expect(normalizeGoogleAdsConversionId("AW-123abc")).toBeNull();
     expect(normalizeGoogleAdsConversionLabel("Ab/c-123")).toBe("Ab/c-123");
     expect(normalizeGoogleAdsConversionLabel("")).toBeNull();
+    expect(normalizeCustomDomain(" Quiz.Example.com. ")).toBe(
+      "quiz.example.com"
+    );
+    expect(normalizeCustomDomain("https://quiz.example.com")).toBeNull();
+    expect(normalizeCustomDomain("quiz")).toBeNull();
   });
 });
 

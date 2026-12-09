@@ -1,7 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Trash2, Palette, Sliders, Activity } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Palette,
+  Sliders,
+  Activity,
+  Globe,
+} from "lucide-react";
 import {
   QUESTION_TYPE_META,
   type QuestionType,
@@ -18,6 +25,7 @@ import { wouldCreateFlowCycle } from "@/lib/quiz/flow";
 import {
   normalizeGoogleAdsConversionId,
   normalizeGoogleAdsConversionLabel,
+  normalizeCustomDomain,
   normalizeMetaPixelId,
 } from "@/lib/quiz/tracking";
 
@@ -46,9 +54,9 @@ export function PropertiesPanel({
   onChangeSettings: (settings: QuizSettingsConfig) => void;
   onUpdateQuestion: (questionId: string, updater: (q: QuizQuestion) => QuizQuestion) => void;
 }) {
-  const [tab, setTab] = React.useState<"element" | "theme" | "tracking">(
-    "element"
-  );
+  const [tab, setTab] = React.useState<
+    "element" | "theme" | "tracking" | "domain"
+  >("element");
 
   const selectedQuestion =
     selection.kind === "question"
@@ -65,6 +73,9 @@ export function PropertiesPanel({
     !normalizeGoogleAdsConversionLabel(
       settings.tracking.googleAdsConversionLabel
     );
+  const invalidCustomDomain =
+    Boolean(settings.domain.hostname) &&
+    !normalizeCustomDomain(settings.domain.hostname);
 
   function updateReportCategory(
     categoryId: string,
@@ -90,45 +101,58 @@ export function PropertiesPanel({
       }`}
     >
       <div
-        className={`grid grid-cols-3 border-b border-slate-200 ${
+        className={`grid grid-cols-4 border-b border-slate-200 ${
           flowMode ? "bg-white/60" : "bg-white"
         }`}
       >
         <button
           type="button"
           onClick={() => setTab("element")}
-          className={`flex items-center justify-center gap-1.5 py-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+          className={`flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-semibold border-b-2 transition-colors cursor-pointer ${
             tab === "element"
               ? "border-blue-600 text-blue-600 bg-blue-50/30"
               : "border-transparent text-slate-500 hover:text-slate-800"
           }`}
         >
-          <Sliders className="h-3.5 w-3.5" />
+          <Sliders className="h-4 w-4" />
           Propriedades
         </button>
         <button
           type="button"
           onClick={() => setTab("theme")}
-          className={`flex items-center justify-center gap-1.5 py-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+          className={`flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-semibold border-b-2 transition-colors cursor-pointer ${
             tab === "theme"
               ? "border-blue-600 text-blue-600 bg-blue-50/30"
               : "border-transparent text-slate-500 hover:text-slate-800"
           }`}
         >
-          <Palette className="h-3.5 w-3.5" />
+          <Palette className="h-4 w-4" />
           Personalizar
         </button>
         <button
           type="button"
           onClick={() => setTab("tracking")}
-          className={`flex items-center justify-center gap-1.5 py-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+          className={`flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-semibold border-b-2 transition-colors cursor-pointer ${
             tab === "tracking"
               ? "border-blue-600 text-blue-600 bg-blue-50/30"
               : "border-transparent text-slate-500 hover:text-slate-800"
           }`}
         >
-          <Activity className="h-3.5 w-3.5" />
+          <Activity className="h-4 w-4" />
           Rastreamento
+        </button>
+        <button
+          type="button"
+          title="Domínio próprio"
+          onClick={() => setTab("domain")}
+          className={`flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-semibold border-b-2 transition-colors cursor-pointer ${
+            tab === "domain"
+              ? "border-blue-600 text-blue-600 bg-blue-50/30"
+              : "border-transparent text-slate-500 hover:text-slate-800"
+          }`}
+        >
+          <Globe className="h-4 w-4" />
+          Domínio
         </button>
       </div>
 
@@ -229,6 +253,62 @@ export function PropertiesPanel({
                 </span>
               )}
             </label>
+          </div>
+        ) : tab === "domain" ? (
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Domínio próprio do quiz
+              </h3>
+              <p className="mt-1 text-[11px] leading-4 text-slate-500">
+                Informe o domínio ou subdomínio que você possui, sem{" "}
+                <code>https://</code> ou caminhos.
+              </p>
+            </div>
+
+            <label className="block text-xs font-medium text-slate-700">
+              Domínio
+              <input
+                type="text"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-invalid={invalidCustomDomain}
+                value={settings.domain.hostname}
+                onChange={(e) =>
+                  onChangeSettings({
+                    ...settings,
+                    domain: {
+                      ...settings.domain,
+                      hostname: e.target.value,
+                    },
+                  })
+                }
+                placeholder="quiz.suaempresa.com.br"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+              />
+              {invalidCustomDomain && (
+                <span className="mt-1 block text-[11px] text-rose-600">
+                  Informe um domínio válido, como quiz.suaempresa.com.br.
+                </span>
+              )}
+            </label>
+
+            <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-[11px] leading-4 text-blue-900">
+              <p className="font-semibold">Próximos passos</p>
+              <ol className="mt-2 list-inside list-decimal space-y-1">
+                <li>Adicione o domínio ao projeto no seu provedor de hospedagem.</li>
+                <li>Crie o registro DNS indicado pelo provedor, geralmente um CNAME.</li>
+                <li>Aguarde a propagação do DNS e a emissão do certificado HTTPS.</li>
+              </ol>
+            </div>
+
+            <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-4 text-amber-900">
+              Este campo salva o domínio desejado para o quiz, mas a hospedagem
+              ainda não está integrada: não há verificação de DNS nem roteamento
+              automático. Até essa integração, o quiz continua usando o link
+              padrão da plataforma.
+            </p>
           </div>
         ) : selection.kind === "welcome" ? (
           <div className="space-y-4">

@@ -96,6 +96,10 @@ export interface QuizTrackingConfig {
   googleAdsConversionLabel: string;
 }
 
+export interface QuizDomainConfig {
+  hostname: string;
+}
+
 export interface QuizSettingsConfig {
   autoAdvance: boolean;
   allowBackNavigation: boolean;
@@ -104,6 +108,7 @@ export interface QuizSettingsConfig {
   report: QuizReportConfig;
   privacy: PrivacyConfig;
   tracking: QuizTrackingConfig;
+  domain: QuizDomainConfig;
   inactivityTimeoutMinutes: number;
 }
 

@@ -156,6 +156,9 @@ export const DEFAULT_SETTINGS_CONFIG: QuizSettingsConfig = {
     googleAdsConversionId: "",
     googleAdsConversionLabel: "",
   },
+  domain: {
+    hostname: "",
+  },
 };
 
 export function mergeThemeConfig(partial?: Partial<QuizThemeConfig> | null): QuizThemeConfig {
@@ -193,6 +196,10 @@ export function mergeSettingsConfig(
     tracking: {
       ...DEFAULT_SETTINGS_CONFIG.tracking,
       ...(partial?.tracking ?? {}),
+    },
+    domain: {
+      ...DEFAULT_SETTINGS_CONFIG.domain,
+      ...(partial?.domain ?? {}),
     },
   };
 }

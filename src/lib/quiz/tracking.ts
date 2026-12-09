@@ -15,3 +15,23 @@ export function normalizeGoogleAdsConversionLabel(value: unknown): string | null
   const label = value.trim();
   return label.length > 0 && label.length <= 256 ? label : null;
 }
+
+export function normalizeCustomDomain(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const hostname = value.trim().toLowerCase().replace(/\.$/, "");
+  if (!hostname || hostname.length > 253) return null;
+
+  const labels = hostname.split(".");
+  if (labels.length < 2) return null;
+  if (
+    labels.some(
+      (label) =>
+        label.length > 63 ||
+        !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label)
+    )
+  ) {
+    return null;
+  }
+
+  return hostname;
+}
