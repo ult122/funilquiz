@@ -1,4 +1,9 @@
 import type { QuestionType } from "./types";
+import {
+  buildParticipantTimeline,
+  type QuizAnalyticsTimelinePoint,
+} from "./analyticsTimeline";
+import type { AnalyticsPeriod } from "./analyticsPeriod";
 
 export interface QuizAnalyticsOption {
   id: string;
@@ -29,6 +34,7 @@ export interface QuizAnalyticsSession {
   status: string;
   current_question_id: string | null;
   answers: QuizAnalyticsAnswer[];
+  started_at?: string;
 }
 
 export interface QuizAnalyticsFilter {
@@ -51,6 +57,7 @@ export interface QuizAnalyticsResult {
     position: number;
     count: number;
   }[];
+  timeline: QuizAnalyticsTimelinePoint[];
   filterQuestions: {
     questionId: string;
     title: string;
@@ -81,6 +88,7 @@ export interface QuizAnalyticsOverview {
     | "abandonmentRate"
   >;
   quizzes: QuizAnalyticsComparison[];
+  timeline: QuizAnalyticsTimelinePoint[];
 }
 
 const FILTERABLE_TYPES = new Set<QuestionType>([
@@ -129,7 +137,9 @@ function getAnswerLabels(
 export function buildQuizAnalytics(
   sessions: QuizAnalyticsSession[],
   versions: QuizAnalyticsVersion[],
-  filter: QuizAnalyticsFilter = {}
+  filter: QuizAnalyticsFilter = {},
+  period: AnalyticsPeriod = "all",
+  now: Date = new Date()
 ): QuizAnalyticsResult {
   const sortedVersions = [...versions].sort(
     (a, b) => a.versionNumber - b.versionNumber
@@ -267,6 +277,13 @@ export function buildQuizAnalytics(
         count: dropoffCounts.get(question.id) ?? 0,
       }))
       .sort((a, b) => a.position - b.position || a.title.localeCompare(b.title)),
+    timeline: buildParticipantTimeline(
+      selectedSessions.flatMap((session) =>
+        session.started_at ? [session.started_at] : []
+      ),
+      period,
+      now
+    ),
     filterQuestions: [...filterQuestionMap.entries()]
       .map(([questionId, entry]) => ({
         questionId,
@@ -282,7 +299,9 @@ export function buildQuizAnalytics(
 
 export function buildQuizAnalyticsOverview(
   quizzes: { quizId: string; title: string }[],
-  sessions: { quiz_id: string; status: string }[]
+  sessions: { quiz_id: string; status: string; started_at?: string }[],
+  period: AnalyticsPeriod = "all",
+  now: Date = new Date()
 ): QuizAnalyticsOverview {
   const countsByQuiz = new Map<string, QuizAnalyticsComparison>(
     quizzes.map((quiz) => [
@@ -350,5 +369,12 @@ export function buildQuizAnalyticsOverview(
       abandonmentRate: rate(totals.abandonedSessions, totals.totalSessions),
     },
     quizzes: perQuiz,
+    timeline: buildParticipantTimeline(
+      sessions.flatMap((session) =>
+        session.started_at ? [session.started_at] : []
+      ),
+      period,
+      now
+    ),
   };
 }

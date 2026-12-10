@@ -79,6 +79,7 @@ interface AnalyticsSessionRow {
   version_id: string | null;
   status: string;
   current_question_id: string | null;
+  started_at: string;
   quiz_answers: { question_id: string; answer_value: unknown }[] | null;
 }
 
@@ -96,7 +97,8 @@ export async function GET(
   if (!period) {
     return NextResponse.json({ error: "Período inválido" }, { status: 400 });
   }
-  const since = getAnalyticsSince(period);
+  const now = new Date();
+  const since = getAnalyticsSince(period, now);
   const rawFilterQuestionId = url.searchParams.get("questionId");
   const rawFilterAnswer = url.searchParams.get("answer");
   if (
@@ -173,7 +175,7 @@ export async function GET(
     let sessionsQuery = supabase
       .from("quiz_sessions")
       .select(
-        "version_id, status, current_question_id, quiz_answers(question_id, answer_value)"
+        "version_id, status, current_question_id, started_at, quiz_answers(question_id, answer_value)"
       )
       .eq("quiz_id", id)
       .order("started_at", { ascending: true })
@@ -196,13 +198,14 @@ export async function GET(
         version_id: row.version_id,
         status: row.status,
         current_question_id: row.current_question_id,
+        started_at: row.started_at,
         answers: row.quiz_answers ?? [],
       }))
     );
     if (page.length < PAGE_SIZE) break;
   }
 
-  const baseAnalytics = buildQuizAnalytics(sessions, versions);
+  const baseAnalytics = buildQuizAnalytics(sessions, versions, {}, period, now);
   if (filterQuestionId && filterAnswer) {
     const dimension = baseAnalytics.filterQuestions.find(
       (question) => question.questionId === filterQuestionId
@@ -220,7 +223,7 @@ export async function GET(
       ? buildQuizAnalytics(sessions, versions, {
           questionId: filterQuestionId,
           answer: filterAnswer,
-        })
+        }, period, now)
       : baseAnalytics;
 
   return NextResponse.json({

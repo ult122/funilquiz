@@ -11,6 +11,7 @@ const PAGE_SIZE = 500;
 interface QuizSessionRow {
   quiz_id: string;
   status: string;
+  started_at: string;
 }
 
 export async function GET(request: Request) {
@@ -19,7 +20,8 @@ export async function GET(request: Request) {
   if (!period) {
     return NextResponse.json({ error: "Período inválido" }, { status: 400 });
   }
-  const since = getAnalyticsSince(period);
+  const now = new Date();
+  const since = getAnalyticsSince(period, now);
 
   const supabase = await createClient();
   const {
@@ -69,7 +71,7 @@ export async function GET(request: Request) {
   for (let offset = 0; ; offset += PAGE_SIZE) {
     let sessionsQuery = supabase
       .from("quiz_sessions")
-      .select("quiz_id, status")
+      .select("quiz_id, status, started_at")
       .in("quiz_id", quizIds)
       .order("started_at", { ascending: true })
       .order("id", { ascending: true });
@@ -96,7 +98,9 @@ export async function GET(request: Request) {
 
   const overview = buildQuizAnalyticsOverview(
     quizRows.map((quiz) => ({ quizId: quiz.id, title: quiz.title })),
-    sessions
+    sessions,
+    period,
+    now
   );
 
   return NextResponse.json({

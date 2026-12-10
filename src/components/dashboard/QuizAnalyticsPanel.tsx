@@ -10,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import type { QuizAnalyticsResult } from "@/lib/quiz/analytics";
+import type { QuizAnalyticsTimelinePoint } from "@/lib/quiz/analyticsTimeline";
 import type { QuizListItem } from "@/lib/quiz/types";
 
 type AnalyticsTotals = Pick<
@@ -42,6 +43,7 @@ interface AllAnalyticsResponse {
   mode: "all";
   analytics: AnalyticsTotals;
   quizzes: QuizComparison[];
+  timeline: QuizAnalyticsTimelinePoint[];
 }
 
 type AnalyticsResponse = SingleAnalyticsResponse | AllAnalyticsResponse;
@@ -58,6 +60,27 @@ function formatPercent(value: number) {
   return `${value.toLocaleString("pt-BR", {
     maximumFractionDigits: 1,
   })}%`;
+}
+
+function formatTimelineLabel(start: string, period: string) {
+  const date = new Date(start);
+  if (period === "1d") {
+    return date.toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+  if (period === "all") {
+    return new Intl.DateTimeFormat("pt-BR", {
+      month: "short",
+      year: "2-digit",
+      timeZone: "UTC",
+    }).format(date);
+  }
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "short",
+  }).format(date);
 }
 
 export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
@@ -356,6 +379,13 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
               />
             </div>
 
+            <ParticipantTimeline
+              points={
+                allAnalytics?.timeline ?? currentAnalytics?.timeline ?? []
+              }
+              period={selectedPeriod}
+            />
+
             {allAnalytics ? (
               <AllQuizComparison quizzes={allAnalytics.quizzes} />
             ) : currentAnalytics ? (
@@ -520,6 +550,159 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
         )}
       </div>
     </section>
+  );
+}
+
+function ParticipantTimeline({
+  points,
+  period,
+}: {
+  points: QuizAnalyticsTimelinePoint[];
+  period: string;
+}) {
+  const maxCount = Math.max(1, ...points.map((point) => point.count));
+  const width = 760;
+  const height = 250;
+  const left = 44;
+  const right = 18;
+  const top = 18;
+  const bottom = 210;
+  const chartWidth = width - left - right;
+  const chartHeight = bottom - top;
+  const coordinates = points.map((point, index) => {
+    const x =
+      points.length === 1
+        ? left + chartWidth / 2
+        : left + (index / (points.length - 1)) * chartWidth;
+    const y = bottom - (point.count / maxCount) * chartHeight;
+    return { ...point, x, y };
+  });
+  const linePath = coordinates
+    .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
+    .join(" ");
+  const areaPath =
+    coordinates.length > 0
+      ? `${linePath} L ${coordinates[coordinates.length - 1].x} ${bottom} L ${coordinates[0].x} ${bottom} Z`
+      : "";
+  const labelIndexes = new Set<number>();
+  const labelCount = Math.min(period === "1d" ? 5 : 3, points.length);
+  for (let index = 0; index < labelCount; index += 1) {
+    labelIndexes.add(
+      labelCount === 1
+        ? 0
+        : Math.round((index / (labelCount - 1)) * (points.length - 1))
+    );
+  }
+  const yTicks = [...new Set([maxCount, Math.ceil(maxCount / 2), 0])];
+  const intervalLabel =
+    period === "all" ? "por mês" : period === "1d" ? "por hora" : "por dia";
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="font-semibold text-slate-900">
+            Participações ao longo do tempo
+          </h3>
+          <p className="mt-1 text-xs leading-5 text-slate-500">
+            Novas sessões iniciadas {intervalLabel} no período selecionado.
+          </p>
+        </div>
+        <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
+          {points.reduce((sum, point) => sum + point.count, 0).toLocaleString(
+            "pt-BR"
+          )}{" "}
+          sessões
+        </span>
+      </div>
+
+      {coordinates.length === 0 || !points.some((point) => point.count > 0) ? (
+        <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-9 text-center text-sm text-slate-500">
+          Não há participações no período selecionado.
+        </div>
+      ) : (
+        <div className="mt-3 overflow-hidden">
+          <svg
+            viewBox={`0 0 ${width} ${height}`}
+            className="h-auto w-full"
+            role="img"
+            aria-label={`Participações iniciadas ${intervalLabel}`}
+          >
+            <defs>
+              <linearGradient id="participants-area" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor="#6366f1" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#6366f1" stopOpacity="0.01" />
+              </linearGradient>
+              <linearGradient id="participants-line" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0%" stopColor="#4f46e5" />
+                <stop offset="100%" stopColor="#8b5cf6" />
+              </linearGradient>
+            </defs>
+            {yTicks.map((tick) => {
+              const y = bottom - (tick / maxCount) * chartHeight;
+              return (
+                <g key={tick}>
+                  <line
+                    x1={left}
+                    x2={width - right}
+                    y1={y}
+                    y2={y}
+                    stroke="#e2e8f0"
+                    strokeDasharray={tick === 0 ? undefined : "4 5"}
+                  />
+                  <text
+                    x={left - 10}
+                    y={y + 4}
+                    textAnchor="end"
+                    fill="#94a3b8"
+                    fontSize="11"
+                  >
+                    {tick}
+                  </text>
+                </g>
+              );
+            })}
+            <path d={areaPath} fill="url(#participants-area)" />
+            <path
+              d={linePath}
+              fill="none"
+              stroke="url(#participants-line)"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="3"
+            />
+            {coordinates.map((point) => (
+              <circle
+                key={point.start}
+                cx={point.x}
+                cy={point.y}
+                r="3.5"
+                fill="#fff"
+                stroke="#6366f1"
+                strokeWidth="2"
+              >
+                <title>
+                  {formatTimelineLabel(point.start, period)}: {point.count}{" "}
+                  sessões
+                </title>
+              </circle>
+            ))}
+            {[...labelIndexes].map((index) => (
+              <text
+                key={points[index].start}
+                x={coordinates[index].x}
+                y={height - 10}
+                textAnchor="middle"
+                fill="#64748b"
+                fontSize="11"
+              >
+                {formatTimelineLabel(points[index].start, period)}
+              </text>
+            ))}
+          </svg>
+        </div>
+      )}
+    </div>
   );
 }
 
