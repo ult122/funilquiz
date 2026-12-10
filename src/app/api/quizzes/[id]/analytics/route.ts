@@ -80,7 +80,13 @@ interface AnalyticsSessionRow {
   status: string;
   current_question_id: string | null;
   started_at: string;
-  quiz_answers: { question_id: string; answer_value: unknown }[] | null;
+  quiz_answers:
+    | {
+        question_id: string;
+        answer_value: unknown;
+        answer_text: string | null;
+      }[]
+    | null;
 }
 
 export async function GET(
@@ -175,7 +181,7 @@ export async function GET(
     let sessionsQuery = supabase
       .from("quiz_sessions")
       .select(
-        "version_id, status, current_question_id, started_at, quiz_answers(question_id, answer_value)"
+        "version_id, status, current_question_id, started_at, quiz_answers(question_id, answer_value, answer_text)"
       )
       .eq("quiz_id", id)
       .order("started_at", { ascending: true })

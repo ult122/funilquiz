@@ -27,6 +27,7 @@ export interface QuizAnalyticsVersion {
 export interface QuizAnalyticsAnswer {
   question_id: string;
   answer_value: unknown;
+  answer_text?: string | null;
 }
 
 export interface QuizAnalyticsSession {
@@ -94,6 +95,7 @@ export interface QuizAnalyticsOverview {
 const FILTERABLE_TYPES = new Set<QuestionType>([
   "single_choice",
   "multiple_choice",
+  "image_question",
   "image_choice",
   "rating",
 ]);
@@ -104,32 +106,46 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function getAnswerLabels(
   answerValue: unknown,
-  question: QuizAnalyticsQuestion
+  question: QuizAnalyticsQuestion,
+  answerText?: string | null
 ): string[] {
-  if (!isRecord(answerValue)) return [];
+  const value = isRecord(answerValue) ? answerValue : {};
 
-  if (question.type === "rating" && typeof answerValue.rating === "number") {
-    return [String(answerValue.rating)];
+  if (question.type === "rating" && typeof value.rating === "number") {
+    return [String(value.rating)];
   }
 
-  const selectedLabels = Array.isArray(answerValue.selectedLabels)
-    ? answerValue.selectedLabels.filter(
+  const selectedLabels = Array.isArray(value.selectedLabels)
+    ? value.selectedLabels.filter(
         (label): label is string =>
           typeof label === "string" && label.trim().length > 0
       )
     : [];
   if (selectedLabels.length > 0) return [...new Set(selectedLabels)];
 
-  const selectedIds = Array.isArray(answerValue.selectedOptionIds)
-    ? answerValue.selectedOptionIds.filter(
+  const selectedIds = Array.isArray(value.selectedOptionIds)
+    ? value.selectedOptionIds.filter(
         (id): id is string => typeof id === "string"
       )
     : [];
-  return [
+  const labelsFromIds = [
     ...new Set(
       selectedIds
         .map((id) => question.options.find((option) => option.id === id)?.label)
         .filter((label): label is string => Boolean(label))
+    ),
+  ];
+  if (labelsFromIds.length > 0) return labelsFromIds;
+
+  const answerParts = (answerText ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return [
+    ...new Set(
+      question.options
+        .map((option) => option.label)
+        .filter((label) => answerParts.includes(label))
     ),
   ];
 }
@@ -201,7 +217,11 @@ export function buildQuizAnalytics(
     for (const answer of session.answers) {
       const question = resolveQuestion(session.version_id, answer.question_id);
       if (!question || !FILTERABLE_TYPES.has(question.type)) continue;
-      const labels = getAnswerLabels(answer.answer_value, question);
+      const labels = getAnswerLabels(
+        answer.answer_value,
+        question,
+        answer.answer_text
+      );
       if (labels.length === 0) continue;
 
       labelsByQuestion.set(question.id, labels);

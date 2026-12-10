@@ -179,4 +179,82 @@ describe("quiz dashboard analytics", () => {
       abandonmentRate: 50,
     });
   });
+
+  it("includes image questions in answer segmentation and distribution", () => {
+    const imageQuestionVersion: QuizAnalyticsVersion = {
+      id: "image-version",
+      versionNumber: 1,
+      questions: [
+        {
+          id: "route",
+          title: "Qual sua rota?",
+          type: "image_question",
+          position: 0,
+          options: [
+            { id: "route-a", label: "Rota A" },
+            { id: "route-b", label: "Rota B" },
+          ],
+        },
+      ],
+    };
+    const result = buildQuizAnalytics(
+      [
+        {
+          version_id: imageQuestionVersion.id,
+          status: "completed",
+          current_question_id: null,
+          answers: [
+            {
+              question_id: "route",
+              answer_value: {
+                selectedOptionIds: ["route-a"],
+                selectedLabels: ["Rota A"],
+              },
+            },
+          ],
+        },
+      ],
+      [imageQuestionVersion]
+    );
+
+    expect(result.filterQuestions).toEqual([
+      {
+        questionId: "route",
+        title: "Qual sua rota?",
+        respondentCount: 1,
+        answers: [
+          { value: "Rota A", count: 1 },
+          { value: "Rota B", count: 0 },
+        ],
+      },
+    ]);
+  });
+
+  it("uses the saved formatted choice text when answer values lack option ids", () => {
+    const result = buildQuizAnalytics(
+      [
+        {
+          version_id: version.id,
+          status: "completed",
+          current_question_id: null,
+          answers: [
+            {
+              question_id: "goal",
+              answer_value: {},
+              answer_text: "Vender mais",
+            },
+          ],
+        },
+      ],
+      [version]
+    );
+
+    expect(
+      result.filterQuestions.find((question) => question.questionId === "goal")
+        ?.answers
+    ).toEqual([
+      { value: "Vender mais", count: 1 },
+      { value: "Fortalecer a marca", count: 0 },
+    ]);
+  });
 });
