@@ -2,15 +2,20 @@
 
 import * as React from "react";
 import {
+  CircleHelp,
+  ChevronLeft,
+  ChevronRight,
   Plus,
   Trash2,
   Palette,
   Sliders,
   Activity,
   Globe,
+  Info,
 } from "lucide-react";
 import {
   QUESTION_TYPE_META,
+  type QuizBreakdownScreen,
   type QuestionType,
   type QuizOption,
   type QuizQuestion,
@@ -39,6 +44,8 @@ export function PropertiesPanel({
   theme,
   settings,
   flowMode = false,
+  collapsed = false,
+  onToggleCollapsed,
   onChangeTheme,
   onChangeSettings,
   onUpdateQuestion,
@@ -51,6 +58,8 @@ export function PropertiesPanel({
   theme: QuizThemeConfig;
   settings: QuizSettingsConfig;
   flowMode?: boolean;
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
   onChangeTheme: (theme: QuizThemeConfig) => void;
   onChangeSettings: (settings: QuizSettingsConfig) => void;
   onUpdateQuestion: (questionId: string, updater: (q: QuizQuestion) => QuizQuestion) => void;
@@ -62,6 +71,11 @@ export function PropertiesPanel({
   const selectedQuestion =
     selection.kind === "question"
       ? questions.find((q) => q.id === selection.questionId) ?? null
+      : null;
+  const selectedBreakdown =
+    selection.kind === "breakdown"
+      ? settings.breakdowns.find((screen) => screen.id === selection.breakdownId) ??
+        null
       : null;
   const invalidMetaPixelId =
     Boolean(settings.tracking.metaPixelId) &&
@@ -198,15 +212,48 @@ export function PropertiesPanel({
 
   return (
     <aside
-      className={`flex h-full flex-col border-l ${
+      className={`flex h-full flex-col ${
         flowMode
-          ? "border-[#e5e5ea] bg-white/85 shadow-[-1px_0_18px_rgba(20,20,25,0.025)] backdrop-blur-xl"
-          : "border-[#e5e5ea] bg-white/90"
+          ? "flow-glass-panel rounded-[22px] border shadow-[-1px_0_18px_rgba(20,20,25,0.08)]"
+          : "border-l border-[#e5e5ea] bg-white/90"
       }`}
     >
+      {collapsed && flowMode ? (
+        <div className="flex h-full flex-row items-center justify-between px-3 lg:flex-col lg:justify-start lg:gap-3 lg:px-0 lg:py-3">
+          <span className="text-[10px] font-semibold text-[#5b5b61] lg:[writing-mode:vertical-rl] lg:rotate-180">
+            Propriedades
+          </span>
+          <button
+            type="button"
+            onClick={onToggleCollapsed}
+            aria-label="Expandir painel de propriedades"
+            title="Expandir painel de propriedades"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/80 bg-white/65 text-[#5b5b61] transition-colors hover:bg-white"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+        </div>
+      ) : (
+      <>
+      {flowMode && (
+        <div className="flex items-center justify-between border-b border-white/45 bg-white/14 px-4 py-2">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#424248]">
+            Painel do quiz
+          </span>
+          <button
+            type="button"
+            onClick={onToggleCollapsed}
+            aria-label="Minimizar painel de propriedades"
+            title="Minimizar painel de propriedades"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#6e6e73] transition-colors hover:bg-white hover:text-[#1d1d1f]"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      )}
       <div
         className={`grid grid-cols-4 border-b border-[#e5e5ea] ${
-          flowMode ? "bg-white/80" : "bg-white"
+          flowMode ? "bg-white/16" : "bg-white"
         }`}
       >
         <button
@@ -214,8 +261,14 @@ export function PropertiesPanel({
           onClick={() => setTab("element")}
           className={`flex flex-col items-center justify-center gap-1 border-b-2 py-2.5 text-[10px] font-semibold transition-colors cursor-pointer ${
             tab === "element"
-              ? "border-[#1d1d1f] bg-[#f5f5f7] text-[#1d1d1f]"
-              : "border-transparent text-[#85858b] hover:bg-[#f7f7f9] hover:text-[#424248]"
+              ? `border-[#1d1d1f] text-[#1d1d1f] ${
+                  flowMode ? "bg-white/44" : "bg-[#f5f5f7]"
+                }`
+              : `border-transparent hover:text-[#424248] ${
+                  flowMode
+                    ? "text-[#62626a] hover:bg-white/28"
+                    : "text-[#85858b] hover:bg-[#f7f7f9]"
+                }`
           }`}
         >
           <Sliders className="h-4 w-4" />
@@ -226,8 +279,14 @@ export function PropertiesPanel({
           onClick={() => setTab("theme")}
           className={`flex flex-col items-center justify-center gap-1 border-b-2 py-2.5 text-[10px] font-semibold transition-colors cursor-pointer ${
             tab === "theme"
-              ? "border-[#1d1d1f] bg-[#f5f5f7] text-[#1d1d1f]"
-              : "border-transparent text-[#85858b] hover:bg-[#f7f7f9] hover:text-[#424248]"
+              ? `border-[#1d1d1f] text-[#1d1d1f] ${
+                  flowMode ? "bg-white/44" : "bg-[#f5f5f7]"
+                }`
+              : `border-transparent hover:text-[#424248] ${
+                  flowMode
+                    ? "text-[#62626a] hover:bg-white/28"
+                    : "text-[#85858b] hover:bg-[#f7f7f9]"
+                }`
           }`}
         >
           <Palette className="h-4 w-4" />
@@ -238,8 +297,14 @@ export function PropertiesPanel({
           onClick={() => setTab("tracking")}
           className={`flex flex-col items-center justify-center gap-1 border-b-2 py-2.5 text-[10px] font-semibold transition-colors cursor-pointer ${
             tab === "tracking"
-              ? "border-[#1d1d1f] bg-[#f5f5f7] text-[#1d1d1f]"
-              : "border-transparent text-[#85858b] hover:bg-[#f7f7f9] hover:text-[#424248]"
+              ? `border-[#1d1d1f] text-[#1d1d1f] ${
+                  flowMode ? "bg-white/44" : "bg-[#f5f5f7]"
+                }`
+              : `border-transparent hover:text-[#424248] ${
+                  flowMode
+                    ? "text-[#62626a] hover:bg-white/28"
+                    : "text-[#85858b] hover:bg-[#f7f7f9]"
+                }`
           }`}
         >
           <Activity className="h-4 w-4" />
@@ -251,8 +316,14 @@ export function PropertiesPanel({
           onClick={() => setTab("domain")}
           className={`flex flex-col items-center justify-center gap-1 border-b-2 py-2.5 text-[10px] font-semibold transition-colors cursor-pointer ${
             tab === "domain"
-              ? "border-[#1d1d1f] bg-[#f5f5f7] text-[#1d1d1f]"
-              : "border-transparent text-[#85858b] hover:bg-[#f7f7f9] hover:text-[#424248]"
+              ? `border-[#1d1d1f] text-[#1d1d1f] ${
+                  flowMode ? "bg-white/44" : "bg-[#f5f5f7]"
+                }`
+              : `border-transparent hover:text-[#424248] ${
+                  flowMode
+                    ? "text-[#62626a] hover:bg-white/28"
+                    : "text-[#85858b] hover:bg-[#f7f7f9]"
+                }`
           }`}
         >
           <Globe className="h-4 w-4" />
@@ -262,7 +333,7 @@ export function PropertiesPanel({
 
       <div
         className={`flex-1 overflow-y-auto p-4 ${
-          flowMode ? "bg-white/30" : ""
+          flowMode ? "bg-white/12" : ""
         }`}
       >
         {tab === "theme" ? (
@@ -1149,6 +1220,14 @@ export function PropertiesPanel({
             </div>
 
           </div>
+        ) : selectedBreakdown ? (
+          <BreakdownProperties
+            quizId={quizId}
+            questions={questions}
+            settings={settings}
+            screen={selectedBreakdown}
+            onChangeSettings={onChangeSettings}
+          />
         ) : selectedQuestion ? (
           <QuestionProperties
             quizId={quizId}
@@ -1163,7 +1242,115 @@ export function PropertiesPanel({
           </p>
         )}
       </div>
+      </>
+      )}
     </aside>
+  );
+}
+
+function BreakdownProperties({
+  quizId,
+  questions,
+  settings,
+  screen,
+  onChangeSettings,
+}: {
+  quizId: string;
+  questions: QuizQuestion[];
+  settings: QuizSettingsConfig;
+  screen: QuizBreakdownScreen;
+  onChangeSettings: (settings: QuizSettingsConfig) => void;
+}) {
+  function updateScreen(patch: Partial<QuizBreakdownScreen>) {
+    onChangeSettings({
+      ...settings,
+      breakdowns: settings.breakdowns.map((item) =>
+        item.id === screen.id ? { ...item, ...patch } : item
+      ),
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <Info className="h-3.5 w-3.5" />
+          Breaking down
+        </h3>
+        <p className="mt-1 text-[11px] leading-4 text-slate-500">
+          Escolha após qual pergunta ela aparece. No fluxo avançado, arraste o
+          cartão para qualquer posição no canvas.
+        </p>
+      </div>
+
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-slate-700">
+          Título
+        </span>
+        <input
+          type="text"
+          value={screen.title}
+          onChange={(event) => updateScreen({ title: event.target.value })}
+          placeholder="Título da informação"
+          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+        />
+      </label>
+
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-slate-700">
+          Texto
+        </span>
+        <textarea
+          rows={5}
+          value={screen.description}
+          onChange={(event) =>
+            updateScreen({ description: event.target.value })
+          }
+          placeholder="Escreva a informação que deseja mostrar..."
+          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+        />
+      </label>
+
+      <ImageUploadField
+        quizId={quizId}
+        label="Imagem (opcional)"
+        value={screen.imageUrl}
+        onChange={(imageUrl) => updateScreen({ imageUrl })}
+      />
+
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-slate-700">
+          Texto do botão
+        </span>
+        <input
+          type="text"
+          value={screen.buttonText}
+          onChange={(event) => updateScreen({ buttonText: event.target.value })}
+          placeholder="Continuar"
+          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+        />
+      </label>
+
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-slate-700">
+          Posição no quiz
+        </span>
+        <select
+          value={screen.afterQuestionId ?? ""}
+          onChange={(event) =>
+            updateScreen({ afterQuestionId: event.target.value || null })
+          }
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+        >
+          <option value="">Antes da primeira pergunta</option>
+          {questions.map((question, index) => (
+            <option key={question.id} value={question.id}>
+              Após pergunta {index + 1}: {question.title || "Sem título"}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
   );
 }
 
@@ -1181,6 +1368,7 @@ function QuestionProperties({
   onChange: (updater: (q: QuizQuestion) => QuizQuestion) => void;
 }) {
   const meta = QUESTION_TYPE_META[question.type];
+  const [showFloatingHelp, setShowFloatingHelp] = React.useState(false);
 
   function handleTypeChange(nextType: QuestionType) {
     const nextMeta = QUESTION_TYPE_META[nextType];
@@ -1317,31 +1505,58 @@ function QuestionProperties({
       </label>
 
       {flowMode && (
-        <label className="flex items-start justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/50 p-3 cursor-pointer">
-        <span>
-          <span className="block text-xs font-medium text-slate-800">
-            Pergunta flutuante
-          </span>
-          <span className="mt-1 block text-[11px] leading-4 text-slate-500">
-            Fica fora da ordem padrão e só aparece quando uma resposta aponta
-            para ela.
-          </span>
-        </span>
-        <input
-          type="checkbox"
-          checked={question.appearance_config.flowDetached ?? false}
-          onChange={(e) =>
-            onChange((prev) => ({
-              ...prev,
-              appearance_config: {
-                ...prev.appearance_config,
-                flowDetached: e.target.checked,
-              },
-            }))
-          }
-          className="mt-0.5 h-4 w-4 shrink-0 rounded accent-blue-600"
-        />
-        </label>
+        <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-3">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-1.5">
+                <label
+                  htmlFor={`floating-question-${question.id}`}
+                  className="text-xs font-medium text-slate-800"
+                >
+                  Pergunta flutuante
+                </label>
+                <button
+                  type="button"
+                  aria-label="Ajuda sobre pergunta flutuante"
+                  aria-expanded={showFloatingHelp}
+                  aria-controls={`floating-question-help-${question.id}`}
+                  title="Ajuda sobre pergunta flutuante"
+                  onClick={() =>
+                    setShowFloatingHelp((showHelp) => !showHelp)
+                  }
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/70 hover:text-slate-700"
+                >
+                  <CircleHelp className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              {showFloatingHelp && (
+                <p
+                  id={`floating-question-help-${question.id}`}
+                  role="note"
+                  className="mt-1 text-[11px] leading-4 text-slate-500"
+                >
+                  Fica fora da ordem padrão e só aparece quando uma resposta
+                  aponta para ela.
+                </p>
+              )}
+            </div>
+            <input
+              id={`floating-question-${question.id}`}
+              type="checkbox"
+              checked={question.appearance_config.flowDetached ?? false}
+              onChange={(e) =>
+                onChange((prev) => ({
+                  ...prev,
+                  appearance_config: {
+                    ...prev.appearance_config,
+                    flowDetached: e.target.checked,
+                  },
+                }))
+              }
+              className="mt-0.5 h-4 w-4 shrink-0 rounded accent-blue-600"
+            />
+          </div>
+        </div>
       )}
 
       <ImageUploadField

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Monitor, Smartphone, ArrowRight, Check, ExternalLink } from "lucide-react";
 import type {
+  QuizBreakdownScreen,
   QuizQuestion,
   QuizSettingsConfig,
   QuizThemeConfig,
@@ -24,6 +25,7 @@ export function EditorCanvas({
   onUpdateWelcome,
   onUpdateEnding,
   onUpdateQuestion,
+  onUpdateBreakdown,
 }: {
   selection: EditorSelection;
   questions: QuizQuestion[];
@@ -32,6 +34,10 @@ export function EditorCanvas({
   onUpdateWelcome: (patch: Partial<QuizSettingsConfig["welcome"]>) => void;
   onUpdateEnding: (patch: Partial<QuizSettingsConfig["ending"]>) => void;
   onUpdateQuestion: (id: string, updater: (q: QuizQuestion) => QuizQuestion) => void;
+  onUpdateBreakdown: (
+    id: string,
+    updater: (screen: QuizBreakdownScreen) => QuizBreakdownScreen
+  ) => void;
 }) {
   const [device, setDevice] = React.useState<"desktop" | "mobile">("desktop");
   const [previewSelected, setPreviewSelected] = React.useState<string[]>([]);
@@ -39,6 +45,12 @@ export function EditorCanvas({
   const selectedQuestion =
     selection.kind === "question"
       ? questions.find((q) => q.id === selection.questionId) ?? questions[0] ?? null
+      : null;
+  const selectedBreakdown =
+    selection.kind === "breakdown"
+      ? settings.breakdowns.find(
+          (screen) => screen.id === selection.breakdownId
+        ) ?? null
       : null;
 
   const qIndex = selectedQuestion
@@ -294,6 +306,53 @@ export function EditorCanvas({
                       Ative o relatório para exibi-lo ao concluir o quiz.
                     </p>
                   )}
+                </div>
+              ) : selectedBreakdown ? (
+                <div className="space-y-4 text-center">
+                  {selectedBreakdown.imageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={selectedBreakdown.imageUrl}
+                      alt={selectedBreakdown.title || "Breaking down"}
+                      className="mx-auto max-h-52 w-full rounded-xl object-cover"
+                    />
+                  )}
+                  <input
+                    type="text"
+                    value={selectedBreakdown.title}
+                    placeholder="Breaking down"
+                    onChange={(event) =>
+                      onUpdateBreakdown(selectedBreakdown.id, (screen) => ({
+                        ...screen,
+                        title: event.target.value,
+                      }))
+                    }
+                    className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`}
+                  />
+                  <textarea
+                    rows={4}
+                    value={selectedBreakdown.description}
+                    placeholder="Escreva aqui a informação que deseja mostrar..."
+                    onChange={(event) =>
+                      onUpdateBreakdown(selectedBreakdown.id, (screen) => ({
+                        ...screen,
+                        description: event.target.value,
+                      }))
+                    }
+                    className={`w-full resize-none rounded-lg bg-transparent px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.description}`}
+                    style={{ color: theme.mutedTextColor }}
+                  />
+                  <span
+                    className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold shadow-xs"
+                    style={{
+                      backgroundColor: theme.buttonColor,
+                      color: theme.buttonTextColor,
+                      borderRadius: btnRadius,
+                    }}
+                  >
+                    {selectedBreakdown.buttonText || "Continuar"}
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
                 </div>
               ) : selectedQuestion ? (
                 <div

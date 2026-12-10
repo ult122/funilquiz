@@ -143,6 +143,7 @@ export const DEFAULT_SETTINGS_CONFIG: QuizSettingsConfig = {
     enabled: false,
     categories: [],
   },
+  breakdowns: [],
   privacy: {
     enabled: true,
     consentText:
@@ -189,6 +190,26 @@ export function mergeSettingsConfig(
         partial?.report?.categories ??
         DEFAULT_SETTINGS_CONFIG.report.categories,
     },
+    breakdowns: Array.isArray(partial?.breakdowns)
+      ? partial.breakdowns.filter(
+          (screen) =>
+            typeof screen?.id === "string" &&
+            typeof screen.title === "string" &&
+            typeof screen.description === "string" &&
+            (typeof screen.imageUrl === "string" || screen.imageUrl === null) &&
+            typeof screen.buttonText === "string" &&
+            (typeof screen.afterQuestionId === "string" ||
+              screen.afterQuestionId === null)
+        )
+      .map((screen) => {
+        const { flowPosition, ...rest } = screen;
+        return flowPosition &&
+          Number.isFinite(flowPosition.x) &&
+          Number.isFinite(flowPosition.y)
+          ? { ...rest, flowPosition }
+          : rest;
+      })
+      : DEFAULT_SETTINGS_CONFIG.breakdowns,
     privacy: {
       ...DEFAULT_SETTINGS_CONFIG.privacy,
       ...(partial?.privacy ?? {}),

@@ -21,6 +21,7 @@ import {
 import {
   QUESTION_TYPE_META,
   type QuestionType,
+  type QuizBreakdownScreen,
   type QuizQuestion,
   type QuizRecord,
   type QuizSettingsConfig,
@@ -60,6 +61,9 @@ export function QuizEditor({
   const [future, setFuture] = React.useState<EditorSnapshot[]>([]);
   const [status, setStatus] = React.useState(initialQuiz.status);
   const [editorMode, setEditorMode] = React.useState<"simple" | "flow">("simple");
+  const [isToolsCollapsed, setIsToolsCollapsed] = React.useState(false);
+  const [isPropertiesCollapsed, setIsPropertiesCollapsed] = React.useState(false);
+  const [isFlowDarkMode, setIsFlowDarkMode] = React.useState(false);
   const [isFlowFullscreen, setIsFlowFullscreen] = React.useState(false);
   const [fullscreenNotice, setFullscreenNotice] = React.useState<string | null>(
     null
@@ -284,6 +288,59 @@ export function QuizEditor({
     setSelection({ kind: "question", questionId: newId });
   }
 
+  function handleAddBreakdown() {
+    const selectedScreen =
+      selection.kind === "breakdown"
+        ? present.settings.breakdowns.find(
+            (screen) => screen.id === selection.breakdownId
+          )
+        : null;
+    const newScreen: QuizBreakdownScreen = {
+      id: crypto.randomUUID(),
+      title: "Breaking down",
+      description: "",
+      imageUrl: null,
+      buttonText: "Continuar",
+      afterQuestionId:
+        selectedScreen
+          ? selectedScreen.afterQuestionId
+          : selection.kind === "question"
+            ? selection.questionId
+            : present.questions[present.questions.length - 1]?.id ?? null,
+    };
+
+    commitChange((curr) => ({
+      ...curr,
+      settings: {
+        ...curr.settings,
+        breakdowns: [...curr.settings.breakdowns, newScreen],
+      },
+    }));
+    setSelection({ kind: "breakdown", breakdownId: newScreen.id });
+  }
+
+  function handleDeleteBreakdown(id: string) {
+    const deletedScreen = present.settings.breakdowns.find(
+      (screen) => screen.id === id
+    );
+    commitChange((curr) => ({
+      ...curr,
+      settings: {
+        ...curr.settings,
+        breakdowns: curr.settings.breakdowns.filter(
+          (screen) => screen.id !== id
+        ),
+      },
+    }));
+    if (selection.kind === "breakdown" && selection.breakdownId === id) {
+      setSelection(
+        deletedScreen?.afterQuestionId
+          ? { kind: "question", questionId: deletedScreen.afterQuestionId }
+          : { kind: "welcome" }
+      );
+    }
+  }
+
   function handleDuplicateQuestion(id: string) {
     const source = present.questions.find((q) => q.id === id);
     if (!source) return;
@@ -312,6 +369,9 @@ export function QuizEditor({
 
   function handleDeleteQuestion(id: string) {
     commitChange((curr) => {
+      const removedIndex = curr.questions.findIndex((question) => question.id === id);
+      const previousQuestionId =
+        removedIndex > 0 ? curr.questions[removedIndex - 1]?.id ?? null : null;
       const filtered = curr.questions
         .filter((q) => q.id !== id)
         .map((q, i) => ({
@@ -323,7 +383,18 @@ export function QuizEditor({
               : option
           ),
         }));
-      return { ...curr, questions: filtered };
+      return {
+        ...curr,
+        questions: filtered,
+        settings: {
+          ...curr.settings,
+          breakdowns: curr.settings.breakdowns.map((screen) =>
+            screen.afterQuestionId === id
+              ? { ...screen, afterQuestionId: previousQuestionId }
+              : screen
+          ),
+        },
+      };
     });
     if (selection.kind === "question" && selection.questionId === id) {
       setSelection({ kind: "welcome" });
@@ -593,11 +664,14 @@ export function QuizEditor({
           <div className="h-full min-h-0 overflow-hidden">
             <QuestionSidebar
               questions={present.questions}
+              breakdowns={present.settings.breakdowns}
               selection={selection}
               onSelect={setSelection}
               onAddQuestion={handleAddQuestion}
+              onAddBreakdown={handleAddBreakdown}
               onDuplicateQuestion={handleDuplicateQuestion}
               onDeleteQuestion={handleDeleteQuestion}
+              onDeleteBreakdown={handleDeleteBreakdown}
               onReorderQuestions={handleReorderQuestions}
             />
           </div>
@@ -632,6 +706,17 @@ export function QuizEditor({
                   questions: c.questions.map((q) => (q.id === id ? updater(q) : q)),
                 }))
               }
+              onUpdateBreakdown={(id, updater) =>
+                commitChange((c) => ({
+                  ...c,
+                  settings: {
+                    ...c.settings,
+                    breakdowns: c.settings.breakdowns.map((screen) =>
+                      screen.id === id ? updater(screen) : screen
+                    ),
+                  },
+                }))
+              }
             />
           </div>
 
@@ -659,32 +744,68 @@ export function QuizEditor({
         </div>
       ) : (
         <div
-          className={`min-h-0 flex-1 grid grid-cols-1 grid-rows-[320px_minmax(500px,1fr)_minmax(420px,auto)] overflow-y-auto bg-[#f5f5f7] lg:grid-rows-1 lg:overflow-hidden ${
+          className={`min-h-0 flex-1 grid grid-cols-1 overflow-y-auto bg-[#f5f5f7] lg:grid-rows-1 lg:overflow-hidden ${
+            isToolsCollapsed
+              ? isPropertiesCollapsed
+                ? "grid-rows-[56px_minmax(500px,1fr)_56px]"
+                : "grid-rows-[56px_minmax(500px,1fr)_minmax(420px,auto)]"
+              : isPropertiesCollapsed
+                ? "grid-rows-[320px_minmax(500px,1fr)_56px]"
+                : "grid-rows-[320px_minmax(500px,1fr)_minmax(420px,auto)]"
+          } ${
             isFlowFullscreen
-              ? "lg:grid-cols-[235px_minmax(0,1fr)_310px]"
-              : "lg:grid-cols-[260px_minmax(0,1fr)_330px]"
+              ? isToolsCollapsed
+                ? isPropertiesCollapsed
+                  ? "lg:grid-cols-[56px_minmax(0,1fr)_56px]"
+                  : "lg:grid-cols-[56px_minmax(0,1fr)_310px]"
+                : isPropertiesCollapsed
+                  ? "lg:grid-cols-[235px_minmax(0,1fr)_56px]"
+                  : "lg:grid-cols-[235px_minmax(0,1fr)_310px]"
+              : isToolsCollapsed
+                ? isPropertiesCollapsed
+                  ? "lg:grid-cols-[56px_minmax(0,1fr)_56px]"
+                  : "lg:grid-cols-[56px_minmax(0,1fr)_330px]"
+                : isPropertiesCollapsed
+                  ? "lg:grid-cols-[260px_minmax(0,1fr)_56px]"
+                  : "lg:grid-cols-[260px_minmax(0,1fr)_330px]"
           }`}
         >
-          <div className="h-full min-h-0 overflow-hidden">
+          <div className="h-full min-h-0 overflow-hidden p-2">
             <QuestionSidebar
               mode="flow"
+              collapsed={isToolsCollapsed}
+              onToggleCollapsed={() => setIsToolsCollapsed((collapsed) => !collapsed)}
               questions={present.questions}
+              breakdowns={present.settings.breakdowns}
               selection={selection}
               onSelect={setSelection}
               onAddQuestion={handleAddQuestion}
+              onAddBreakdown={handleAddBreakdown}
               onDuplicateQuestion={handleDuplicateQuestion}
               onDeleteQuestion={handleDeleteQuestion}
+              onDeleteBreakdown={handleDeleteBreakdown}
               onReorderQuestions={handleReorderQuestions}
             />
           </div>
           <div className="h-full min-h-0 overflow-hidden">
             <QuizFlowCanvas
               questions={present.questions}
+              breakdowns={present.settings.breakdowns}
+              selectedBreakdownId={
+                selection.kind === "breakdown" ? selection.breakdownId : null
+              }
+              isDarkMode={isFlowDarkMode}
+              onToggleDarkMode={() =>
+                setIsFlowDarkMode((darkMode) => !darkMode)
+              }
               selectedQuestionId={
                 selection.kind === "question" ? selection.questionId : null
               }
               onSelectQuestion={(questionId) =>
                 setSelection({ kind: "question", questionId })
+              }
+              onSelectBreakdown={(breakdownId) =>
+                setSelection({ kind: "breakdown", breakdownId })
               }
               onSelectReport={() => setSelection({ kind: "report" })}
               onUpdateQuestion={(id, updater) =>
@@ -693,9 +814,20 @@ export function QuizEditor({
                   questions: c.questions.map((q) => (q.id === id ? updater(q) : q)),
                 }))
               }
+              onUpdateBreakdown={(id, updater) =>
+                commitChange((c) => ({
+                  ...c,
+                  settings: {
+                    ...c.settings,
+                    breakdowns: c.settings.breakdowns.map((screen) =>
+                      screen.id === id ? updater(screen) : screen
+                    ),
+                  },
+                }))
+              }
             />
           </div>
-          <div className="h-full min-h-0 overflow-hidden">
+          <div className="h-full min-h-0 overflow-hidden p-2">
             <PropertiesPanel
               quizId={initialQuiz.id}
               slug={present.slug}
@@ -705,6 +837,10 @@ export function QuizEditor({
               theme={present.theme}
               settings={present.settings}
               flowMode
+              collapsed={isPropertiesCollapsed}
+              onToggleCollapsed={() =>
+                setIsPropertiesCollapsed((collapsed) => !collapsed)
+              }
               onChangeTheme={(theme) => commitChange((c) => ({ ...c, theme }))}
               onChangeSettings={(settings) =>
                 commitChange((c) => ({ ...c, settings }))

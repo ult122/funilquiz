@@ -108,6 +108,89 @@ a {
   transform: translateY(-2px);
 }
 
+.flow-glass-panel {
+  border-color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 14px 36px -24px rgba(31, 36, 44, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.84);
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+  backdrop-filter: blur(24px) saturate(135%);
+}
+
+.flow-glass-panel input:not([type="checkbox"]):not([type="radio"]),
+.flow-glass-panel textarea,
+.flow-glass-panel select {
+  border-color: rgba(255, 255, 255, 0.88);
+  background-color: rgba(255, 255, 255, 0.7);
+}
+
+.flow-tools-sidebar {
+  container-type: inline-size;
+}
+
+@container (max-width: 280px) {
+  .flow-tools-sidebar .flow-tools-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+    padding-inline: 0.75rem;
+  }
+
+  .flow-tools-sidebar .flow-tools-title-row {
+    width: 100%;
+  }
+
+  .flow-tools-sidebar .flow-tools-header > button {
+    justify-self: end;
+  }
+}
+
+.flow-canvas-dark {
+  background-color: #111318;
+}
+
+.flow-canvas-dark .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: rgba(30, 34, 43, 0.92);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.flow-canvas-dark .react-flow__controls-button {
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+  background: transparent;
+  fill: #e2e8f0;
+  color: #e2e8f0;
+}
+
+.flow-canvas-dark .react-flow__controls-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.flow-canvas-dark .react-flow__controls-button svg {
+  fill: currentColor;
+}
+
+.quiz-flow-minimap {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  border-radius: 16px;
+  box-shadow:
+    0 12px 30px -18px rgba(20, 20, 25, 0.32),
+    0 2px 5px rgba(20, 20, 25, 0.07);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+}
+
+.flow-canvas-dark .quiz-flow-minimap {
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 14px 34px -18px rgba(0, 0, 0, 0.58),
+    0 2px 5px rgba(0, 0, 0, 0.3);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

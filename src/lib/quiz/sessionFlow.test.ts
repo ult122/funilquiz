@@ -37,6 +37,20 @@ describe("Quiz Templates & Config", () => {
     expect(mergedSettings.autoAdvance).toBe(false);
     expect(mergedSettings.privacy.consentText).toBeTruthy();
     expect(mergedSettings.tracking.metaPixelId).toBe("");
+    expect(mergedSettings.breakdowns).toEqual([]);
+
+    const breakdown = {
+      id: "intro-screen",
+      title: "Informação importante",
+      description: "Leia antes de continuar.",
+      imageUrl: null,
+      buttonText: "Continuar",
+      afterQuestionId: "question-1",
+      flowPosition: { x: 420, y: 180 },
+    };
+    expect(
+      mergeSettingsConfig({ breakdowns: [breakdown] }).breakdowns
+    ).toEqual([breakdown]);
   });
 
   it("valida IDs e rótulos dos pixels antes de gerar scripts", () => {

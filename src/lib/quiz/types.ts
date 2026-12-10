@@ -73,6 +73,16 @@ export interface QuizReportConfig {
   categories: QuizReportCategory[];
 }
 
+export interface QuizBreakdownScreen {
+  id: string;
+  title: string;
+  description: string;
+  imageUrl: string | null;
+  buttonText: string;
+  afterQuestionId: string | null;
+  flowPosition?: { x: number; y: number };
+}
+
 export interface QuizReportResult {
   score: number;
   categoryId: string;
@@ -106,6 +116,7 @@ export interface QuizSettingsConfig {
   welcome: WelcomeScreenConfig;
   ending: EndingScreenConfig;
   report: QuizReportConfig;
+  breakdowns: QuizBreakdownScreen[];
   privacy: PrivacyConfig;
   tracking: QuizTrackingConfig;
   domain: QuizDomainConfig;

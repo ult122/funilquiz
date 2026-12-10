@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, ArrowRight, ExternalLink, RotateCcw, Play } from "lucide-react";
 import type {
   PublishedQuizSnapshot,
+  QuizBreakdownScreen,
   QuizAnswerValue,
   QuizQuestion,
   QuizReportResult,
@@ -38,6 +39,17 @@ interface PendingAnswerPayload {
   currentQuestionId: string | null;
 }
 
+interface BreakdownContinuation {
+  sourceIndex: number;
+  sourceQuestionId: string | null;
+  nextQuestionId: string | null;
+  answer?: QuizAnswerValue;
+}
+
+interface BreakdownHistory extends BreakdownContinuation {
+  screens: QuizBreakdownScreen[];
+}
+
 export function QuizPlayer({
   snapshot,
   isPreview = false,
@@ -53,10 +65,36 @@ export function QuizPlayer({
   const requiresExplicitConsent =
     settings.privacy.enabled && settings.privacy.requireConsent;
   const showStartScreen = settings.welcome.enabled || requiresExplicitConsent;
-
-  const [step, setStep] = React.useState<"welcome" | "question" | "ending">(
-    showStartScreen ? "welcome" : "question"
+  const initialBreakdowns = settings.breakdowns.filter(
+    (screen) => screen.afterQuestionId === null
   );
+  const startWithBreakdowns = !showStartScreen && initialBreakdowns.length > 0;
+
+  const [step, setStep] = React.useState<
+    "welcome" | "question" | "breakdown" | "ending"
+  >(
+    showStartScreen
+      ? "welcome"
+      : startWithBreakdowns
+        ? "breakdown"
+        : "question"
+  );
+  const [activeBreakdowns, setActiveBreakdowns] = React.useState<
+    QuizBreakdownScreen[]
+  >(startWithBreakdowns ? initialBreakdowns : []);
+  const [activeBreakdownIndex, setActiveBreakdownIndex] = React.useState(0);
+  const [pendingBreakdownRoute, setPendingBreakdownRoute] =
+    React.useState<BreakdownContinuation | null>(
+      startWithBreakdowns
+        ? {
+            sourceIndex: -1,
+            sourceQuestionId: null,
+            nextQuestionId: questions[0]?.id ?? null,
+          }
+        : null
+    );
+  const [lastBreakdownRoute, setLastBreakdownRoute] =
+    React.useState<BreakdownHistory | null>(null);
   const [currentIndex, setCurrentIndex] = React.useState(0);
   const [answers, setAnswers] = React.useState<Record<string, QuizAnswerValue>>({});
   const [validationError, setValidationError] = React.useState<string | null>(null);
@@ -300,13 +338,41 @@ export function QuizPlayer({
     snapshot.slug,
   ]);
 
+  function showBreakdownScreens(
+    screens: QuizBreakdownScreen[],
+    continuation: BreakdownContinuation
+  ) {
+    setActiveBreakdowns(screens);
+    setActiveBreakdownIndex(0);
+    setPendingBreakdownRoute(continuation);
+    setStep("breakdown");
+  }
+
   function handleResumeProgress() {
     if (!resumePrompt) return;
     setAnswers(resumePrompt.savedAnswers);
     setQuestionPath(resumePrompt.savedPath);
     persistLocalCache(resumePrompt.savedAnswers);
     setCurrentIndex(resumePrompt.resumeIndex);
-    setStep("question");
+    const previousQuestionId =
+      resumePrompt.savedPath[resumePrompt.resumeIndex - 1] ?? null;
+    const nextQuestionId =
+      resumePrompt.savedPath[resumePrompt.resumeIndex] ?? null;
+    const screens = settings.breakdowns.filter(
+      (screen) => screen.afterQuestionId === previousQuestionId
+    );
+    if (screens.length > 0) {
+      showBreakdownScreens(screens, {
+        sourceIndex: resumePrompt.resumeIndex - 1,
+        sourceQuestionId: previousQuestionId,
+        nextQuestionId,
+        ...(previousQuestionId
+          ? { answer: resumePrompt.savedAnswers[previousQuestionId] }
+          : {}),
+      });
+    } else {
+      setStep("question");
+    }
     setResumePrompt(null);
   }
 
@@ -319,7 +385,18 @@ export function QuizPlayer({
     localStorage.removeItem(sessionKey);
     localStorage.removeItem(localCacheKey);
     setCurrentIndex(0);
-    setStep(showStartScreen ? "welcome" : "question");
+    setLastBreakdownRoute(null);
+    setPendingBreakdownRoute(null);
+    setActiveBreakdowns([]);
+    if (!showStartScreen && initialBreakdowns.length > 0) {
+      showBreakdownScreens(initialBreakdowns, {
+        sourceIndex: -1,
+        sourceQuestionId: null,
+        nextQuestionId: questions[0]?.id ?? null,
+      });
+    } else {
+      setStep(showStartScreen ? "welcome" : "question");
+    }
     await ensureServerSession(consentChecked, true);
   }
 
@@ -341,12 +418,21 @@ export function QuizPlayer({
         body: JSON.stringify({ action: "consent" }),
       }).catch(() => undefined);
     }
-    setStep("question");
+    if (initialBreakdowns.length > 0) {
+      showBreakdownScreens(initialBreakdowns, {
+        sourceIndex: -1,
+        sourceQuestionId: null,
+        nextQuestionId: questionPath[0] ?? null,
+      });
+    } else {
+      setStep("question");
+    }
   }
 
   const currentQuestion =
     questions.find((question) => question.id === questionPath[currentIndex]) ??
     null;
+  const currentBreakdown = activeBreakdowns[activeBreakdownIndex] ?? null;
 
   function scheduleSave(
     question: QuizQuestion,
@@ -501,6 +587,19 @@ export function QuizPlayer({
     const questionId = questionPath[idx];
     if (!questionId) return;
     const nextQuestionId = getNextQuestionId(questions, questionId, answer);
+    setLastBreakdownRoute(null);
+    const screens = settings.breakdowns.filter(
+      (screen) => screen.afterQuestionId === questionId
+    );
+    if (screens.length > 0) {
+      showBreakdownScreens(screens, {
+        sourceIndex: idx,
+        sourceQuestionId: questionId,
+        nextQuestionId,
+        ...(answer ? { answer } : {}),
+      });
+      return;
+    }
     if (nextQuestionId) {
       setValidationError(null);
       setQuestionPath((path) => [
@@ -510,6 +609,39 @@ export function QuizPlayer({
       setCurrentIndex(idx + 1);
     } else {
       void finishQuiz(questionId, answer);
+    }
+  }
+
+  function handleContinueBreakdown() {
+    if (activeBreakdownIndex < activeBreakdowns.length - 1) {
+      setActiveBreakdownIndex((index) => index + 1);
+      return;
+    }
+
+    const continuation = pendingBreakdownRoute;
+    if (!continuation) return;
+    if (continuation.sourceQuestionId) {
+      setLastBreakdownRoute({
+        ...continuation,
+        screens: activeBreakdowns,
+      });
+    } else {
+      setLastBreakdownRoute(null);
+    }
+
+    setPendingBreakdownRoute(null);
+    setStep("question");
+    const nextQuestionId = continuation.nextQuestionId;
+    if (nextQuestionId) {
+      setQuestionPath((path) => [
+        ...path.slice(0, continuation.sourceIndex + 1),
+        nextQuestionId,
+      ]);
+      setCurrentIndex(continuation.sourceIndex + 1);
+    } else if (continuation.sourceQuestionId) {
+      void finishQuiz(continuation.sourceQuestionId, continuation.answer);
+    } else {
+      setStep("ending");
     }
   }
 
@@ -607,6 +739,18 @@ export function QuizPlayer({
     if (autoAdvanceTimerRef.current) clearTimeout(autoAdvanceTimerRef.current);
     setValidationError(null);
     if (currentIndex > 0) {
+      const currentQuestionId = questionPath[currentIndex];
+      if (
+        lastBreakdownRoute &&
+        lastBreakdownRoute.sourceIndex === currentIndex - 1 &&
+        lastBreakdownRoute.nextQuestionId === currentQuestionId
+      ) {
+        setActiveBreakdowns(lastBreakdownRoute.screens);
+        setActiveBreakdownIndex(lastBreakdownRoute.screens.length - 1);
+        setPendingBreakdownRoute(lastBreakdownRoute);
+        setStep("breakdown");
+        return;
+      }
       setCurrentIndex((i) => i - 1);
     } else if (showStartScreen) {
       setStep("welcome");
@@ -870,6 +1014,50 @@ export function QuizPlayer({
                 </motion.div>
               )}
 
+              {step === "breakdown" && currentBreakdown && (
+                <motion.div
+                  key={currentBreakdown.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.2 }}
+                  className="space-y-5 text-center"
+                >
+                  {currentBreakdown.imageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={currentBreakdown.imageUrl}
+                      alt={currentBreakdown.title || "Breaking down"}
+                      className="mx-auto max-h-72 w-full rounded-xl object-cover"
+                    />
+                  )}
+                  <h1 className={`font-bold leading-tight ${textSizes.title}`}>
+                    {currentBreakdown.title || "Breaking down"}
+                  </h1>
+                  {currentBreakdown.description && (
+                    <p
+                      className={`whitespace-pre-line ${textSizes.description}`}
+                      style={{ color: theme.mutedTextColor }}
+                    >
+                      {currentBreakdown.description}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleContinueBreakdown}
+                    className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer"
+                    style={{
+                      backgroundColor: theme.buttonColor,
+                      color: theme.buttonTextColor,
+                      borderRadius: btnRadius,
+                    }}
+                  >
+                    {currentBreakdown.buttonText || "Continuar"}
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </motion.div>
+              )}
+
               {step === "question" && currentQuestion && (
                 <motion.div
                   key={currentQuestion.id}
@@ -935,6 +1123,10 @@ export function QuizPlayer({
                               questions,
                               currentQuestion.id,
                               answers[currentQuestion.id]
+                            ) &&
+                            !settings.breakdowns.some(
+                              (screen) =>
+                                screen.afterQuestionId === currentQuestion.id
                             )
                           ? "Concluir"
                           : currentQuestion.appearance_config.buttonText ||
