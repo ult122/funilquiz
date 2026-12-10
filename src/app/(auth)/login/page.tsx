@@ -60,25 +60,25 @@ function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+    <div className="glass-surface relative w-full max-w-md rounded-[30px] p-7 sm:p-9">
       <div className="mb-6 text-center">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 font-bold text-slate-900 text-lg"
+          className="inline-flex items-center gap-2.5 text-[17px] font-semibold tracking-tight text-[#1d1d1f]"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600 text-white">
+          <span className="flex h-9 w-9 items-center justify-center rounded-[13px] bg-[#1d1d1f] text-white shadow-[0_5px_12px_rgba(0,0,0,0.2)]">
             <Zap className="h-4 w-4" />
           </span>
           QuizPulse
         </Link>
-        <h1 className="mt-4 text-2xl font-bold text-slate-900">Entrar na conta</h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <h1 className="mt-6 text-[27px] font-semibold tracking-[-0.035em] text-[#1d1d1f]">Entrar na conta</h1>
+        <p className="mt-2 text-sm leading-6 text-[#6e6e73]">
           Gerencie seus quizzes e acompanhe seus leads em tempo real.
         </p>
       </div>
 
       {error && (
-        <div className="mb-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+        <div className="mb-4 flex items-start gap-2 rounded-2xl border border-rose-100 bg-rose-50 p-3.5 text-sm text-rose-700">
           <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
           <span>{error}</span>
         </div>
@@ -88,7 +88,7 @@ function LoginForm() {
         <div>
           <label
             htmlFor="email"
-            className="block text-sm font-medium text-slate-700 mb-1"
+            className="mb-1.5 block text-[13px] font-medium text-[#4f4f55]"
           >
             E-mail
           </label>
@@ -100,14 +100,14 @@ function LoginForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="voce@empresa.com"
-            className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+            className="w-full rounded-xl border border-[#e5e5ea] bg-[#ffffff] px-3.5 py-3 text-sm text-[#1d1d1f] outline-none transition-[border-color,box-shadow] placeholder:text-[#a0aaa4] focus:border-[#a4a4aa] focus:ring-4 focus:ring-[#1d1d1f]/10"
           />
         </div>
 
         <div>
           <label
             htmlFor="password"
-            className="block text-sm font-medium text-slate-700 mb-1"
+            className="mb-1.5 block text-[13px] font-medium text-[#4f4f55]"
           >
             Senha
           </label>
@@ -119,7 +119,7 @@ function LoginForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Sua senha"
-            className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+            className="w-full rounded-xl border border-[#e5e5ea] bg-[#ffffff] px-3.5 py-3 text-sm text-[#1d1d1f] outline-none transition-[border-color,box-shadow] placeholder:text-[#a0aaa4] focus:border-[#a4a4aa] focus:ring-4 focus:ring-[#1d1d1f]/10"
           />
         </div>
 
@@ -128,11 +128,11 @@ function LoginForm() {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-slate-600">
+      <p className="mt-7 text-center text-sm text-[#6e6e73]">
         Ainda não tem conta?{" "}
         <Link
           href="/register"
-          className="font-semibold text-blue-600 hover:text-blue-700"
+          className="font-semibold text-[#1d1d1f] transition-colors hover:text-[#000000]"
         >
           Criar conta grátis
         </Link>
@@ -143,13 +143,23 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-12">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f5f5f7] px-4 py-12">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-40 top-1/4 h-96 w-96 rounded-full bg-white/80 blur-[100px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 rounded-full bg-[#e6e9f0]/60 blur-[110px]"
+      />
       <React.Suspense
         fallback={
-          <div className="w-full max-w-md h-96 rounded-2xl border border-slate-200 bg-white animate-pulse" />
+          <div className="h-96 w-full max-w-md animate-pulse rounded-[28px] border border-[#e5e5ea] bg-white" />
         }
       >
-        <LoginForm />
+        <div className="relative z-10 flex w-full items-center justify-center">
+          <LoginForm />
+        </div>
       </React.Suspense>
     </div>
   );

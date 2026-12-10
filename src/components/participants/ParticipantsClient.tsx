@@ -202,21 +202,21 @@ export function ParticipantsClient({
   ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 space-y-6">
+    <div className="mx-auto max-w-[1440px] space-y-7 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
             href="/dashboard"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/[0.08] bg-white/70 text-[#6e6e73] transition-colors hover:bg-white"
             title="Voltar ao Dashboard"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
-            <h1 className="text-xl font-bold text-slate-900">
+            <h1 className="text-[26px] font-semibold tracking-[-0.055em] text-[#1d1d1f] sm:text-[32px]">
               Participantes — {quiz.title}
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="mt-1 text-xs leading-5 text-[#6e6e73]">
               Respostas salvas automaticamente em tempo real. Abandono após{" "}
               {quiz.inactivity_timeout_minutes} min de inatividade.
             </p>
@@ -226,7 +226,7 @@ export function ParticipantsClient({
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/quizzes/${quiz.id}/edit`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/65 px-4 text-xs font-medium text-[#5b5b61] transition-colors hover:bg-white"
           >
             <Pencil className="h-3.5 w-3.5" />
             Voltar ao editor
@@ -255,23 +255,23 @@ export function ParticipantsClient({
       </div>
 
       {/* Filtros e Busca */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1">
+      <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
+        <div className="glass-surface flex flex-wrap items-center gap-1.5 rounded-full p-1.5">
           {tabs.map((t) => (
             <button
               key={t.key}
               type="button"
               onClick={() => setTab(t.key)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
                 tab === t.key
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-600 hover:bg-slate-100"
+                  ? "bg-[#1d1d1f] text-white shadow-sm"
+                  : "text-[#6e6e73] hover:bg-[#f3f3f5]"
               }`}
             >
               {t.label}
               <span
                 className={`rounded-full px-1.5 py-0.2 text-[10px] ${
-                  tab === t.key ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+                  tab === t.key ? "bg-white/20 text-white" : "bg-[#f0f0f2] text-[#6e6e73]"
                 }`}
               >
                 {t.count}
@@ -287,13 +287,13 @@ export function ParticipantsClient({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar nome, e-mail ou telefone..."
-            className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500"
+            className="w-full rounded-full border border-black/[0.08] bg-white/70 py-2.5 pl-9 pr-4 text-xs text-[#424248] outline-none backdrop-blur-xl transition-[border-color,box-shadow] placeholder:text-[#929299] focus:border-black/20 focus:ring-4 focus:ring-black/5"
           />
         </div>
       </div>
 
       {/* Tabela de Participantes */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+      <div className="glass-surface overflow-hidden rounded-[24px]">
         {filtered.length === 0 ? (
           <div className="p-12 text-center">
             <p className="text-sm font-medium text-slate-700">
@@ -306,7 +306,7 @@ export function ParticipantsClient({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-slate-500 uppercase tracking-wide">
+              <thead className="border-b border-black/[0.05] bg-white/45 uppercase tracking-[0.08em] text-[#85858b] backdrop-blur-xl">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Participante</th>
                   <th className="px-4 py-3 font-semibold">Contato</th>
@@ -320,7 +320,7 @@ export function ParticipantsClient({
                 {filtered.map((s) => {
                   const pct = getProgressPct(s);
                   return (
-                    <tr key={s.id} className="hover:bg-slate-50/70">
+                    <tr key={s.id} className="transition-colors hover:bg-[#f7f7f9]">
                       <td className="px-4 py-3.5">
                         <p className="font-semibold text-slate-900">
                           {s.respondent_name || "Visitante anônimo"}
@@ -347,7 +347,7 @@ export function ParticipantsClient({
                         </div>
                         <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
                           <div
-                            className="h-full bg-blue-600 rounded-full"
+                            className="h-full rounded-full bg-[#1d1d1f]"
                             style={{ width: `${pct}%` }}
                           />
                         </div>

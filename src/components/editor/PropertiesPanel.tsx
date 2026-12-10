@@ -200,22 +200,22 @@ export function PropertiesPanel({
     <aside
       className={`flex h-full flex-col border-l ${
         flowMode
-          ? "border-slate-200/80 bg-white/80 backdrop-blur-md"
-          : "border-slate-200 bg-white"
+          ? "border-[#e5e5ea] bg-white/85 shadow-[-1px_0_18px_rgba(20,20,25,0.025)] backdrop-blur-xl"
+          : "border-[#e5e5ea] bg-white/90"
       }`}
     >
       <div
-        className={`grid grid-cols-4 border-b border-slate-200 ${
-          flowMode ? "bg-white/60" : "bg-white"
+        className={`grid grid-cols-4 border-b border-[#e5e5ea] ${
+          flowMode ? "bg-white/80" : "bg-white"
         }`}
       >
         <button
           type="button"
           onClick={() => setTab("element")}
-          className={`flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-semibold border-b-2 transition-colors cursor-pointer ${
+          className={`flex flex-col items-center justify-center gap-1 border-b-2 py-2.5 text-[10px] font-semibold transition-colors cursor-pointer ${
             tab === "element"
-              ? "border-blue-600 text-blue-600 bg-blue-50/30"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              ? "border-[#1d1d1f] bg-[#f5f5f7] text-[#1d1d1f]"
+              : "border-transparent text-[#85858b] hover:bg-[#f7f7f9] hover:text-[#424248]"
           }`}
         >
           <Sliders className="h-4 w-4" />
@@ -224,10 +224,10 @@ export function PropertiesPanel({
         <button
           type="button"
           onClick={() => setTab("theme")}
-          className={`flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-semibold border-b-2 transition-colors cursor-pointer ${
+          className={`flex flex-col items-center justify-center gap-1 border-b-2 py-2.5 text-[10px] font-semibold transition-colors cursor-pointer ${
             tab === "theme"
-              ? "border-blue-600 text-blue-600 bg-blue-50/30"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              ? "border-[#1d1d1f] bg-[#f5f5f7] text-[#1d1d1f]"
+              : "border-transparent text-[#85858b] hover:bg-[#f7f7f9] hover:text-[#424248]"
           }`}
         >
           <Palette className="h-4 w-4" />
@@ -236,10 +236,10 @@ export function PropertiesPanel({
         <button
           type="button"
           onClick={() => setTab("tracking")}
-          className={`flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-semibold border-b-2 transition-colors cursor-pointer ${
+          className={`flex flex-col items-center justify-center gap-1 border-b-2 py-2.5 text-[10px] font-semibold transition-colors cursor-pointer ${
             tab === "tracking"
-              ? "border-blue-600 text-blue-600 bg-blue-50/30"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              ? "border-[#1d1d1f] bg-[#f5f5f7] text-[#1d1d1f]"
+              : "border-transparent text-[#85858b] hover:bg-[#f7f7f9] hover:text-[#424248]"
           }`}
         >
           <Activity className="h-4 w-4" />
@@ -249,10 +249,10 @@ export function PropertiesPanel({
           type="button"
           title="Domínio próprio"
           onClick={() => setTab("domain")}
-          className={`flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-semibold border-b-2 transition-colors cursor-pointer ${
+          className={`flex flex-col items-center justify-center gap-1 border-b-2 py-2.5 text-[10px] font-semibold transition-colors cursor-pointer ${
             tab === "domain"
-              ? "border-blue-600 text-blue-600 bg-blue-50/30"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              ? "border-[#1d1d1f] bg-[#f5f5f7] text-[#1d1d1f]"
+              : "border-transparent text-[#85858b] hover:bg-[#f7f7f9] hover:text-[#424248]"
           }`}
         >
           <Globe className="h-4 w-4" />

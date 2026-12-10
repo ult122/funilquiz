@@ -54,7 +54,7 @@ const flowNodeTypes: NodeTypes = {
 function FlowNodeRenderer({ data }: NodeProps<FlowNode>) {
   if (data.kind === "report") {
     return (
-      <div className="relative min-w-48 rounded-2xl border-2 border-violet-300 bg-violet-50 px-4 py-4 shadow-sm">
+      <div className="relative min-w-48 rounded-2xl border-2 border-violet-200 bg-violet-50/80 px-4 py-4 shadow-[0_8px_24px_rgba(20,20,25,0.07)]">
         <Handle
           type="target"
           position={Position.Left}
@@ -73,22 +73,22 @@ function FlowNodeRenderer({ data }: NodeProps<FlowNode>) {
 
   return (
     <div
-      className={`relative w-64 rounded-2xl border bg-white shadow-sm ${
-        data.selected ? "border-blue-500 ring-2 ring-blue-100" : "border-slate-200"
+      className={`relative w-64 rounded-[18px] border bg-white shadow-[0_8px_24px_rgba(20,20,25,0.07)] ${
+        data.selected ? "border-[#5f5f64] ring-2 ring-[#1d1d1f]/10" : "border-[#e5e5ea]"
       }`}
     >
       <Handle
         type="target"
         position={Position.Left}
         title="Destino da ligação"
-        className="!pointer-events-auto !h-8 !w-8 !border-2 !border-white !bg-blue-500 !cursor-grab"
+        className="!pointer-events-auto !h-8 !w-8 !border-2 !border-white !bg-[#1d1d1f] !cursor-grab"
       />
-      <div className="border-b border-slate-100 px-3 py-2.5">
+      <div className="border-b border-[#e8e8ed] px-3 py-2.5">
         <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-50 text-[11px] font-bold text-blue-700">
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#f0f0f2] text-[11px] font-bold text-[#1d1d1f]">
             {data.questionNumber}
           </span>
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-400">
             Pergunta
           </span>
           {data.multipleChoice && (
@@ -149,8 +149,8 @@ function FlowNodeRenderer({ data }: NodeProps<FlowNode>) {
               }
               className={`nodrag relative cursor-pointer rounded-lg border py-2 pl-2.5 pr-6 text-[10px] transition-colors ${
                 data.pendingOptionId === option.id
-                  ? "border-blue-400 bg-blue-50 text-blue-800 ring-1 ring-blue-200"
-                  : "border-slate-100 bg-slate-50 text-slate-600 hover:border-blue-200 hover:bg-blue-50/50"
+                  ? "border-[#babac0] bg-[#f3f3f5] text-[#45454b] ring-1 ring-[#e5e5ea]"
+                  : "border-[#e8e8ed] bg-[#f7f7f9] text-slate-600 hover:border-[#e5e5ea] hover:bg-[#f5f5f7]"
               }`}
             >
               <span className="block truncate pr-1">
@@ -172,7 +172,7 @@ function FlowNodeRenderer({ data }: NodeProps<FlowNode>) {
                         );
                       }
                     }}
-                    className="nodrag nowheel mt-1.5 block w-full rounded-md border border-slate-200 bg-white py-1 pl-1.5 pr-6 text-[9px] text-slate-600 outline-none focus:border-blue-400"
+                    className="nodrag nowheel mt-1.5 block w-full rounded-lg border border-[#e5e5ea] bg-white py-1 pl-1.5 pr-6 text-[9px] text-slate-600 outline-none focus:border-[#a4a4aa]"
                   >
                     <option value="">{data.defaultRouteLabel}</option>
                     {option.routeTargets.map((target) => (
@@ -189,8 +189,8 @@ function FlowNodeRenderer({ data }: NodeProps<FlowNode>) {
                     title="Arraste esta resposta até a pergunta de destino"
                     className={`!pointer-events-auto !h-8 !w-8 !border-2 !border-white !cursor-grab ${
                       data.pendingOptionId === option.id
-                        ? "!bg-blue-700"
-                        : "!bg-blue-500"
+                        ? "!bg-[#000000]"
+                        : "!bg-[#1d1d1f]"
                     }`}
                   />
                 </>
@@ -334,7 +334,7 @@ function createEdges(questions: QuizQuestion[]): Edge[] {
         label: option.label,
         type: "smoothstep",
         markerEnd: { type: MarkerType.ArrowClosed },
-        style: { stroke: explicit ? "#2563eb" : "#94a3b8" },
+        style: { stroke: explicit ? "#1d1d1f" : "#a5b1aa" },
         labelStyle: { fill: explicit ? "#1d4ed8" : "#64748b", fontSize: 10 },
         labelBgStyle: { fill: "#fff", fillOpacity: 0.9 },
       });
@@ -495,34 +495,34 @@ export function QuizFlowCanvas({
   );
 
   return (
-    <section className="flex h-full min-h-0 flex-col bg-slate-50">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
+    <section className="flex h-full min-h-0 flex-col bg-[#f5f5f7]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e5ea] bg-white px-4 py-3">
         <div>
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-            <GitBranch className="h-4 w-4 text-blue-600" />
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-[#424248]">
+            <GitBranch className="h-4 w-4 text-[#1d1d1f]" />
             Fluxo de perguntas
           </h2>
           <p className="mt-0.5 text-[11px] text-slate-500">
-            Arraste o ponto azul da resposta até uma pergunta. Ou clique na
+            Arraste o ponto da resposta até uma pergunta. Ou clique na
             resposta e depois na pergunta de destino.
           </p>
         </div>
         {pendingSource ? (
           <div className="flex items-center gap-2 text-[10px]">
-            <span className="font-medium text-blue-700">
+            <span className="font-medium text-[#1d1d1f]">
               Resposta selecionada para ligar
             </span>
             <button
               type="button"
               onClick={() => setPendingSource(null)}
-              className="rounded-md border border-slate-200 px-2 py-1 text-slate-600 hover:bg-slate-50"
+              className="rounded-lg border border-[#e5e5ea] px-2 py-1 text-slate-600 transition-colors hover:bg-[#f5f5f7]"
             >
               Cancelar
             </button>
           </div>
         ) : (
           <span className="text-[10px] text-slate-500">
-            Ligações azuis são ramificações personalizadas
+            Ligações destacadas são ramificações personalizadas
           </span>
         )}
       </div>

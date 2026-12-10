@@ -53,20 +53,23 @@ export function EditorCanvas({
   const btnRadius = getBorderRadiusPx(theme.borderRadius);
 
   return (
-    <section className="flex h-full flex-col bg-slate-100/80 overflow-hidden">
+    <section className="flex h-full flex-col overflow-hidden bg-[#f0f1f4]">
       {/* Barra de dispositivo */}
-      <div className="flex items-center justify-between border-b border-slate-200 bg-white/70 px-4 py-2">
-        <span className="text-xs font-medium text-slate-500">
-          Pré-visualização em tempo real (clique no texto para editar direto)
+      <div className="glass-toolbar flex items-center justify-between gap-3 border-x-0 border-t-0 border-b-black/[0.05] px-4 py-2.5">
+        <span className="truncate text-xs font-medium text-[#6e6e73]">
+          <span className="sm:hidden">Prévia do quiz</span>
+          <span className="hidden sm:inline">
+            Pré-visualização em tempo real (clique no texto para editar direto)
+          </span>
         </span>
-        <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5">
+        <div className="inline-flex shrink-0 items-center rounded-full border border-black/[0.06] bg-black/[0.035] p-0.5">
           <button
             type="button"
             onClick={() => setDevice("desktop")}
             className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer ${
               device === "desktop"
-                ? "bg-slate-900 text-white"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-[#1d1d1f] text-white shadow-[0_3px_8px_rgba(0,0,0,0.18)]"
+                : "text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#2b2b30]"
             }`}
           >
             <Monitor className="h-3.5 w-3.5" />
@@ -77,8 +80,8 @@ export function EditorCanvas({
             onClick={() => setDevice("mobile")}
             className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer ${
               device === "mobile"
-                ? "bg-slate-900 text-white"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-[#1d1d1f] text-white shadow-[0_3px_8px_rgba(0,0,0,0.18)]"
+                : "text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#2b2b30]"
             }`}
           >
             <Smartphone className="h-3.5 w-3.5" />
@@ -90,10 +93,10 @@ export function EditorCanvas({
       {/* Área central */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-8 flex items-center justify-center">
         <div
-          className={`transition-all duration-200 shadow-lg overflow-hidden flex flex-col ${
+          className={`flex flex-col overflow-hidden border transition-all duration-200 shadow-[0_18px_48px_-24px_rgba(20,20,25,0.28)] ${
             device === "mobile"
-              ? "w-[380px] min-h-[640px] rounded-[2rem] border-8 border-slate-800"
-              : "w-full max-w-2xl min-h-[460px] rounded-2xl border border-slate-200"
+              ? "w-[min(380px,100%)] min-h-[640px] rounded-[2rem] border-[7px] border-[#2b2b30]"
+              : "w-full max-w-2xl min-h-[460px] rounded-[24px] border-[#e5e5ea]"
           }`}
           style={{
             backgroundColor: theme.backgroundColor,
@@ -183,7 +186,7 @@ export function EditorCanvas({
                     type="text"
                     value={settings.welcome.title}
                     onChange={(e) => onUpdateWelcome({ title: e.target.value })}
-                    className={`w-full bg-transparent text-center font-bold outline-none focus:ring-2 focus:ring-blue-500/30 rounded-lg px-2 ${textSizes.title}`}
+                    className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`}
                   />
                   <textarea
                     rows={2}
@@ -191,7 +194,7 @@ export function EditorCanvas({
                     onChange={(e) =>
                       onUpdateWelcome({ description: e.target.value })
                     }
-                    className={`w-full bg-transparent text-center resize-none outline-none focus:ring-2 focus:ring-blue-500/30 rounded-lg px-2 ${textSizes.description}`}
+                    className={`w-full resize-none rounded-lg bg-transparent px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.description}`}
                     style={{ color: theme.mutedTextColor }}
                   />
                   {settings.welcome.showQuestionCount && (
@@ -231,7 +234,7 @@ export function EditorCanvas({
                     type="text"
                     value={settings.ending.title}
                     onChange={(e) => onUpdateEnding({ title: e.target.value })}
-                    className={`w-full bg-transparent text-center font-bold outline-none focus:ring-2 focus:ring-blue-500/30 rounded-lg px-2 ${textSizes.title}`}
+                    className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`}
                   />
                   <textarea
                     rows={2}
@@ -239,7 +242,7 @@ export function EditorCanvas({
                     onChange={(e) =>
                       onUpdateEnding({ description: e.target.value })
                     }
-                    className={`w-full bg-transparent text-center resize-none outline-none focus:ring-2 focus:ring-blue-500/30 rounded-lg px-2 ${textSizes.description}`}
+                    className={`w-full resize-none rounded-lg bg-transparent px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.description}`}
                     style={{ color: theme.mutedTextColor }}
                   />
                   {settings.ending.showButton && (
@@ -316,7 +319,7 @@ export function EditorCanvas({
                         title: e.target.value,
                       }))
                     }
-                    className={`w-full bg-transparent font-bold outline-none focus:ring-2 focus:ring-blue-500/30 rounded-lg px-1 ${
+                    className={`w-full rounded-lg bg-transparent px-1 font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${
                       theme.questionLayout === "centered" ? "text-center" : "text-left"
                     } ${textSizes.title}`}
                   />
@@ -331,7 +334,7 @@ export function EditorCanvas({
                         description: e.target.value || null,
                       }))
                     }
-                    className={`w-full bg-transparent resize-none outline-none focus:ring-2 focus:ring-blue-500/30 rounded-lg px-1 ${
+                    className={`w-full resize-none rounded-lg bg-transparent px-1 outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${
                       theme.questionLayout === "centered" ? "text-center" : "text-left"
                     } ${textSizes.description}`}
                     style={{ color: theme.mutedTextColor }}

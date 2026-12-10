@@ -5,12 +5,12 @@ export function getFontFamilyCss(font: QuizThemeConfig["fontFamily"]): string {
     case "serif":
       return "Georgia, Cambria, 'Times New Roman', serif";
     case "mono":
-      return "var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace";
+      return "var(--font-geist-mono, ui-monospace), SFMono-Regular, monospace";
     case "display":
       return "'Trebuchet MS', 'Segoe UI', system-ui, sans-serif";
     case "sans":
     default:
-      return "var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif";
+      return '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "Helvetica Neue", Arial, ui-sans-serif, sans-serif';
   }
 }
 

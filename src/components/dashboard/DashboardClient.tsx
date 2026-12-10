@@ -120,43 +120,43 @@ export function DashboardClient({
       label: "Quizzes criados",
       value: kpis.quizzesCreated,
       icon: FileEdit,
-      color: "text-slate-700 bg-slate-100",
+      color: "text-[#5b5b61] bg-[#edf1ee]",
     },
     {
       label: "Quizzes publicados",
       value: kpis.quizzesPublished,
       icon: Globe,
-      color: "text-blue-700 bg-blue-50",
+      color: "text-[#1d1d1f] bg-[#f0f0f2]",
     },
     {
       label: "Total de visualizações",
       value: kpis.totalViews,
       icon: Eye,
-      color: "text-indigo-700 bg-indigo-50",
+      color: "text-[#486c74] bg-[#edf3f3]",
     },
     {
       label: "Total de participantes",
       value: kpis.totalParticipants,
       icon: Users,
-      color: "text-violet-700 bg-violet-50",
+      color: "text-[#526d67] bg-[#edf3ef]",
     },
     {
       label: "Respostas concluídas",
       value: kpis.completedResponses,
       icon: CheckCircle2,
-      color: "text-emerald-700 bg-emerald-50",
+      color: "text-emerald-800 bg-emerald-50",
     },
     {
       label: "Respostas parciais",
       value: kpis.partialResponses,
       icon: Clock,
-      color: "text-amber-700 bg-amber-50",
+      color: "text-amber-800 bg-amber-50",
     },
     {
       label: "Taxa de conclusão",
       value: `${kpis.completionRate}%`,
       icon: Percent,
-      color: "text-emerald-700 bg-emerald-50",
+      color: "text-emerald-800 bg-emerald-50",
     },
     {
       label: "Taxa de abandono",
@@ -167,74 +167,102 @@ export function DashboardClient({
   ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="mx-auto max-w-[1440px] px-4 py-9 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
+      <div className="mb-10 flex flex-col gap-5 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-          <p className="text-sm text-slate-500">
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#85858b]">
+            ESPAÇO DE CRIAÇÃO
+          </p>
+          <h1 className="text-[34px] font-semibold tracking-[-0.065em] text-[#1d1d1f] sm:text-[44px]">
+            Dashboard
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#6e6e73] sm:text-[15px]">
             Crie, publique e acompanhe todos os leads capturados pelos seus quizzes.
           </p>
         </div>
-        <Button size="lg" onClick={() => setCreateOpen(true)}>
+        <Button size="lg" className="h-12 rounded-2xl px-5" onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" />
           Criar quiz
         </Button>
       </div>
 
       {feedback && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           {feedback}
         </div>
       )}
 
-      <QuizAnalyticsPanel quizzes={quizzes} />
+      <div className="mb-10">
+        <QuizAnalyticsPanel quizzes={quizzes} />
+      </div>
 
-      {/* Métricas principais */}
-      <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {statCards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <div
-              key={card.label}
-              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">
-                  {card.label}
-                </span>
-                <span
-                  className={`flex h-7 w-7 items-center justify-center rounded-lg ${card.color}`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                </span>
+      <section className="mb-10 space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight text-[#1d1d1f]">
+              Visão geral
+            </h2>
+            <p className="mt-1 text-xs text-[#85858b]">
+              Indicadores acumulados da sua conta
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:gap-4">
+          {statCards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <div
+                key={card.label}
+                className="glass-card group rounded-[22px] p-4 sm:p-5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium leading-4 text-[#77777d] sm:text-xs">
+                    {card.label}
+                  </span>
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${card.color}`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </span>
+                </div>
+                <p className="mt-4 text-[28px] font-semibold leading-none tracking-[-0.055em] text-[#1d1d1f] sm:text-[32px]">
+                  {card.value}
+                </p>
               </div>
-              <p className="mt-2 text-2xl font-bold text-slate-900">
-                {card.value}
-              </p>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </section>
 
       {/* Lista de Quizzes */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">Seus Quizzes</h2>
-          <span className="text-xs text-slate-500">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight text-[#1d1d1f]">
+              Seus quizzes
+            </h2>
+            <p className="mt-1 text-xs text-[#85858b]">
+              Gerencie publicação, respostas e aparência
+            </p>
+          </div>
+          <span className="rounded-full border border-black/[0.07] bg-white/70 px-3 py-1.5 text-xs font-medium text-[#6e6e73] backdrop-blur-xl">
             {quizzes.length} {quizzes.length === 1 ? "quiz" : "quizzes"}
           </span>
         </div>
 
         {quizzes.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-            <h3 className="text-base font-semibold text-slate-900">
+          <div className="glass-surface rounded-[28px] border-dashed border-black/15 bg-white/45 px-5 py-16 text-center sm:px-10">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-black/[0.05] bg-white/80 text-[#45454b] shadow-sm">
+              <FileEdit className="h-5 w-5" />
+            </span>
+            <h3 className="mt-4 text-base font-semibold tracking-tight text-[#1d1d1f]">
               Nenhum quiz criado ainda
             </h3>
-            <p className="mt-1 text-sm text-slate-500 max-w-md mx-auto">
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#6e6e73]">
               Escolha um modelo pronto ou comece do zero e publique seu primeiro quiz em
               menos de 5 minutos.
             </p>
-            <Button className="mt-5" onClick={() => setCreateOpen(true)}>
+            <Button className="mt-6 rounded-xl" onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />
               Criar primeiro quiz
             </Button>
@@ -259,40 +287,40 @@ export function DashboardClient({
               return (
                 <div
                   key={quiz.id}
-                  className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs hover:border-slate-300 transition-colors"
+                  className="glass-card flex flex-col justify-between gap-5 rounded-[24px] p-4 sm:p-5 lg:flex-row lg:items-center"
                 >
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <Link
                         href={`/quizzes/${quiz.id}/edit`}
-                        className="text-base font-semibold text-slate-900 hover:text-blue-600 truncate"
+                        className="truncate text-[15px] font-semibold tracking-[-0.025em] text-[#252529] transition-colors hover:text-[#000000]"
                       >
                         {quiz.title}
                       </Link>
                       {statusBadge}
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#85858b]">
                       <span>Criado em {formatDate(quiz.created_at)}</span>
                       <span>
-                        <strong className="text-slate-700">
+                        <strong className="text-[#424248]">
                           {quiz.participantsCount}
                         </strong>{" "}
                         participantes
                       </span>
                       <span>
-                        <strong className="text-emerald-700">
+                        <strong className="text-emerald-800">
                           {quiz.completedCount}
                         </strong>{" "}
                         concluídos
                       </span>
                       <span>
-                        <strong className="text-amber-700">
+                        <strong className="text-amber-800">
                           {quiz.partialCount}
                         </strong>{" "}
                         parciais
                       </span>
                       <span>
-                        <strong className="text-slate-700">
+                        <strong className="text-[#424248]">
                           {quiz.views_count}
                         </strong>{" "}
                         visualizações
@@ -303,7 +331,7 @@ export function DashboardClient({
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
                       href={`/quizzes/${quiz.id}/edit`}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-900 px-3 text-xs font-medium text-white hover:bg-slate-800 transition-colors"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1d1d1f] px-4 text-xs font-medium text-white transition-all hover:-translate-y-0.5 hover:bg-black"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                       Editar
@@ -311,7 +339,7 @@ export function DashboardClient({
 
                     <Link
                       href={`/quizzes/${quiz.id}/participants`}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/75 px-4 text-xs font-medium text-[#505056] transition-colors hover:border-black/15 hover:bg-white"
                     >
                       <Users className="h-3.5 w-3.5" />
                       Respostas ({quiz.participantsCount})
@@ -321,7 +349,7 @@ export function DashboardClient({
                       href={previewHref}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/75 px-4 text-xs font-medium text-[#505056] transition-colors hover:border-black/15 hover:bg-white"
                     >
                       <Eye className="h-3.5 w-3.5" />
                       Visualizar

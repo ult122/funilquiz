@@ -355,22 +355,22 @@ export function AdminAccountsClient({
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-[1440px] space-y-7 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-sm font-medium text-blue-700">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#1d1d1f]">
             <Shield className="h-4 w-4" />
             Administração da plataforma
           </div>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">
+          <h1 className="mt-2 text-[30px] font-semibold tracking-[-0.04em] text-[#1d1d1f]">
             Contas de clientes
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-2 text-sm leading-6 text-[#6e6e73]">
             Gerencie acesso, papel e rótulo do plano; consulte quizzes e
             respostas de cada conta.
           </p>
         </div>
-        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-600">
+        <div className="flex items-center gap-2 rounded-2xl border border-[#e5e5ea] bg-white px-4 py-2.5 text-sm text-[#6e6e73] shadow-[0_2px_8px_rgba(20,20,25,0.025)]">
           <Users className="h-4 w-4" />
           {accounts.length} contas nesta página
         </div>
@@ -379,13 +379,13 @@ export function AdminAccountsClient({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+          className="rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-800"
         >
           {error}
         </div>
       )}
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-[22px] border border-[#e5e5ea] bg-white shadow-[0_8px_24px_rgba(20,20,25,0.035)]">
         {loading ? (
           <div className="flex items-center justify-center gap-2 p-12 text-sm text-slate-500">
             <LoaderCircle className="h-4 w-4 animate-spin" />
@@ -402,10 +402,10 @@ export function AdminAccountsClient({
               const isExpanded = expandedAccount === account.id;
 
               return (
-                <article key={account.id} className="p-4 sm:p-5">
+                <article key={account.id} className="p-4 transition-colors hover:bg-[#ffffff] sm:p-5">
                   <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_150px_150px_180px_auto] lg:items-end">
                     <div className="min-w-0">
-                      <p className="truncate font-semibold text-slate-900">
+                      <p className="truncate font-semibold text-[#2b2b30]">
                         {account.fullName || "Sem nome cadastrado"}
                       </p>
                       <p className="truncate text-sm text-slate-500">

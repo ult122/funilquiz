@@ -205,20 +205,20 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
   const abandonmentTotal = totals?.abandonedSessions ?? 0;
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-      <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 px-5 py-6 text-white sm:px-7">
+    <section className="glass-surface overflow-hidden rounded-[28px] border-black/[0.045]">
+      <div className="border-b border-black/[0.05] bg-white/38 px-5 py-6 text-[#1d1d1f] sm:px-7 sm:py-7">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-xl">
-            <div className="flex items-center gap-2 text-indigo-200">
+            <div className="flex items-center gap-2 text-[#77777d]">
               <BarChart3 className="h-4 w-4" />
-              <span className="text-xs font-semibold uppercase tracking-[0.16em]">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.17em]">
                 Análises do público
               </span>
             </div>
-            <h2 className="mt-2 text-xl font-bold sm:text-2xl">
+            <h2 className="mt-2 text-xl font-semibold tracking-[-0.045em] sm:text-2xl">
               Entenda quem responde e onde para
             </h2>
-            <p className="mt-1.5 text-sm text-slate-300">
+            <p className="mt-2 text-sm leading-6 text-[#6e6e73]">
               Acompanhe sessões, conclusões e abandonos por período. Compare
               todos os quizzes ou analise um quiz específico.
             </p>
@@ -226,7 +226,7 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
 
           <div className="grid gap-3 sm:grid-cols-2 lg:min-w-[26rem]">
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-slate-300">
+              <span className="mb-1.5 block text-xs font-medium text-[#77777d]">
                 Quiz
               </span>
               <select
@@ -237,7 +237,7 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
                   setFilterAnswer("");
                 }}
                 disabled={quizzes.length === 0}
-                className="h-10 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-sm text-white outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-300/30 disabled:opacity-50 [&>option]:text-slate-900"
+                className="h-10 w-full rounded-xl border border-black/[0.08] bg-white/75 px-3 text-sm text-[#303035] outline-none transition focus:border-black/25 focus:ring-2 focus:ring-black/5 disabled:opacity-50 [&>option]:text-slate-900"
                 aria-label="Filtrar análises por quiz"
               >
                 {quizzes.length === 0 ? (
@@ -256,14 +256,14 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
             </label>
 
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-slate-300">
+              <span className="mb-1.5 block text-xs font-medium text-[#77777d]">
                 Período
               </span>
               <select
                 value={selectedPeriod}
                 onChange={(event) => setSelectedPeriod(event.target.value)}
                 disabled={quizzes.length === 0}
-                className="h-10 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-sm text-white outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-300/30 disabled:opacity-50 [&>option]:text-slate-900"
+                className="h-10 w-full rounded-xl border border-black/[0.08] bg-white/75 px-3 text-sm text-[#303035] outline-none transition focus:border-black/25 focus:ring-2 focus:ring-black/5 disabled:opacity-50 [&>option]:text-slate-900"
                 aria-label="Filtrar participantes por período"
               >
                 {periodOptions.map((option) => (
@@ -275,7 +275,7 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
             </label>
 
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-slate-300">
+              <span className="mb-1.5 block text-xs font-medium text-[#77777d]">
                 Segmentar respostas por
               </span>
               <select
@@ -288,7 +288,7 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
                   activeQuizId === "all" ||
                   !controlResponse?.analytics.filterQuestions.length
                 }
-                className="h-10 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-sm text-white outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-300/30 disabled:opacity-50 [&>option]:text-slate-900"
+                className="h-10 w-full rounded-xl border border-black/[0.08] bg-white/75 px-3 text-sm text-[#303035] outline-none transition focus:border-black/25 focus:ring-2 focus:ring-black/5 disabled:opacity-50 [&>option]:text-slate-900"
                 aria-label="Escolher pergunta para segmentar"
               >
                 <option value="">
@@ -306,14 +306,14 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
 
             {filterQuestionId && activeQuizId !== "all" && (
               <label className="block sm:col-span-2">
-                <span className="mb-1.5 block text-xs font-medium text-slate-300">
+                <span className="mb-1.5 block text-xs font-medium text-[#77777d]">
                   Resposta
                 </span>
                 <select
                   value={filterAnswer}
                   onChange={(event) => setFilterAnswer(event.target.value)}
                   disabled={!selectedFilterQuestion?.answers.length}
-                  className="h-10 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-sm text-white outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-300/30 disabled:opacity-50 [&>option]:text-slate-900"
+                  className="h-10 w-full rounded-xl border border-black/[0.08] bg-white/75 px-3 text-sm text-[#303035] outline-none transition focus:border-black/25 focus:ring-2 focus:ring-black/5 disabled:opacity-50 [&>option]:text-slate-900"
                   aria-label="Filtrar por uma resposta"
                 >
                   <option value="">Todas as respostas desta pergunta</option>
@@ -390,7 +390,7 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
               <AllQuizComparison quizzes={allAnalytics.quizzes} />
             ) : currentAnalytics ? (
               <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(18rem,0.8fr)]">
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+              <div className="glass-card rounded-[22px] p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h3 className="font-semibold text-slate-900">
@@ -508,7 +508,7 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
                           </div>
                           <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                             <div
-                              className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-[width]"
+                              className="h-full rounded-full bg-gradient-to-r from-[#1d1d1f] to-[#55a58a] transition-[width]"
                               style={{ width: `${Math.min(share, 100)}%` }}
                             />
                           </div>

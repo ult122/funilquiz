@@ -15,13 +15,17 @@ async function AuthenticatedShell({
 
   const { user } = account;
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="relative min-h-screen flex flex-col overflow-hidden bg-[#f5f5f7]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-20%,rgba(255,255,255,0.96),transparent_58%)]"
+      />
       <DashboardHeader
         userEmail={user.email ?? ""}
         userName={account.fullName}
         accountRole={account.role}
       />
-      <main className="flex-1">{children}</main>
+      <main className="relative flex-1">{children}</main>
     </div>
   );
 }
@@ -34,8 +38,8 @@ export default function DashboardLayout({
   return (
     <React.Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-slate-50">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+        <div className="min-h-screen flex items-center justify-center bg-[#f5f5f7]">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1d1d1f] border-t-transparent" />
         </div>
       }
     >

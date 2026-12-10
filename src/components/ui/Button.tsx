@@ -26,14 +26,14 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     const variants = {
       primary:
-        "bg-blue-600 text-white hover:bg-blue-700 shadow-sm focus-visible:ring-blue-500",
+        "bg-[#1d1d1f] text-white shadow-sm shadow-black/10 hover:bg-black focus-visible:ring-[#7b7b80]",
       secondary:
-        "bg-slate-900 text-white hover:bg-slate-800 shadow-sm focus-visible:ring-slate-500",
+        "bg-[#f0f0f2] text-[#1d1d1f] shadow-sm hover:bg-[#e6e6e9] focus-visible:ring-[#a4a4aa]",
       outline:
-        "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 focus-visible:ring-slate-400",
-      ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+        "border border-[#dedee3] bg-white/80 text-[#333336] hover:border-[#c8c8ce] hover:bg-white focus-visible:ring-[#a4a4aa]",
+      ghost: "text-[#646469] hover:bg-black/[0.045] hover:text-[#1d1d1f]",
       danger:
-        "bg-rose-600 text-white hover:bg-rose-700 shadow-sm focus-visible:ring-rose-500",
+        "bg-rose-600 text-white shadow-sm hover:bg-rose-700 focus-visible:ring-rose-500",
     };
 
     const sizes = {
@@ -48,7 +48,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={disabled || loading}
         className={cn(
-          "inline-flex items-center justify-center font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
+          "inline-flex items-center justify-center font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
           variants[variant],
           sizes[size],
           className

@@ -15,7 +15,7 @@ function ColorField({
   onChange: (val: string) => void;
 }) {
   return (
-    <label className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-2.5 py-1.5">
+    <label className="flex items-center justify-between gap-2 rounded-xl border border-[#e5e5ea] px-3 py-2">
       <span className="text-xs text-slate-700">{label}</span>
       <div className="flex items-center gap-1.5">
         <span className="text-[11px] font-mono text-slate-400">{value}</span>
@@ -67,17 +67,17 @@ export function ThemeCustomizer({
                     coverImageUrl: theme.coverImageUrl,
                   })
                 }
-                className={`flex items-center justify-between rounded-xl border p-2.5 text-left transition-all cursor-pointer ${
+                className={`flex items-center justify-between rounded-xl border p-3 text-left transition-all cursor-pointer ${
                   active
-                    ? "border-blue-600 bg-blue-50/50"
-                    : "border-slate-200 bg-white hover:border-slate-300"
+                    ? "border-[#c8c8ce] bg-[#f3f3f5] shadow-[0_1px_4px_rgba(0,0,0,0.07)]"
+                    : "border-[#e5e5ea] bg-white hover:border-[#c8c8ce]"
                 }`}
               >
                 <div>
-                  <p className="text-xs font-semibold text-slate-900">
+                  <p className="text-xs font-semibold text-[#424248]">
                     {preset.name}
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] leading-4 text-[#6e6e73]">
                     {preset.description}
                   </p>
                 </div>

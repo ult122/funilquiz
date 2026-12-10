@@ -75,8 +75,8 @@ function SortableQuestionItem({
         isDragging ? "opacity-60 shadow-md z-10" : ""
       } ${
         selected
-          ? "border-blue-600 bg-blue-50/70"
-          : "border-slate-200 bg-white hover:border-slate-300"
+          ? "border-[#c8c8ce] bg-[#f3f3f5] shadow-[0_1px_4px_rgba(0,0,0,0.07)]"
+          : "border-[#e5e5ea] bg-white hover:border-[#c8c8ce]"
       }`}
     >
       <button
@@ -95,10 +95,10 @@ function SortableQuestionItem({
         className="flex-1 min-w-0 text-left cursor-pointer"
       >
         <div className="flex items-center gap-1.5">
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-slate-100 text-[11px] font-semibold text-slate-700 shrink-0">
+          <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#f0f0f2] text-[11px] font-semibold text-[#5b5b61]">
             {index + 1}
           </span>
-          <span className="text-[11px] font-medium text-blue-600 truncate">
+          <span className="truncate text-[11px] font-medium text-[#1d1d1f]">
             {meta.shortLabel}
           </span>
         </div>
@@ -107,14 +107,14 @@ function SortableQuestionItem({
         </p>
       </button>
 
-      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+      <div className="flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
             onDuplicate();
           }}
-          className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+          className="rounded-lg p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
           title="Duplicar pergunta"
         >
           <Copy className="h-3.5 w-3.5" />
@@ -172,23 +172,23 @@ export function QuestionSidebar({
     <aside
       className={`flex h-full flex-col border-r ${
         mode === "flow"
-          ? "border-slate-200/80 bg-white/80 backdrop-blur-md"
-          : "border-slate-200 bg-white"
+          ? "border-[#e5e5ea] bg-white/85 shadow-[1px_0_18px_rgba(20,20,25,0.025)] backdrop-blur-xl"
+          : "border-[#e5e5ea] bg-white/90"
       }`}
     >
       <div
-        className={`flex items-center justify-between border-b border-slate-100 px-4 py-3 ${
-          mode === "flow" ? "bg-white/60" : ""
+        className={`flex items-center justify-between border-b border-[#e8e8ed] px-4 py-3 ${
+          mode === "flow" ? "bg-white/80" : ""
         }`}
       >
-        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#75817b]">
           {mode === "flow" ? "Ferramentas do fluxo" : "Estrutura do Quiz"}
         </span>
         <button
           type="button"
           onClick={() => setPickerOpen((open) => !open)}
           title="Adicionar pergunta"
-          className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700 cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#1d1d1f] px-3 py-2 text-xs font-semibold text-white shadow-sm shadow-[#1d1d1f]/10 transition-colors hover:bg-[#000000] cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
           Pergunta
@@ -197,18 +197,18 @@ export function QuestionSidebar({
 
       {pickerOpen && (
         <div
-          className={`border-b border-slate-200 p-3 max-h-80 overflow-y-auto ${
-            mode === "flow" ? "bg-white/65" : "bg-slate-50"
+          className={`max-h-80 overflow-y-auto border-b border-[#e5e5ea] p-3 ${
+            mode === "flow" ? "bg-[#f7f7f9]" : "bg-[#f7f7f9]"
           }`}
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-700">
+            <span className="text-xs font-semibold text-[#424248]">
               Escolha o tipo de pergunta
             </span>
             <button
               type="button"
               onClick={() => setPickerOpen(false)}
-              className="text-xs text-slate-500 hover:text-slate-700 cursor-pointer"
+              className="text-xs text-[#6e6e73] hover:text-[#2b2b30] cursor-pointer"
             >
               Fechar
             </button>
@@ -224,12 +224,12 @@ export function QuestionSidebar({
                     onAddQuestion(type);
                     setPickerOpen(false);
                   }}
-                  className="flex flex-col items-start rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-left hover:border-blue-400 hover:bg-blue-50/40 transition-colors cursor-pointer"
+                  className="flex flex-col items-start rounded-xl border border-[#e5e5ea] bg-white px-3 py-2.5 text-left transition-all hover:border-[#a9cdbf] hover:bg-[#f5faf7] cursor-pointer"
                 >
-                  <span className="text-xs font-semibold text-slate-800">
+                  <span className="text-xs font-semibold text-[#424248]">
                     {meta.label}
                   </span>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] leading-4 text-[#6e6e73]">
                     {meta.description}
                   </span>
                 </button>
@@ -241,7 +241,7 @@ export function QuestionSidebar({
 
       <div className="flex-1 overflow-y-auto p-3 space-y-2">
         {mode === "flow" && (
-          <p className="rounded-lg bg-blue-50 px-2.5 py-2 text-[11px] leading-4 text-blue-800">
+          <p className="rounded-xl border border-[#dcece4] bg-[#f0f7f3] px-3 py-2.5 text-[11px] leading-4 text-[#55555b]">
             Perguntas normais seguem a sequência. Caixas flutuantes ficam soltas
             até serem conectadas à resposta desejada; edite-as no painel à direita.
           </p>
@@ -253,16 +253,16 @@ export function QuestionSidebar({
           onClick={() => onSelect({ kind: "welcome" })}
           className={`flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all cursor-pointer ${
             selection.kind === "welcome"
-              ? "border-blue-600 bg-blue-50/70"
-              : "border-slate-200 bg-white hover:border-slate-300"
+              ? "border-[#c8c8ce] bg-[#f3f3f5] shadow-[0_1px_4px_rgba(0,0,0,0.07)]"
+              : "border-[#e5e5ea] bg-white hover:border-[#c8c8ce]"
           }`}
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 shrink-0">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#f0f0f2] text-[#1d1d1f]">
             <Home className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-slate-800">Tela inicial</p>
-            <p className="text-[11px] text-slate-500 truncate">
+            <p className="text-xs font-semibold text-[#424248]">Tela inicial</p>
+            <p className="truncate text-[11px] text-[#6e6e73]">
               Boas-vindas e LGPD
             </p>
           </div>
@@ -270,7 +270,7 @@ export function QuestionSidebar({
 
         {/* Perguntas com Drag-and-Drop */}
         <div className="pt-1 pb-1">
-          <p className="px-1 mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+          <p className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#89938e]">
             Perguntas ({questions.length})
           </p>
           <DndContext
@@ -310,18 +310,18 @@ export function QuestionSidebar({
           onClick={() => onSelect({ kind: "ending" })}
           className={`flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all cursor-pointer ${
             selection.kind === "ending"
-              ? "border-blue-600 bg-blue-50/70"
-              : "border-slate-200 bg-white hover:border-slate-300"
+              ? "border-[#c8c8ce] bg-[#f3f3f5] shadow-[0_1px_4px_rgba(0,0,0,0.07)]"
+              : "border-[#e5e5ea] bg-white hover:border-[#c8c8ce]"
           }`}
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 text-amber-700 shrink-0">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-800">
             <Flag className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-slate-800">
+            <p className="text-xs font-semibold text-[#424248]">
               Tela final & Redirecionamento
             </p>
-            <p className="text-[11px] text-slate-500 truncate">
+            <p className="truncate text-[11px] text-[#6e6e73]">
               Agradecimento e link externo
             </p>
           </div>
@@ -332,18 +332,18 @@ export function QuestionSidebar({
           onClick={() => onSelect({ kind: "report" })}
           className={`flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all cursor-pointer ${
             selection.kind === "report"
-              ? "border-blue-600 bg-blue-50/70"
-              : "border-slate-200 bg-white hover:border-slate-300"
+              ? "border-[#c8c8ce] bg-[#f3f3f5] shadow-[0_1px_4px_rgba(0,0,0,0.07)]"
+              : "border-[#e5e5ea] bg-white hover:border-[#c8c8ce]"
           }`}
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-50 text-violet-700 shrink-0">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#edf1f0] text-[#536b66]">
             <FileText className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-slate-800">
+            <p className="text-xs font-semibold text-[#424248]">
               Relatório personalizado
             </p>
-            <p className="text-[11px] text-slate-500 truncate">
+            <p className="truncate text-[11px] text-[#6e6e73]">
               Categorias por pontuação
             </p>
           </div>
@@ -355,18 +355,18 @@ export function QuestionSidebar({
           onClick={() => onSelect({ kind: "settings" })}
           className={`flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all cursor-pointer ${
             selection.kind === "settings"
-              ? "border-blue-600 bg-blue-50/70"
-              : "border-slate-200 bg-white hover:border-slate-300"
+              ? "border-[#c8c8ce] bg-[#f3f3f5] shadow-[0_1px_4px_rgba(0,0,0,0.07)]"
+              : "border-[#e5e5ea] bg-white hover:border-[#c8c8ce]"
           }`}
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-700 shrink-0">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#f0f0f2] text-[#5b5b61]">
             <Settings className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-slate-800">
+            <p className="text-xs font-semibold text-[#424248]">
               Comportamento & LGPD
             </p>
-            <p className="text-[11px] text-slate-500 truncate">
+            <p className="truncate text-[11px] text-[#6e6e73]">
               Avanço automático, URL e abandono
             </p>
           </div>

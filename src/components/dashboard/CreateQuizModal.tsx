@@ -80,7 +80,7 @@ export function CreateQuizModal({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Ex.: Diagnóstico de Vendas 2026"
-            className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+            className="w-full rounded-xl border border-[#e5e5ea] bg-[#ffffff] px-3.5 py-3 text-sm text-[#1d1d1f] outline-none transition-[border-color,box-shadow] placeholder:text-[#a0aaa4] focus:border-[#a4a4aa] focus:ring-4 focus:ring-[#1d1d1f]/10"
           />
         </div>
 
@@ -98,16 +98,16 @@ export function CreateQuizModal({
                   onClick={() => setSelectedTemplateId(tpl.id)}
                   className={`relative flex flex-col items-start rounded-xl border p-4 text-left transition-all cursor-pointer ${
                     selected
-                      ? "border-blue-600 bg-blue-50/50 ring-2 ring-blue-500/20"
-                      : "border-slate-200 bg-white hover:border-slate-300"
+                      ? "border-[#c8c8ce] bg-[#f3f3f5] ring-2 ring-[#1d1d1f]/10"
+                      : "border-[#e5e5ea] bg-white hover:border-[#c8c8ce]"
                   }`}
                 >
                   {selected && (
-                    <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white">
+                    <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-[#1d1d1f] text-white">
                       <Check className="h-3 w-3" />
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-wide text-blue-600">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-[#1d1d1f]">
                     {tpl.id === "blank" ? (
                       <FileText className="h-3.5 w-3.5" />
                     ) : (
