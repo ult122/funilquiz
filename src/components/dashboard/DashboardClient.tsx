@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import { CreateQuizModal } from "./CreateQuizModal";
 import { ShareQuizModal } from "./ShareQuizModal";
+import { QuizAnalyticsPanel } from "./QuizAnalyticsPanel";
 
 function formatDate(iso: string) {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -185,6 +186,8 @@ export function DashboardClient({
           {feedback}
         </div>
       )}
+
+      <QuizAnalyticsPanel quizzes={quizzes} />
 
       {/* Métricas principais */}
       <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
