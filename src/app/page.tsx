@@ -319,6 +319,14 @@ function PlatformHomePage() {
 
       <footer className="relative border-t border-black/[0.06] bg-white/45 py-6 text-center text-xs text-[#89898f] backdrop-blur-xl">
         QuizPulse SaaS — Construtor de Quizzes e Captação de Leads
+        <nav aria-label="Links legais" className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2">
+          <Link href="/politica-de-privacidade" className="underline-offset-4 hover:text-[#1d1d1f] hover:underline">
+            Política de Privacidade
+          </Link>
+          <Link href="/termos-de-uso" className="underline-offset-4 hover:text-[#1d1d1f] hover:underline">
+            Termos de Uso
+          </Link>
+        </nav>
       </footer>
     </div>
   );
