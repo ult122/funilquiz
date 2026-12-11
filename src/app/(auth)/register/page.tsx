@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Zap, AlertCircle, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -205,6 +206,13 @@ export default function RegisterPage() {
                 Criar conta
               </Button>
             </form>
+
+            <div className="my-5 flex items-center gap-3 text-xs text-[#8a8a90]">
+              <span className="h-px flex-1 bg-[#e8e8ec]" />
+              ou
+              <span className="h-px flex-1 bg-[#e8e8ec]" />
+            </div>
+            <GoogleSignInButton />
 
             <p className="mt-7 text-center text-sm text-[#6e6e73]">
               Já possui conta?{" "}

@@ -5,15 +5,21 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Zap, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 
 function LoginForm() {
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirectTo") || "/dashboard";
+  const passwordReset = searchParams.get("passwordReset") === "1";
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [loading, setLoading] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(() =>
+    searchParams.get("error") === "auth_callback_failed"
+      ? "NÃ£o foi possÃ­vel concluir a autenticaÃ§Ã£o. Tente novamente."
+      : null
+  );
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -79,6 +85,12 @@ function LoginForm() {
         </p>
       </div>
 
+      {passwordReset && (
+        <div role="status" className="mb-4 flex items-start gap-2 rounded-2xl border border-emerald-100 bg-emerald-50 p-3.5 text-sm text-emerald-800">
+          <span className="font-medium">Senha alterada. Entre com sua nova senha.</span>
+        </div>
+      )}
+
       {error && (
         <div className="mb-4 flex items-start gap-2 rounded-2xl border border-rose-100 bg-rose-50 p-3.5 text-sm text-rose-700">
           <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
@@ -123,12 +135,24 @@ function LoginForm() {
             placeholder="Sua senha"
             className="w-full rounded-xl border border-[#e5e5ea] bg-[#ffffff] px-3.5 py-3 text-sm text-[#1d1d1f] outline-none transition-[border-color,box-shadow] placeholder:text-[#a0aaa4] focus:border-[#a4a4aa] focus:ring-4 focus:ring-[#1d1d1f]/10"
           />
+          <div className="mt-2 text-right">
+            <Link href="/forgot-password" className="text-xs font-medium text-[#66666c] hover:text-[#1d1d1f]">
+              Esqueceu sua senha?
+            </Link>
+          </div>
         </div>
 
         <Button type="submit" className="w-full" size="lg" loading={loading}>
           Entrar
         </Button>
       </form>
+
+      <div className="my-5 flex items-center gap-3 text-xs text-[#8a8a90]">
+        <span className="h-px flex-1 bg-[#e8e8ec]" />
+        ou
+        <span className="h-px flex-1 bg-[#e8e8ec]" />
+      </div>
+      <GoogleSignInButton next={redirectTo} />
 
       <p className="mt-7 text-center text-sm text-[#6e6e73]">
         Ainda não tem conta?{" "}
