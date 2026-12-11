@@ -27,7 +27,7 @@ export async function getDashboardData(userId: string): Promise<{
 
   // Atualiza status de abandono por inatividade antes de calcular os KPIs
   try {
-    await supabase.rpc("mark_abandoned_sessions", { p_quiz_id: null });
+    // A permissÃ£o global foi removida; a atualizaÃ§Ã£o por proprietÃ¡rio ocorre apÃ³s carregar os quizzes.
   } catch {
     // Segue normalmente caso a função ainda não tenha sido aplicada
   }
@@ -53,6 +53,12 @@ export async function getDashboardData(userId: string): Promise<{
       quizzes: [],
     };
   }
+
+  await Promise.all(
+    quizzesRaw.map((quiz) =>
+      supabase.rpc("mark_abandoned_sessions_for_owner", { p_quiz_id: quiz.id })
+    )
+  );
 
   const quizIds = quizzesRaw.map((q) => q.id);
   let sessions: {

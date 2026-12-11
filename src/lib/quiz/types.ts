@@ -25,7 +25,26 @@ export interface QuizThemeConfig {
   buttonTextColor: string;
   accentColor: string;
   borderColor: string;
-  fontFamily: "sans" | "serif" | "mono" | "display";
+  fontFamily:
+    | "sans"
+    | "serif"
+    | "mono"
+    | "display"
+    | "rounded"
+    | "humanist"
+    | "slab"
+    | "condensed"
+    | "arial"
+    | "verdana"
+    | "tahoma"
+    | "trebuchet"
+    | "palatino"
+    | "garamond"
+    | "times"
+    | "courier"
+    | "impact"
+    | "comic"
+    | "luxury";
   textSize: "sm" | "md" | "lg";
   borderRadius: "none" | "sm" | "md" | "lg" | "full";
   borderWidth: "0" | "1" | "2";
@@ -138,6 +157,8 @@ export interface QuestionValidationConfig {
 
 export interface QuestionAppearanceConfig {
   imagePosition?: "top" | "left" | "right";
+  mediaPosition?: "above" | "between" | "below";
+  titleHtml?: string;
   columns?: 1 | 2 | 3;
   buttonText?: string;
   flowPosition?: { x: number; y: number };

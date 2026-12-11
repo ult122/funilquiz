@@ -27,7 +27,7 @@ export async function GET(
   }
 
   try {
-    await supabase.rpc("mark_abandoned_sessions", { p_quiz_id: id });
+    await supabase.rpc("mark_abandoned_sessions_for_owner", { p_quiz_id: id });
   } catch {
     // Segue normalmente se RPC não existir
   }

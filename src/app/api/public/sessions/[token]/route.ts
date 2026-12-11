@@ -81,7 +81,7 @@ export async function PATCH(
   const admin = createAdminClient();
   const { data: session, error: sessionError } = await admin
     .from("quiz_sessions")
-    .select("id, status, version_id")
+    .select("id, status, version_id, quiz_id, consent_given")
     .eq("resume_token", token)
     .maybeSingle();
 
@@ -92,9 +92,28 @@ export async function PATCH(
     return NextResponse.json({ error: "Sessão não encontrada" }, { status: 404 });
   }
 
+  if (session.status === "completed") {
+    return NextResponse.json({ error: "Esta sessÃ£o jÃ¡ foi concluÃ­da." }, { status: 409 });
+  }
+
   const nowIso = new Date().toISOString();
 
   if (parsed.data.action === "consent") {
+    const { data: consentVersion, error: consentVersionError } = await admin
+      .from("quiz_versions")
+      .select("snapshot")
+      .eq("id", session.version_id)
+      .eq("quiz_id", session.quiz_id)
+      .maybeSingle();
+    if (consentVersionError || !consentVersion?.snapshot) {
+      return NextResponse.json({ error: "VersÃ£o do quiz invÃ¡lida." }, { status: 400 });
+    }
+    const consentSettings = mergeSettingsConfig(
+      (consentVersion.snapshot as PublishedQuizSnapshot).settings
+    ).privacy;
+    if (!consentSettings.enabled || !consentSettings.requireConsent) {
+      return NextResponse.json({ error: "Este quiz nÃ£o solicita consentimento." }, { status: 400 });
+    }
     const { error } = await admin
       .from("quiz_sessions")
       .update({
@@ -112,11 +131,13 @@ export async function PATCH(
 
   // action === "complete"
   let reportSnapshot = null;
+  let completedSnapshot: PublishedQuizSnapshot | null = null;
   if (session.version_id) {
     const { data: version, error: versionError } = await admin
       .from("quiz_versions")
       .select("snapshot")
       .eq("id", session.version_id)
+      .eq("quiz_id", session.quiz_id)
       .maybeSingle();
 
     if (versionError) {
@@ -125,6 +146,14 @@ export async function PATCH(
 
     if (version?.snapshot) {
       const snapshot = version.snapshot as PublishedQuizSnapshot;
+      completedSnapshot = snapshot;
+      const privacy = mergeSettingsConfig(snapshot.settings).privacy;
+      if (privacy.enabled && privacy.requireConsent && !session.consent_given) {
+        return NextResponse.json({ error: "O consentimento Ã© necessÃ¡rio para concluir." }, { status: 403 });
+      }
+      if (parsed.data.currentQuestionId && !snapshot.questions.some((question) => question.id === parsed.data.currentQuestionId)) {
+        return NextResponse.json({ error: "Pergunta atual invÃ¡lida para esta versÃ£o." }, { status: 400 });
+      }
       const reportConfig = mergeSettingsConfig(snapshot.settings).report;
       if (reportConfig.enabled) {
         const { data: answerRows, error: answersError } = await admin
@@ -151,6 +180,12 @@ export async function PATCH(
         );
       }
     }
+  } else {
+    return NextResponse.json({ error: "VersÃ£o do quiz invÃ¡lida." }, { status: 400 });
+  }
+
+  if (completedSnapshot && parsed.data.currentQuestionId && !completedSnapshot.questions.some((question) => question.id === parsed.data.currentQuestionId)) {
+    return NextResponse.json({ error: "Pergunta atual invÃ¡lida para esta versÃ£o." }, { status: 400 });
   }
 
   const sessionUpdates = {

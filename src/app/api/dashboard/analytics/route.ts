@@ -53,7 +53,7 @@ export async function GET(request: Request) {
 
   const abandonmentResults = await Promise.all(
     quizIds.map((quizId) =>
-      supabase.rpc("mark_abandoned_sessions", { p_quiz_id: quizId })
+      supabase.rpc("mark_abandoned_sessions_for_owner", { p_quiz_id: quizId })
     )
   );
   const failedAbandonmentUpdate = abandonmentResults.find(

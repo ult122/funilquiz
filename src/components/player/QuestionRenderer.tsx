@@ -8,6 +8,7 @@ import type {
   QuizThemeConfig,
 } from "@/lib/quiz/types";
 import { getBorderRadiusPx, getTextSizeClasses } from "@/lib/quiz/themeStyles";
+import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 
 export function QuestionRenderer({
   question,
@@ -46,7 +47,7 @@ export function QuestionRenderer({
         theme.questionLayout === "centered" ? "text-center" : "text-left"
       }`}
     >
-      {question.media_url && (
+      {question.media_url && (question.appearance_config.mediaPosition ?? "above") === "above" && (
         <div className="overflow-hidden rounded-xl">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -59,7 +60,7 @@ export function QuestionRenderer({
 
       <div>
         <h2 className={`font-bold leading-snug ${textSizes.title}`}>
-          {question.title}
+          {question.appearance_config.titleHtml ? <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(question.appearance_config.titleHtml) }} /> : question.title}
           {question.required && (
             <span className="ml-1 text-rose-500" aria-hidden="true">
               *
@@ -75,6 +76,13 @@ export function QuestionRenderer({
           </p>
         )}
       </div>
+
+      {question.media_url && question.appearance_config.mediaPosition === "between" && (
+        <div className="overflow-hidden rounded-xl">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={question.media_url} alt={question.title} className="w-full max-h-60 object-cover" />
+        </div>
+      )}
 
       {/* Opções (única, múltipla, com imagem ou alternativas ilustradas) */}
       {isChoice && (
@@ -273,6 +281,13 @@ export function QuestionRenderer({
             borderColor: error ? "#e11d48" : theme.borderColor,
           }}
         />
+      )}
+
+      {question.media_url && question.appearance_config.mediaPosition === "below" && (
+        <div className="overflow-hidden rounded-xl">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={question.media_url} alt={question.title} className="w-full max-h-60 object-cover" />
+        </div>
       )}
 
       {error && (

@@ -143,7 +143,7 @@ export async function GET(
   }
 
   const { error: abandonedError } = await supabase.rpc(
-    "mark_abandoned_sessions",
+    "mark_abandoned_sessions_for_owner",
     { p_quiz_id: id }
   );
   if (abandonedError) {

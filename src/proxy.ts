@@ -13,6 +13,36 @@ const PROTECTED_PREFIXES = [
 const AUTH_ROUTES = ["/login", "/register"];
 
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const isMutation = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
+  const checksOrigin =
+    isMutation &&
+    (PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
+      pathname === "/api/auth/login");
+
+  if (checksOrigin) {
+    const originHeader = request.headers.get("origin");
+    const refererHeader = request.headers.get("referer");
+    const fetchSite = request.headers.get("sec-fetch-site");
+    let sourceOrigin: string | null = null;
+    try {
+      sourceOrigin = originHeader
+        ? new URL(originHeader).origin
+        : refererHeader
+          ? new URL(refererHeader).origin
+          : null;
+    } catch {
+      return NextResponse.json({ error: "Origem da requisição inválida." }, { status: 403 });
+    }
+
+    if (
+      (sourceOrigin && sourceOrigin !== request.nextUrl.origin) ||
+      (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none")
+    ) {
+      return NextResponse.json({ error: "Origem da requisição não permitida." }, { status: 403 });
+    }
+  }
+
   if (!hasSupabaseConfigured()) {
     return NextResponse.next({ request });
   }
@@ -48,7 +78,14 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname } = request.nextUrl;
+  function redirectWithSessionCookies(url: URL) {
+    const response = NextResponse.redirect(url);
+    supabaseResponse.cookies.getAll().forEach(({ name, value, ...options }) => {
+      response.cookies.set(name, value, options);
+    });
+    return response;
+  }
+
   const isProtected = PROTECTED_PREFIXES.some((prefix) =>
     pathname.startsWith(prefix)
   );
@@ -64,7 +101,7 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("redirectTo", pathname);
-    return NextResponse.redirect(url);
+    return redirectWithSessionCookies(url);
   }
 
   if (isProtected && user) {
@@ -87,7 +124,7 @@ export async function proxy(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/account-setup";
       url.search = "";
-      return NextResponse.redirect(url);
+      return redirectWithSessionCookies(url);
     }
 
     if (profile.account_status === "suspended") {
@@ -100,7 +137,7 @@ export async function proxy(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/account-suspended";
       url.search = "";
-      return NextResponse.redirect(url);
+      return redirectWithSessionCookies(url);
     }
 
     const isAdministrator =
@@ -116,7 +153,7 @@ export async function proxy(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/dashboard";
       url.search = "";
-      return NextResponse.redirect(url);
+      return redirectWithSessionCookies(url);
     }
   }
 
@@ -124,7 +161,7 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     url.search = "";
-    return NextResponse.redirect(url);
+    return redirectWithSessionCookies(url);
   }
 
   return supabaseResponse;

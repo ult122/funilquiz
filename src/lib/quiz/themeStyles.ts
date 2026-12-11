@@ -8,6 +8,36 @@ export function getFontFamilyCss(font: QuizThemeConfig["fontFamily"]): string {
       return "var(--font-geist-mono, ui-monospace), SFMono-Regular, monospace";
     case "display":
       return "'Trebuchet MS', 'Segoe UI', system-ui, sans-serif";
+    case "rounded":
+      return "'Arial Rounded MT Bold', 'Nunito', system-ui, sans-serif";
+    case "humanist":
+      return "'Aptos', 'Segoe UI', sans-serif";
+    case "slab":
+      return "'Rockwell', 'Roboto Slab', Georgia, serif";
+    case "condensed":
+      return "'Arial Narrow', 'Roboto Condensed', sans-serif";
+    case "arial":
+      return "Arial, Helvetica, sans-serif";
+    case "verdana":
+      return "Verdana, Geneva, sans-serif";
+    case "tahoma":
+      return "Tahoma, Geneva, sans-serif";
+    case "trebuchet":
+      return "'Trebuchet MS', sans-serif";
+    case "palatino":
+      return "Palatino, 'Palatino Linotype', serif";
+    case "garamond":
+      return "Garamond, 'Times New Roman', serif";
+    case "times":
+      return "'Times New Roman', Times, serif";
+    case "courier":
+      return "'Courier New', Courier, monospace";
+    case "impact":
+      return "Impact, Haettenschweiler, sans-serif";
+    case "comic":
+      return "'Comic Sans MS', 'Comic Sans', cursive";
+    case "luxury":
+      return "'Bodoni MT', Didot, 'Baskerville', 'Times New Roman', serif";
     case "sans":
     default:
       return '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "Helvetica Neue", Arial, ui-sans-serif, sans-serif';

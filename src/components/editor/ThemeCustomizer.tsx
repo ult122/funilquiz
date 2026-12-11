@@ -162,9 +162,24 @@ export function ThemeCustomizer({
               className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs bg-white"
             >
               <option value="sans">Sans Moderna</option>
+              <option value="luxury">Luxo editorial</option>
               <option value="display">Display</option>
               <option value="serif">Serif Editorial</option>
               <option value="mono">Monospace</option>
+              <option value="rounded">Arredondada</option>
+              <option value="humanist">Humanista</option>
+              <option value="slab">Slab serif</option>
+              <option value="condensed">Condensada</option>
+              <option value="arial">Arial</option>
+              <option value="verdana">Verdana</option>
+              <option value="tahoma">Tahoma</option>
+              <option value="trebuchet">Trebuchet MS</option>
+              <option value="palatino">Palatino</option>
+              <option value="garamond">Garamond</option>
+              <option value="times">Times New Roman</option>
+              <option value="courier">Courier New</option>
+              <option value="impact">Impact</option>
+              <option value="comic">Comic Sans</option>
             </select>
           </div>
 

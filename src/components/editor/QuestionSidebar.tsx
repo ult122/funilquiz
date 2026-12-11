@@ -238,11 +238,7 @@ export function QuestionSidebar({
 
   return (
     <aside
-      className={`flex h-full flex-col ${
-        mode === "flow"
-          ? "flow-tools-sidebar flow-glass-panel rounded-[22px] border shadow-[1px_0_18px_rgba(20,20,25,0.08)]"
-          : "border-r border-[#e5e5ea] bg-white/90"
-      } ${
+      className={`flow-tools-sidebar flow-glass-panel flex h-full flex-col rounded-[22px] border shadow-[1px_0_18px_rgba(20,20,25,0.08)] ${
         collapsed && mode === "flow"
           ? "flex-row items-center justify-between px-3 lg:flex-col lg:justify-start lg:gap-3 lg:px-0 lg:py-3"
           : ""
@@ -266,17 +262,11 @@ export function QuestionSidebar({
       ) : (
       <>
       <div
-        className={`flow-tools-header flex items-center justify-between border-b border-[#e8e8ed] px-4 py-3 ${
-          mode === "flow" ? "bg-white/18" : ""
-        }`}
+        className="flow-tools-header flex items-center justify-between border-b border-white/45 bg-white/18 px-4 py-3"
       >
         <div className="flow-tools-title-row flex min-w-0 items-center justify-between gap-1.5">
           <span
-            className={`flow-tools-title font-semibold uppercase ${
-              mode === "flow"
-                ? "shrink-0 whitespace-nowrap text-[10px] tracking-[0.06em] text-[#424248]"
-                : "text-[11px] tracking-[0.12em] text-[#75817b]"
-            }`}
+            className="flow-tools-title shrink-0 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.06em] text-[#424248]"
           >
             {mode === "flow" ? "Ferramentas do fluxo" : "Estrutura do Quiz"}
           </span>
@@ -297,9 +287,7 @@ export function QuestionSidebar({
           onClick={() => setPickerOpen((open) => !open)}
           aria-label="Adicionar pergunta"
           title="Adicionar pergunta"
-          className={`inline-flex items-center gap-1.5 rounded-xl bg-[#1d1d1f] py-2 text-xs font-semibold text-white shadow-sm shadow-[#1d1d1f]/10 transition-colors hover:bg-[#000000] cursor-pointer ${
-            mode === "flow" ? "px-2.5" : "px-3"
-          }`}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#1d1d1f] px-2.5 py-2 text-xs font-semibold text-white shadow-sm shadow-[#1d1d1f]/10 transition-colors hover:bg-[#000000]"
         >
           <Plus className="h-3.5 w-3.5" />
           Pergunta
@@ -391,9 +379,7 @@ export function QuestionSidebar({
         {/* Perguntas com Drag-and-Drop */}
         <div className="pt-1 pb-1">
           <p
-            className={`mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-[0.12em] ${
-              mode === "flow" ? "text-[#5b5b61]" : "text-[#89938e]"
-            }`}
+            className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#5b5b61]"
           >
             Perguntas ({questions.length})
           </p>

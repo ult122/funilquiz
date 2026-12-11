@@ -17,7 +17,7 @@ export const DEFAULT_THEME_CONFIG: QuizThemeConfig = {
   buttonTextColor: "#ffffff",
   accentColor: "#3b82f6",
   borderColor: "#e2e8f0",
-  fontFamily: "sans",
+  fontFamily: "luxury",
   textSize: "md",
   borderRadius: "lg",
   borderWidth: "1",

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import {
@@ -28,6 +28,7 @@ import { ImageUploadField } from "./ImageUploadField";
 import { ThemeCustomizer } from "./ThemeCustomizer";
 import { Button } from "@/components/ui/Button";
 import { wouldCreateFlowCycle } from "@/lib/quiz/flow";
+import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 import {
   normalizeGoogleAdsConversionId,
   normalizeGoogleAdsConversionLabel,
@@ -212,11 +213,7 @@ export function PropertiesPanel({
 
   return (
     <aside
-      className={`flex h-full flex-col ${
-        flowMode
-          ? "flow-glass-panel rounded-[22px] border shadow-[-1px_0_18px_rgba(20,20,25,0.08)]"
-          : "border-l border-[#e5e5ea] bg-white/90"
-      }`}
+      className="flow-glass-panel flex h-full flex-col rounded-[22px] border shadow-[-1px_0_18px_rgba(20,20,25,0.08)]"
     >
       {collapsed && flowMode ? (
         <div className="flex h-full flex-row items-center justify-between px-3 lg:flex-col lg:justify-start lg:gap-3 lg:px-0 lg:py-3">
@@ -235,12 +232,11 @@ export function PropertiesPanel({
         </div>
       ) : (
       <>
-      {flowMode && (
-        <div className="flex items-center justify-between border-b border-white/45 bg-white/14 px-4 py-2">
+      <div className="flex items-center justify-between border-b border-white/45 bg-white/14 px-4 py-2">
           <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#424248]">
             Painel do quiz
           </span>
-          <button
+          {flowMode && <button
             type="button"
             onClick={onToggleCollapsed}
             aria-label="Minimizar painel de propriedades"
@@ -248,27 +244,18 @@ export function PropertiesPanel({
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#6e6e73] transition-colors hover:bg-white hover:text-[#1d1d1f]"
           >
             <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-      )}
+          </button>}
+      </div>
       <div
-        className={`grid grid-cols-4 border-b border-[#e5e5ea] ${
-          flowMode ? "bg-white/16" : "bg-white"
-        }`}
+        className="grid grid-cols-4 border-b border-white/45 bg-white/16"
       >
         <button
           type="button"
           onClick={() => setTab("element")}
           className={`flex flex-col items-center justify-center gap-1 border-b-2 py-2.5 text-[10px] font-semibold transition-colors cursor-pointer ${
             tab === "element"
-              ? `border-[#1d1d1f] text-[#1d1d1f] ${
-                  flowMode ? "bg-white/44" : "bg-[#f5f5f7]"
-                }`
-              : `border-transparent hover:text-[#424248] ${
-                  flowMode
-                    ? "text-[#62626a] hover:bg-white/28"
-                    : "text-[#85858b] hover:bg-[#f7f7f9]"
-                }`
+              ? "border-[#1d1d1f] bg-white/44 text-[#1d1d1f]"
+              : "border-transparent text-[#62626a] hover:bg-white/28 hover:text-[#424248]"
           }`}
         >
           <Sliders className="h-4 w-4" />
@@ -279,14 +266,8 @@ export function PropertiesPanel({
           onClick={() => setTab("theme")}
           className={`flex flex-col items-center justify-center gap-1 border-b-2 py-2.5 text-[10px] font-semibold transition-colors cursor-pointer ${
             tab === "theme"
-              ? `border-[#1d1d1f] text-[#1d1d1f] ${
-                  flowMode ? "bg-white/44" : "bg-[#f5f5f7]"
-                }`
-              : `border-transparent hover:text-[#424248] ${
-                  flowMode
-                    ? "text-[#62626a] hover:bg-white/28"
-                    : "text-[#85858b] hover:bg-[#f7f7f9]"
-                }`
+              ? "border-[#1d1d1f] bg-white/44 text-[#1d1d1f]"
+              : "border-transparent text-[#62626a] hover:bg-white/28 hover:text-[#424248]"
           }`}
         >
           <Palette className="h-4 w-4" />
@@ -297,14 +278,8 @@ export function PropertiesPanel({
           onClick={() => setTab("tracking")}
           className={`flex flex-col items-center justify-center gap-1 border-b-2 py-2.5 text-[10px] font-semibold transition-colors cursor-pointer ${
             tab === "tracking"
-              ? `border-[#1d1d1f] text-[#1d1d1f] ${
-                  flowMode ? "bg-white/44" : "bg-[#f5f5f7]"
-                }`
-              : `border-transparent hover:text-[#424248] ${
-                  flowMode
-                    ? "text-[#62626a] hover:bg-white/28"
-                    : "text-[#85858b] hover:bg-[#f7f7f9]"
-                }`
+              ? "border-[#1d1d1f] bg-white/44 text-[#1d1d1f]"
+              : "border-transparent text-[#62626a] hover:bg-white/28 hover:text-[#424248]"
           }`}
         >
           <Activity className="h-4 w-4" />
@@ -316,14 +291,8 @@ export function PropertiesPanel({
           onClick={() => setTab("domain")}
           className={`flex flex-col items-center justify-center gap-1 border-b-2 py-2.5 text-[10px] font-semibold transition-colors cursor-pointer ${
             tab === "domain"
-              ? `border-[#1d1d1f] text-[#1d1d1f] ${
-                  flowMode ? "bg-white/44" : "bg-[#f5f5f7]"
-                }`
-              : `border-transparent hover:text-[#424248] ${
-                  flowMode
-                    ? "text-[#62626a] hover:bg-white/28"
-                    : "text-[#85858b] hover:bg-[#f7f7f9]"
-                }`
+              ? "border-[#1d1d1f] bg-white/44 text-[#1d1d1f]"
+              : "border-transparent text-[#62626a] hover:bg-white/28 hover:text-[#424248]"
           }`}
         >
           <Globe className="h-4 w-4" />
@@ -332,9 +301,7 @@ export function PropertiesPanel({
       </div>
 
       <div
-        className={`flex-1 overflow-y-auto p-4 ${
-          flowMode ? "bg-white/12" : ""
-        }`}
+        className="flex-1 overflow-y-auto bg-white/12 p-4"
       >
         {tab === "theme" ? (
           <ThemeCustomizer quizId={quizId} theme={theme} onChange={onChangeTheme} />
@@ -1462,14 +1429,26 @@ function QuestionProperties({
         <label className="block text-xs font-medium text-slate-700 mb-1">
           Título da pergunta
         </label>
-        <input
-          type="text"
-          value={question.title}
-          onChange={(e) =>
-            onChange((prev) => ({ ...prev, title: e.target.value }))
-          }
-          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+        <div className="mb-1.5 flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
+          <button type="button" title="Negrito" onMouseDown={(e) => e.preventDefault()} onClick={() => document.execCommand("bold")} className="h-7 w-7 rounded font-bold hover:bg-slate-100">B</button>
+          <button type="button" title="Itálico" onMouseDown={(e) => e.preventDefault()} onClick={() => document.execCommand("italic")} className="h-7 w-7 rounded italic hover:bg-slate-100">I</button>
+          <label title="Cor do texto" className="flex h-7 items-center gap-1 rounded px-1 text-[10px] text-slate-500">Cor<input type="color" className="h-5 w-5" onChange={(e) => document.execCommand("foreColor", false, e.target.value)} /></label>
+          <label className="ml-auto flex items-center gap-1 text-[10px] text-slate-500">Fonte<select defaultValue="Arial" onChange={(e) => document.execCommand("fontName", false, e.target.value)} className="max-w-28 rounded border border-slate-200 px-1 py-1 text-[10px] text-slate-700"><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Trebuchet MS</option><option>Courier New</option><option>Impact</option></select></label>
+        </div>
+        <div
+          contentEditable
+          suppressContentEditableWarning
+          role="textbox"
+          aria-label="Título da pergunta com formatação"
+          className="min-h-10 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-blue-500"
+          dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(question.appearance_config.titleHtml ?? question.title) }}
+          onInput={(e) => {
+            const html = sanitizeQuestionTitleHtml(e.currentTarget.innerHTML);
+            const plain = e.currentTarget.innerText.trim();
+            onChange((prev) => ({ ...prev, title: plain, appearance_config: { ...prev.appearance_config, titleHtml: html } }));
+          }}
         />
+        <p className="mt-1 text-[10px] text-slate-400">Selecione um trecho para aplicar cor, fonte ou estilo.</p>
       </div>
 
       <div>
@@ -1565,6 +1544,14 @@ function QuestionProperties({
         value={question.media_url}
         onChange={(url) => onChange((prev) => ({ ...prev, media_url: url }))}
       />
+      <label className="block text-xs font-medium text-slate-700">
+        Posição da imagem
+        <select value={question.appearance_config.mediaPosition ?? "above"} onChange={(e) => onChange((prev) => ({ ...prev, appearance_config: { ...prev.appearance_config, mediaPosition: e.target.value as "above" | "between" | "below" } }))} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs">
+          <option value="above">Acima da pergunta</option>
+          <option value="between">Entre pergunta e respostas</option>
+          <option value="below">Abaixo das respostas</option>
+        </select>
+      </label>
 
       {/* Alternativas */}
       {meta.hasOptions && (
@@ -1585,10 +1572,14 @@ function QuestionProperties({
 
           <div className="space-y-2">
             {question.options.map((opt, idx) => (
-              <div
+              <details
                 key={opt.id}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 space-y-2"
+                className="rounded-xl border border-slate-200 bg-slate-50"
               >
+                <summary className="cursor-pointer px-2.5 py-2 text-xs font-medium text-slate-700">
+                  {idx + 1}. {opt.label || "Nova alternativa"}
+                </summary>
+                <div className="space-y-2 border-t border-slate-200 p-2.5">
                 <div className="flex items-center gap-1.5">
                   <span className="text-[11px] font-semibold text-slate-400 w-4">
                     {idx + 1}.
@@ -1671,7 +1662,8 @@ function QuestionProperties({
                     </select>
                   </label>
                 )}
-              </div>
+                </div>
+              </details>
             ))}
           </div>
         </div>

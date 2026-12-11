@@ -24,6 +24,16 @@ export function ImageUploadField({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    await uploadFile(file);
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  async function uploadFile(file: File) {
+    if (!file.type.startsWith("image/")) {
+      setError("Selecione um arquivo de imagem.");
+      return;
+    }
+
     setError(null);
     setUploading(true);
     try {
@@ -43,12 +53,20 @@ export function ImageUploadField({
       setError("Erro ao enviar imagem.");
     } finally {
       setUploading(false);
-      if (inputRef.current) inputRef.current.value = "";
     }
   }
 
   return (
-    <div className="space-y-2">
+    <div
+      className="space-y-2 rounded-lg"
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={(event) => {
+        event.preventDefault();
+        const file = event.dataTransfer.files[0];
+        if (file) void uploadFile(file);
+      }}
+    >
+      <p className="text-[10px] text-slate-400">Solte uma imagem aqui ou use Upload</p>
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-slate-700">{label}</span>
         {value && (
@@ -88,7 +106,7 @@ export function ImageUploadField({
         <input
           ref={inputRef}
           type="file"
-          accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+          accept="image/png,image/jpeg,image/webp,image/gif"
           className="hidden"
           onChange={handleFileChange}
         />

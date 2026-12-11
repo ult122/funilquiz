@@ -85,6 +85,7 @@ Execute os arquivos em ordem no **SQL Editor** do Supabase (ou via `supabase db 
 5. `supabase/migrations/005_quiz_report_snapshot.sql`
 6. `supabase/migrations/006_account_roles.sql`
 7. `supabase/migrations/007_quiz_domains.sql`
+8. `supabase/migrations/008_security_hardening.sql`
 
 Configure `PLATFORM_ADMIN_EMAILS` no ambiente do servidor com os e-mails de
 administradores iniciais, separados por vírgula. Novos cadastros são clientes;

@@ -661,7 +661,7 @@ export function QuizEditor({
 
       {editorMode === "simple" ? (
         <div className="min-h-0 flex-1 grid grid-cols-1 grid-rows-[320px_minmax(500px,1fr)_minmax(420px,auto)] overflow-y-auto bg-[#f5f5f7] lg:grid-rows-1 lg:grid-cols-[270px_minmax(0,1fr)_330px] lg:overflow-hidden xl:grid-cols-[290px_minmax(0,1fr)_350px]">
-          <div className="h-full min-h-0 overflow-hidden">
+          <div className="h-full min-h-0 overflow-hidden p-2">
             <QuestionSidebar
               questions={present.questions}
               breakdowns={present.settings.breakdowns}
@@ -720,7 +720,7 @@ export function QuizEditor({
             />
           </div>
 
-          <div className="h-full min-h-0 overflow-hidden">
+          <div className="h-full min-h-0 overflow-hidden p-2">
             <PropertiesPanel
               quizId={initialQuiz.id}
               slug={present.slug}

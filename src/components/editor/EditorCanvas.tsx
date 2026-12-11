@@ -16,6 +16,7 @@ import {
   getTextSizeClasses,
 } from "@/lib/quiz/themeStyles";
 import type { EditorSelection } from "./QuestionSidebar";
+import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 
 export function EditorCanvas({
   selection,
@@ -360,7 +361,7 @@ export function EditorCanvas({
                     theme.questionLayout === "centered" ? "text-center" : "text-left"
                   }`}
                 >
-                  {selectedQuestion.media_url && (
+                  {selectedQuestion.media_url && (selectedQuestion.appearance_config.mediaPosition ?? "above") === "above" && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={selectedQuestion.media_url}
@@ -369,19 +370,29 @@ export function EditorCanvas({
                     />
                   )}
 
-                  <input
-                    type="text"
-                    value={selectedQuestion.title}
-                    onChange={(e) =>
-                      onUpdateQuestion(selectedQuestion.id, (prev) => ({
-                        ...prev,
-                        title: e.target.value,
-                      }))
-                    }
-                    className={`w-full rounded-lg bg-transparent px-1 font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${
-                      theme.questionLayout === "centered" ? "text-center" : "text-left"
-                    } ${textSizes.title}`}
-                  />
+                  {selectedQuestion.appearance_config.titleHtml ? (
+                    <h2 className={`w-full px-1 font-bold leading-snug ${textSizes.title}`} style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(selectedQuestion.appearance_config.titleHtml) }} />
+                  ) : (
+                    <input
+                      type="text"
+                      value={selectedQuestion.title}
+                      onChange={(e) =>
+                        onUpdateQuestion(selectedQuestion.id, (prev) => ({
+                          ...prev,
+                          title: e.target.value,
+                          appearance_config: { ...prev.appearance_config, titleHtml: undefined },
+                        }))
+                      }
+                      className={`w-full rounded-lg bg-transparent px-1 font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${
+                        theme.questionLayout === "centered" ? "text-center" : "text-left"
+                      } ${textSizes.title}`}
+                    />
+                  )}
+
+                  {selectedQuestion.media_url && selectedQuestion.appearance_config.mediaPosition === "between" && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={selectedQuestion.media_url} alt={selectedQuestion.title} className="w-full max-h-52 rounded-xl object-cover" />
+                  )}
 
                   <textarea
                     rows={2}
@@ -490,6 +501,11 @@ export function EditorCanvas({
                         borderColor: theme.borderColor,
                       }}
                     />
+                  )}
+
+                  {selectedQuestion.media_url && selectedQuestion.appearance_config.mediaPosition === "below" && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={selectedQuestion.media_url} alt={selectedQuestion.title} className="w-full max-h-52 rounded-xl object-cover" />
                   )}
 
                   <div className="pt-2 flex justify-end">

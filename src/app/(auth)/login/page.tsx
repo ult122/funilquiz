@@ -2,13 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Zap, AlertCircle } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirectTo") || "/dashboard";
 
@@ -23,23 +21,27 @@ function LoginForm() {
     setLoading(true);
 
     try {
-      const supabase = createClient();
-      const { error: authError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password }),
       });
-
-      if (authError) {
-        setError(
-          authError.message === "Invalid login credentials"
-            ? "E-mail ou senha incorretos."
-            : authError.message
-        );
+      const result = await response.json();
+      if (!response.ok) {
+        setError(result.error ?? "Não foi possível entrar na conta.");
         return;
       }
 
-      router.push(redirectTo);
-      router.refresh();
+      let safeRedirect = "/dashboard";
+      try {
+        const target = new URL(redirectTo, window.location.origin);
+        if (target.origin === window.location.origin) {
+          safeRedirect = `${target.pathname}${target.search}${target.hash}`;
+        }
+      } catch {
+        // Keep the internal dashboard as the safe fallback.
+      }
+      window.location.assign(safeRedirect);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
       if (
