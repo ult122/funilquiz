@@ -105,10 +105,24 @@ export default function PrivacyPolicyPage() {
       <section>
         <h2 className="text-xl font-semibold tracking-tight text-[#242428]">7. Cookies e autenticação</h2>
         <p className="mt-2">
-          Cookies e mecanismos equivalentes são usados para manter a sessão de autenticação e completar
-          fluxos seguros de login e recuperação de senha. O login Google também depende dos recursos de
-          autenticação do Google. Pixels de publicidade só se aplicam aos quizzes em que o criador os
-          configurou.
+          Usamos cookies essenciais gerenciados pelo Supabase para manter a sessão de autenticação e
+          completar fluxos seguros de login e recuperação de senha. O login Google também depende dos
+          recursos de autenticação do Google. Atualmente, o site não tem um banner ou painel geral de
+          preferências de cookies.
+        </p>
+        <p className="mt-2">
+          Ao responder a um quiz, o navegador também pode usar o armazenamento local (localStorage) para
+          manter temporariamente um rascunho das respostas e um identificador de retomada, permitindo
+          recuperar uma participação interrompida no mesmo navegador. A pessoa pode apagar esses dados
+          nas configurações do navegador; apagar os dados locais não exclui as respostas já enviadas ao
+          servidor.
+        </p>
+        <p className="mt-2">
+          Criadores podem configurar Pixel da Meta ou Google Ads. Esses scripts podem usar cookies ou
+          tecnologias semelhantes próprias dos respectivos fornecedores. No QuizPulse, eles só carregam
+          nos quizzes em que foram configurados; quando o criador ativa a exigência de consentimento do
+          quiz, aguardam o aceite do participante. A plataforma não oferece um gerenciador global para
+          esses pixels.
         </p>
       </section>
 
