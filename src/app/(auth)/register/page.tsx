@@ -41,7 +41,7 @@ export default function RegisterPage() {
           },
           emailRedirectTo: new URL(
             "/api/auth/callback",
-            process.env.NEXT_PUBLIC_APP_URL || window.location.origin
+            window.location.origin
           ).toString(),
         },
       });

@@ -4,9 +4,21 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL;
-  const origin = configuredOrigin
-    ? new URL(configuredOrigin).origin
-    : requestUrl.origin;
+  let origin = requestUrl.origin;
+  if (configuredOrigin) {
+    try {
+      const configured = new URL(configuredOrigin);
+      const isLoopback = (hostname: string) =>
+        hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+      const productionPointingToLocal =
+        process.env.NODE_ENV === "production" &&
+        isLoopback(configured.hostname) &&
+        !isLoopback(requestUrl.hostname);
+      if (!productionPointingToLocal) origin = configured.origin;
+    } catch {
+      // Use the callback's own origin if the configured URL is malformed.
+    }
+  }
   const { searchParams } = requestUrl;
   const code = searchParams.get("code");
   const requestedNext = searchParams.get("next") ?? "/dashboard";
