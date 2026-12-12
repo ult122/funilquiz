@@ -261,9 +261,6 @@ export function RichTextEditor({
               <button type="button" className={buttonClass} title="Itálico" aria-label="Itálico" onMouseDown={(event) => event.preventDefault()} onClick={() => applyCommand("italic")}><Italic className="h-4 w-4" /></button>
               <button type="button" className={buttonClass} title="Sublinhado" aria-label="Sublinhado" onMouseDown={(event) => event.preventDefault()} onClick={() => applyCommand("underline")}><Underline className="h-4 w-4" /></button>
             </div>
-            <button type="button" className={`${buttonClass} h-9 min-w-9 shrink-0`} title="Padrão" aria-label="Redefinir formatação padrão" onMouseDown={(event) => event.preventDefault()} onClick={resetFormatting}>
-              <RotateCcw className="h-4 w-4" />
-            </button>
             <label className="flex h-9 min-w-0 flex-1 items-center gap-1 rounded-xl border border-[#e5e5ea] bg-white px-1.5 shadow-sm" title="Fonte do texto">
               <CaseSensitive className="h-4 w-4 shrink-0 text-slate-500" />
               <select value={fontFamily} aria-label="Fonte" className="min-w-0 flex-1 bg-transparent text-[11px] text-slate-700 outline-none" onMouseDown={rememberSelection} onChange={(event) => applyFontFamily(event.target.value)}>
@@ -271,6 +268,9 @@ export function RichTextEditor({
                 {FONT_OPTIONS.map((font) => <option key={font} value={font}>{font}</option>)}
               </select>
             </label>
+            <button type="button" className={`${buttonClass} h-9 min-w-9 shrink-0`} title="Padrão" aria-label="Redefinir formatação padrão" onMouseDown={(event) => event.preventDefault()} onClick={resetFormatting}>
+              <RotateCcw className="h-4 w-4" />
+            </button>
           </div>
           <div className="flex items-center gap-1">
           <select value={fontSize} aria-label="Tamanho da fonte" title="Tamanho da fonte" className="h-9 max-w-[92px] rounded-xl border border-[#e5e5ea] bg-white px-2 text-[11px] text-slate-700 shadow-sm outline-none" onMouseDown={rememberSelection} onChange={(event) => applyFontSize(event.target.value)}>

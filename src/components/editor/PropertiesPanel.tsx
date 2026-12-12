@@ -1255,6 +1255,7 @@ function BreakdownProperties({
         label="Título"
         value={screen.titleHtml ?? screen.title}
         placeholder="Título da informação"
+        minHeight="min-h-20"
         onChange={(titleHtml, title) => updateScreen({ title, titleHtml })}
       />
 
@@ -1263,7 +1264,7 @@ function BreakdownProperties({
         label="Texto"
         value={screen.descriptionHtml ?? screen.description}
         placeholder="Escreva a informação que deseja mostrar..."
-        minHeight="min-h-32"
+        minHeight="min-h-20"
         defaultCollapsed
         onChange={(descriptionHtml, description) =>
           updateScreen({ description, descriptionHtml })
@@ -1422,6 +1423,7 @@ function QuestionProperties({
         label="Título da pergunta"
         value={question.appearance_config.titleHtml ?? question.title}
         placeholder="Escreva a pergunta..."
+        minHeight="min-h-20"
         onChange={(titleHtml, title) => onChange((prev) => ({
           ...prev,
           title,
