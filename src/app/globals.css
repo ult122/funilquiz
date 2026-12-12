@@ -210,3 +210,12 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+@keyframes breakdown-loading-slide {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(260%); }
+}
+
+.breakdown-loading-bar {
+  animation: breakdown-loading-slide 1.6s ease-in-out infinite;
+}

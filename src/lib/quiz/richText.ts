@@ -92,9 +92,9 @@ export function sanitizeQuestionTitleHtml(value: string): string {
           const style = attributes.match(/\bstyle\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
           output.push(`<span${safeInlineStyle(style)}>`);
         } else if (tag === "ul") {
-          output.push('<ul style="list-style-type:disc;padding-left:1.25rem">');
+          output.push('<ul style="list-style-type:disc;padding-left:0.75rem">');
         } else if (tag === "ol") {
-          output.push('<ol style="list-style-type:decimal;padding-left:1.25rem">');
+          output.push('<ol style="list-style-type:decimal;padding-left:0.75rem">');
         } else {
           output.push(`<${tag}>`);
         }

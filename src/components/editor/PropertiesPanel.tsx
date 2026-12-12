@@ -1278,6 +1278,19 @@ function BreakdownProperties({
         onChange={(imageUrl) => updateScreen({ imageUrl })}
       />
 
+      <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
+        <input
+          type="checkbox"
+          checked={screen.showLoadingIndicator ?? false}
+          onChange={(event) => updateScreen({ showLoadingIndicator: event.target.checked })}
+          className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-slate-900"
+        />
+        <span>
+          <span className="block text-xs font-medium text-slate-700">Mostrar gráfico e barra de carregamento</span>
+          <span className="mt-1 block text-[11px] leading-4 text-slate-500">Dá a impressão de que o resultado está sendo preparado.</span>
+        </span>
+      </label>
+
       <label className="block">
         <span className="mb-1 block text-xs font-medium text-slate-700">
           Texto do botão

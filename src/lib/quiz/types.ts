@@ -100,6 +100,7 @@ export interface QuizBreakdownScreen {
   descriptionHtml?: string;
   imageUrl: string | null;
   buttonText: string;
+  showLoadingIndicator?: boolean;
   afterQuestionId: string | null;
   flowPosition?: { x: number; y: number };
 }

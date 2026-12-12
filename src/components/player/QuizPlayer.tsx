@@ -20,6 +20,7 @@ import {
 import { formatAnswerText, validateQuestionAnswer } from "@/lib/quiz/validation";
 import { sanitizeExternalUrl } from "@/lib/utils/slug";
 import { QuestionRenderer } from "./QuestionRenderer";
+import { BreakdownLoadingIndicator } from "./BreakdownLoadingIndicator";
 import { SaveIndicator, type AutoSaveStatus } from "./SaveIndicator";
 import { buildQuestionPath, getNextQuestionId } from "@/lib/quiz/flow";
 import { calculateQuizReport } from "@/lib/quiz/results";
@@ -1048,6 +1049,9 @@ export function QuizPlayer({
                         <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(currentBreakdown.descriptionHtml, answerVariables)) }} />
                       ) : interpolateAnswerVariables(currentBreakdown.description, answerVariables)}
                     </p>
+                  )}
+                  {currentBreakdown.showLoadingIndicator && (
+                    <BreakdownLoadingIndicator color={theme.buttonColor} />
                   )}
                   <button
                     type="button"

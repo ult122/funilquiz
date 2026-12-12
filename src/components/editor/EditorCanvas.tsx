@@ -17,6 +17,7 @@ import {
 } from "@/lib/quiz/themeStyles";
 import type { EditorSelection } from "./QuestionSidebar";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
+import { BreakdownLoadingIndicator } from "@/components/player/BreakdownLoadingIndicator";
 
 export function EditorCanvas({
   selection,
@@ -350,6 +351,9 @@ export function EditorCanvas({
                       className={`w-full resize-none rounded-lg bg-transparent px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.description}`}
                       style={{ color: theme.mutedTextColor }}
                     />
+                  )}
+                  {selectedBreakdown.showLoadingIndicator && (
+                    <BreakdownLoadingIndicator color={theme.buttonColor} />
                   )}
                   <span
                     className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold shadow-xs"
