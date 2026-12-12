@@ -1,7 +1,8 @@
 ﻿"use client";
 
 import * as React from "react";
-import { Bold, Italic, Underline, Highlighter, Palette, CaseSensitive, SquareDashedBottom } from "lucide-react";
+import { Bold, Italic, Underline, Highlighter, Palette, CaseSensitive, RotateCcw } from "lucide-react";
+import { escapeHtmlText } from "@/lib/quiz/answerVariables";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 
 const FONT_OPTIONS = [
@@ -33,7 +34,8 @@ export function RichTextEditor({
 }) {
   const editorRef = React.useRef<HTMLDivElement>(null);
   const savedRangeRef = React.useRef<Range | null>(null);
-  const [borderColor, setBorderColor] = React.useState("#64748b");
+  const [fontFamily, setFontFamily] = React.useState("Arial");
+  const [fontSize, setFontSize] = React.useState("4");
 
   const rememberSelection = React.useCallback(() => {
     const selection = window.getSelection();
@@ -72,6 +74,8 @@ export function RichTextEditor({
   function applyCommand(command: string, argument?: string) {
     restoreSelection();
     document.execCommand(command, false, argument);
+    if (command === "fontName" && argument) setFontFamily(argument);
+    if (command === "fontSize" && argument) setFontSize(argument);
     commit();
     rememberSelection();
   }
@@ -99,12 +103,15 @@ export function RichTextEditor({
     commit();
   }
 
-  function applyBorder() {
-    wrapSelectionWithStyle({
-      border: `1px solid ${borderColor}`,
-      borderRadius: "4px",
-      padding: "0px 3px",
-    });
+  function resetFormatting() {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const plainText = editor.innerText.replace(/\u00a0/g, " ");
+    editor.innerHTML = escapeHtmlText(plainText).replace(/\r?\n/g, "<br>");
+    setFontFamily("Arial");
+    setFontSize("4");
+    editor.focus();
+    commit();
   }
 
   const buttonClass = "inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-slate-600 transition-colors hover:bg-white hover:text-slate-900 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007aff]/35 active:bg-white";
@@ -121,11 +128,11 @@ export function RichTextEditor({
           </div>
           <label className="flex h-9 items-center gap-1 rounded-xl border border-[#e5e5ea] bg-white px-2 shadow-sm" title="Fonte do texto">
             <CaseSensitive className="h-4 w-4 text-slate-500" />
-            <select defaultValue="Arial" aria-label="Fonte" className="max-w-[102px] bg-transparent text-[11px] text-slate-700 outline-none" onMouseDown={rememberSelection} onChange={(event) => applyCommand("fontName", event.target.value)}>
+            <select value={fontFamily} aria-label="Fonte" className="max-w-[102px] bg-transparent text-[11px] text-slate-700 outline-none" onMouseDown={rememberSelection} onChange={(event) => applyCommand("fontName", event.target.value)}>
               {FONT_OPTIONS.map((font) => <option key={font} value={font}>{font}</option>)}
             </select>
           </label>
-          <select defaultValue="4" aria-label="Tamanho da fonte" title="Tamanho da fonte" className="h-9 max-w-[76px] rounded-xl border border-[#e5e5ea] bg-white px-2 text-[11px] text-slate-700 shadow-sm outline-none" onMouseDown={rememberSelection} onChange={(event) => applyCommand("fontSize", event.target.value)}>
+          <select value={fontSize} aria-label="Tamanho da fonte" title="Tamanho da fonte" className="h-9 max-w-[76px] rounded-xl border border-[#e5e5ea] bg-white px-2 text-[11px] text-slate-700 shadow-sm outline-none" onMouseDown={rememberSelection} onChange={(event) => applyCommand("fontSize", event.target.value)}>
             {SIZE_OPTIONS.map((size) => <option key={size.value} value={size.value}>{size.label}</option>)}
           </select>
           <label className="flex h-9 items-center gap-1 rounded-xl border border-[#e5e5ea] bg-white px-2 shadow-sm hover:bg-slate-50" title="Cor do texto">
@@ -136,11 +143,11 @@ export function RichTextEditor({
             <Highlighter className="h-4 w-4 text-slate-600" />
             <input type="color" aria-label="Cor de fundo do texto" defaultValue="#fff1a8" className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0" onPointerDown={rememberSelection} onChange={(event) => wrapSelectionWithStyle({ backgroundColor: event.target.value })} />
           </label>
-          <label className="flex h-9 items-center gap-1 rounded-xl border border-[#e5e5ea] bg-white px-2 shadow-sm hover:bg-slate-50" title="Cor da borda">
-            <SquareDashedBottom className="h-4 w-4 text-slate-500" />
-            <input type="color" aria-label="Cor da borda" value={borderColor} onPointerDown={rememberSelection} onChange={(event) => setBorderColor(event.target.value)} className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0" />
-          </label>
-          <button type="button" className="h-9 rounded-xl border border-[#e5e5ea] bg-white px-3 text-[11px] font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007aff]/35" title="Aplicar contorno ao trecho selecionado" onMouseDown={(event) => event.preventDefault()} onClick={applyBorder}>Borda</button>
+          <span className="mx-0.5 h-6 w-px bg-[#d1d1d6]" aria-hidden="true" />
+          <button type="button" className={`${buttonClass} gap-1.5 text-[11px]`} title="Remover formatação e voltar ao padrão, mantendo o texto" aria-label="Redefinir formatação padrão" onMouseDown={(event) => event.preventDefault()} onClick={resetFormatting}>
+            <RotateCcw className="h-3.5 w-3.5" />
+            Padrão
+          </button>
         </div>
         <div
           ref={editorRef}
@@ -150,14 +157,14 @@ export function RichTextEditor({
           aria-label={label}
           aria-multiline="true"
           data-placeholder={placeholder}
-          className={`${minHeight} max-h-64 w-full overflow-y-auto px-4 py-3 text-sm leading-6 text-[#1d1d1f] outline-none [&:empty]:before:pointer-events-none [&:empty]:before:text-[#86868b] [&:empty]:before:content-[attr(data-placeholder)]`}
+          className={`${minHeight} max-h-64 w-full overflow-y-auto px-4 py-3 text-sm leading-relaxed text-[#1d1d1f] outline-none [&:empty]:before:pointer-events-none [&:empty]:before:text-[#86868b] [&:empty]:before:content-[attr(data-placeholder)]`}
           onInput={commit}
           onKeyUp={rememberSelection}
           onMouseUp={rememberSelection}
           onBlur={rememberSelection}
         />
       </div>
-      <p className="mt-1.5 text-[11px] leading-4 text-[#86868b]">Selecione um trecho e escolha cor do texto, fundo ou borda. A prévia acompanha a formatação.</p>
+      <p className="mt-1.5 text-[11px] leading-4 text-[#86868b]">Selecione um trecho para formatá-lo. O botão Padrão remove toda a formatação e mantém o texto.</p>
     </div>
   );
 }
