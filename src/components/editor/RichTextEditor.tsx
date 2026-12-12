@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { Bold, Italic, Underline, Highlighter, Palette, CaseSensitive, RotateCcw, ChevronDown, ChevronUp, AlignHorizontalSpaceAround, AlignVerticalSpaceAround, X } from "lucide-react";
 import { escapeHtmlText } from "@/lib/quiz/answerVariables";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
@@ -33,6 +34,7 @@ export function RichTextEditor({
   const spacingPanelId = React.useId();
   const editorRef = React.useRef<HTMLDivElement>(null);
   const spacingPopoverRef = React.useRef<HTMLDivElement>(null);
+  const spacingTriggerRef = React.useRef<HTMLButtonElement>(null);
   const savedRangeRef = React.useRef<Range | null>(null);
   const [fontFamily, setFontFamily] = React.useState("");
   const [fontSize, setFontSize] = React.useState("");
@@ -40,6 +42,11 @@ export function RichTextEditor({
   const [lineHeight, setLineHeight] = React.useState(1.5);
   const [collapsed, setCollapsed] = React.useState(defaultCollapsed);
   const [spacingPopoverOpen, setSpacingPopoverOpen] = React.useState(false);
+  const [spacingPopoverStyle, setSpacingPopoverStyle] = React.useState<React.CSSProperties>({
+    left: 12,
+    top: 12,
+    width: 270,
+  });
   const spacingControlFocusedRef = React.useRef(false);
 
   const rememberSelection = React.useCallback(() => {
@@ -79,7 +86,11 @@ export function RichTextEditor({
   React.useEffect(() => {
     if (!spacingPopoverOpen) return;
     function handlePointerDown(event: PointerEvent) {
-      if (!spacingPopoverRef.current?.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (
+        !spacingPopoverRef.current?.contains(target) &&
+        !spacingTriggerRef.current?.contains(target)
+      ) {
         setSpacingPopoverOpen(false);
       }
     }
@@ -91,6 +102,38 @@ export function RichTextEditor({
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [spacingPopoverOpen]);
+
+  React.useLayoutEffect(() => {
+    if (!spacingPopoverOpen) return;
+    function positionPopover() {
+      const trigger = spacingTriggerRef.current;
+      const popover = spacingPopoverRef.current;
+      if (!trigger || !popover) return;
+      const triggerRect = trigger.getBoundingClientRect();
+      const viewportPadding = 12;
+      const width = Math.min(270, window.innerWidth - viewportPadding * 2);
+      const height = Math.min(
+        popover.scrollHeight,
+        window.innerHeight - viewportPadding * 2
+      );
+      const left = Math.max(
+        viewportPadding,
+        Math.min(triggerRect.left, window.innerWidth - width - viewportPadding)
+      );
+      const belowTop = triggerRect.bottom + 8;
+      const top = belowTop + height <= window.innerHeight - viewportPadding
+        ? belowTop
+        : Math.max(viewportPadding, triggerRect.top - height - 8);
+      setSpacingPopoverStyle({ left, top, width });
+    }
+    positionPopover();
+    window.addEventListener("resize", positionPopover);
+    window.addEventListener("scroll", positionPopover, true);
+    return () => {
+      window.removeEventListener("resize", positionPopover);
+      window.removeEventListener("scroll", positionPopover, true);
     };
   }, [spacingPopoverOpen]);
 
@@ -108,6 +151,8 @@ export function RichTextEditor({
     fontSize?: string;
     letterSpacing?: string;
     lineHeight?: string;
+    borderRadius?: string;
+    padding?: string;
   }) {
     if (!restoreSelection()) return false;
     const selection = window.getSelection();
@@ -232,10 +277,11 @@ export function RichTextEditor({
           </label>
           <label className="flex h-9 items-center gap-1 rounded-xl border border-[#e5e5ea] bg-white px-2 shadow-sm hover:bg-slate-50" title="Cor de fundo do texto selecionado">
             <Highlighter className="h-4 w-4 text-slate-600" />
-            <input type="color" aria-label="Cor de fundo do texto" defaultValue="#fff1a8" className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0" onPointerDown={rememberSelection} onChange={(event) => wrapSelectionWithStyle({ backgroundColor: event.target.value })} />
+            <input type="color" aria-label="Cor de fundo do texto" defaultValue="#fff1a8" className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0" onPointerDown={rememberSelection} onChange={(event) => wrapSelectionWithStyle({ backgroundColor: event.target.value, borderRadius: "4px", padding: "1px 3px" })} />
           </label>
-          <div className="relative" ref={spacingPopoverRef}>
+          <div className="relative">
             <button
+              ref={spacingTriggerRef}
               type="button"
               className={`${buttonClass} h-9 border border-[#e5e5ea] bg-white shadow-sm hover:bg-slate-50`}
               title="Ajustar espaçamento"
@@ -247,12 +293,14 @@ export function RichTextEditor({
             >
               <AlignHorizontalSpaceAround className="h-4 w-4" />
             </button>
-            {spacingPopoverOpen && (
+            {spacingPopoverOpen && createPortal(
               <div
+                ref={spacingPopoverRef}
                 id={spacingPanelId}
                 role="dialog"
                 aria-label="Ajustar espaçamento do texto"
-                className="absolute left-0 top-full z-50 mt-2 w-[270px] rounded-2xl border border-[#e5e5ea] bg-white p-4 text-left shadow-[0_12px_32px_rgba(0,0,0,0.16)]"
+                style={spacingPopoverStyle}
+                className="fixed z-[100] max-h-[calc(100vh-24px)] overflow-y-auto rounded-2xl border border-[#e5e5ea] bg-white p-4 text-left shadow-[0_12px_32px_rgba(0,0,0,0.16)]"
               >
                 <div className="mb-3 flex items-center justify-between">
                   <h4 className="text-xs font-semibold text-[#1d1d1f]">Espaçamento</h4>
@@ -279,7 +327,7 @@ export function RichTextEditor({
                       max="10"
                       step="0.5"
                       value={letterSpacing}
-                      className="h-4 w-full cursor-pointer accent-[#007aff]"
+                      className="h-4 w-full cursor-pointer accent-[#1d1d1f]"
                       onPointerDown={rememberSelection}
                       onFocus={() => { spacingControlFocusedRef.current = true; }}
                       onBlur={() => {
@@ -305,7 +353,7 @@ export function RichTextEditor({
                       max="3"
                       step="0.1"
                       value={lineHeight}
-                      className="h-4 w-full cursor-pointer accent-[#007aff]"
+                      className="h-4 w-full cursor-pointer accent-[#1d1d1f]"
                       onPointerDown={rememberSelection}
                       onFocus={() => { spacingControlFocusedRef.current = true; }}
                       onBlur={() => {
@@ -320,7 +368,8 @@ export function RichTextEditor({
                     />
                   </label>
                 </div>
-              </div>
+              </div>,
+              document.body
             )}
           </div>
           <span className="mx-0.5 h-6 w-px bg-[#d1d1d6]" aria-hidden="true" />

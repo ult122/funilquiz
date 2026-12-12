@@ -33,7 +33,7 @@ function safeInlineStyle(style: string): string {
       safe.push(`border:${value}`);
     } else if (property === "border-radius" && /^(?:0|[1-9]|1[0-2])px$/i.test(value)) {
       safe.push(`border-radius:${value}`);
-    } else if (property === "padding" && /^0px 3px$/i.test(value)) {
+    } else if (property === "padding" && /^(?:0px|1px) 3px$/i.test(value)) {
       safe.push(`padding:${value}`);
     }
   }
