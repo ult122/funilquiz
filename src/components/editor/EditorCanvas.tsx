@@ -353,7 +353,7 @@ export function EditorCanvas({
                     />
                   )}
                   {selectedBreakdown.showLoadingIndicator && (
-                    <BreakdownLoadingIndicator color={theme.buttonColor} />
+                    <BreakdownLoadingIndicator color={theme.buttonColor} progress={0} />
                   )}
                   <span
                     className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold shadow-xs"

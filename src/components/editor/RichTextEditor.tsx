@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Bold, Italic, Underline, List, Palette, CaseSensitive, RotateCcw, ChevronDown, ChevronUp, AlignHorizontalSpaceAround, AlignVerticalSpaceAround, X, CircleHelp } from "lucide-react";
+import { Bold, Italic, Underline, Palette, CaseSensitive, RotateCcw, ChevronDown, ChevronUp, AlignHorizontalSpaceAround, AlignVerticalSpaceAround, X, CircleHelp } from "lucide-react";
 import { escapeHtmlText } from "@/lib/quiz/answerVariables";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 
@@ -409,9 +409,6 @@ export function RichTextEditor({
             <Palette className="h-4 w-4 text-slate-600" />
             <input type="color" aria-label="Cor do texto" defaultValue="#1f2937" className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0" onPointerDown={startColorPicker} onBlur={() => { colorPickerActiveRef.current = false; }} onChange={(event) => applyPickerColor(event.target.value)} />
           </label>
-          <button type="button" className={`${buttonClass} h-9 border border-[#e5e5ea] bg-white shadow-sm hover:bg-slate-50`} title="Lista de marcadores" aria-label="Lista de marcadores" onMouseDown={(event) => event.preventDefault()} onClick={() => applyCommand("insertUnorderedList")}>
-            <List className="h-4 w-4 text-slate-600" />
-          </button>
           <div className="relative">
             <button
               ref={spacingTriggerRef}

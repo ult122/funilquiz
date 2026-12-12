@@ -437,6 +437,35 @@ export function QuizPlayer({
     questions.find((question) => question.id === questionPath[currentIndex]) ??
     null;
   const currentBreakdown = activeBreakdowns[activeBreakdownIndex] ?? null;
+  const [breakdownLoadingProgress, setBreakdownLoadingProgress] = React.useState(0);
+  const breakdownLoadingDuration = Math.max(
+    1,
+    Math.min(120, currentBreakdown?.loadingDurationSeconds ?? 5)
+  );
+
+  React.useEffect(() => {
+    if (step !== "breakdown" || !currentBreakdown?.showLoadingIndicator) {
+      setBreakdownLoadingProgress(100);
+      return;
+    }
+
+    setBreakdownLoadingProgress(0);
+    const startedAt = Date.now();
+    const interval = window.setInterval(() => {
+      const progress = Math.min(
+        100,
+        Math.floor(((Date.now() - startedAt) / (breakdownLoadingDuration * 1000)) * 100)
+      );
+      setBreakdownLoadingProgress(progress);
+      if (progress >= 100) window.clearInterval(interval);
+    }, 50);
+
+    return () => window.clearInterval(interval);
+  }, [breakdownLoadingDuration, currentBreakdown?.id, currentBreakdown?.showLoadingIndicator, step]);
+
+  const isBreakdownLoading = Boolean(
+    currentBreakdown?.showLoadingIndicator && breakdownLoadingProgress < 100
+  );
 
   function scheduleSave(
     question: QuizQuestion,
@@ -1027,7 +1056,18 @@ export function QuizPlayer({
                   transition={{ duration: 0.2 }}
                   className="space-y-5 text-center"
                 >
-                  {currentBreakdown.imageUrl && (
+                  <h1 className={`font-bold leading-tight ${textSizes.title}`}>
+                    {currentBreakdown.titleHtml ? (
+                      <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(currentBreakdown.titleHtml, answerVariables)) }} />
+                    ) : interpolateAnswerVariables(currentBreakdown.title || "Breaking down", answerVariables)}
+                  </h1>
+                  {isBreakdownLoading && (
+                    <BreakdownLoadingIndicator
+                      color={theme.buttonColor}
+                      progress={breakdownLoadingProgress}
+                    />
+                  )}
+                  {!isBreakdownLoading && currentBreakdown.imageUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={currentBreakdown.imageUrl}
@@ -1035,12 +1075,7 @@ export function QuizPlayer({
                       className="mx-auto max-h-72 w-full rounded-xl object-cover"
                     />
                   )}
-                  <h1 className={`font-bold leading-tight ${textSizes.title}`}>
-                    {currentBreakdown.titleHtml ? (
-                      <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(currentBreakdown.titleHtml, answerVariables)) }} />
-                    ) : interpolateAnswerVariables(currentBreakdown.title || "Breaking down", answerVariables)}
-                  </h1>
-                  {currentBreakdown.description && (
+                  {!isBreakdownLoading && currentBreakdown.description && (
                     <p
                       className={`whitespace-pre-line ${textSizes.description}`}
                       style={{ color: theme.mutedTextColor }}
@@ -1050,10 +1085,7 @@ export function QuizPlayer({
                       ) : interpolateAnswerVariables(currentBreakdown.description, answerVariables)}
                     </p>
                   )}
-                  {currentBreakdown.showLoadingIndicator && (
-                    <BreakdownLoadingIndicator color={theme.buttonColor} />
-                  )}
-                  <button
+                  {!isBreakdownLoading && <button
                     type="button"
                     onClick={handleContinueBreakdown}
                     className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer"
@@ -1065,7 +1097,7 @@ export function QuizPlayer({
                   >
                     {currentBreakdown.buttonText || "Continuar"}
                     <ArrowRight className="h-4 w-4" />
-                  </button>
+                  </button>}
                 </motion.div>
               )}
 

@@ -1,4 +1,4 @@
-export function BreakdownLoadingIndicator({ color }: { color: string }) {
+export function BreakdownLoadingIndicator({ color, progress }: { color: string; progress: number }) {
   return (
     <div
       role="status"
@@ -14,13 +14,20 @@ export function BreakdownLoadingIndicator({ color }: { color: string }) {
           />
         ))}
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-black/10" aria-hidden="true">
+      <div
+        className="h-1.5 overflow-hidden rounded-full bg-black/10"
+        role="progressbar"
+        aria-label="Carregamento das informações"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={progress}
+      >
         <span
-          className="block h-full w-2/5 rounded-full breakdown-loading-bar"
-          style={{ backgroundColor: color }}
+          className="block h-full rounded-full transition-[width] duration-100 ease-linear"
+          style={{ backgroundColor: color, width: `${progress}%` }}
         />
       </div>
-      <p className="mt-2 text-xs font-medium opacity-70">Preparando seu resultado...</p>
+      <p className="mt-2 text-xs font-medium opacity-70">Preparando seu resultado... {progress}%</p>
     </div>
   );
 }

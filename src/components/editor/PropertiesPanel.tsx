@@ -1286,10 +1286,25 @@ function BreakdownProperties({
           className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-slate-900"
         />
         <span>
-          <span className="block text-xs font-medium text-slate-700">Mostrar gráfico e barra de carregamento</span>
-          <span className="mt-1 block text-[11px] leading-4 text-slate-500">Dá a impressão de que o resultado está sendo preparado.</span>
+          <span className="block text-xs font-medium text-slate-700">Mostrar carregamento antes das informações</span>
+          <span className="mt-1 block text-[11px] leading-4 text-slate-500">O título aparece primeiro. Imagem, texto extra e botão aparecem quando chegar a 100%.</span>
         </span>
       </label>
+
+      {screen.showLoadingIndicator && (
+        <label className="block">
+          <span className="mb-1 block text-xs font-medium text-slate-700">Duração do carregamento (segundos)</span>
+          <input
+            type="number"
+            min={1}
+            max={120}
+            step={1}
+            value={screen.loadingDurationSeconds ?? 5}
+            onChange={(event) => updateScreen({ loadingDurationSeconds: Math.min(120, Math.max(1, Number(event.target.value) || 1)) })}
+            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+          />
+        </label>
+      )}
 
       <label className="block">
         <span className="mb-1 block text-xs font-medium text-slate-700">

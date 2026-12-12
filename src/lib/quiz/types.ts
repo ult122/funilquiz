@@ -101,6 +101,7 @@ export interface QuizBreakdownScreen {
   imageUrl: string | null;
   buttonText: string;
   showLoadingIndicator?: boolean;
+  loadingDurationSeconds?: number;
   afterQuestionId: string | null;
   flowPosition?: { x: number; y: number };
 }
