@@ -1299,6 +1299,36 @@ function BreakdownProperties({
         }
       />
 
+      <div className="space-y-3 rounded-xl border border-slate-200 p-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <span className="block text-xs font-semibold text-slate-700">Caixas de texto extras</span>
+            <span className="mt-1 block text-[11px] text-slate-500">Adicione e escreva quantos textos quiser.</span>
+          </div>
+          <button type="button" onClick={addExtraText} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-2 text-[11px] font-medium text-white hover:bg-slate-700">
+            <Plus className="h-3.5 w-3.5" /> Adicionar caixa de texto
+          </button>
+        </div>
+        {(screen.extraTexts ?? []).map((extraText, index) => (
+          <div key={extraText.id} className="rounded-lg bg-slate-50 p-2">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[11px] font-medium text-slate-600">Texto extra {index + 1}</span>
+              <button type="button" onClick={() => updateScreen({ extraTexts: (screen.extraTexts ?? []).filter((item) => item.id !== extraText.id), contentOrder: getBreakdownContentOrder(screen).filter((key) => key !== `text:${extraText.id}`) })} className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-rose-600 hover:bg-white">
+                <Trash2 className="h-3 w-3" /> Remover
+              </button>
+            </div>
+            <RichTextEditor
+              key={`breakdown-extra-${screen.id}-${extraText.id}`}
+              label={`Texto extra ${index + 1}`}
+              value={extraText.html ?? extraText.text}
+              placeholder="Digite o texto aqui..."
+              minHeight="min-h-16"
+              onChange={(html, text) => updateScreen({ extraTexts: (screen.extraTexts ?? []).map((item) => item.id === extraText.id ? { ...item, text, html } : item) })}
+            />
+          </div>
+        ))}
+      </div>
+
       <ImageUploadField
         quizId={quizId}
         label="Imagem (opcional)"
@@ -1321,19 +1351,14 @@ function BreakdownProperties({
       <div className="space-y-2 rounded-xl border border-slate-200 p-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium text-slate-700">Ordem do conteúdo</span>
-          <button type="button" onClick={addExtraText} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50">
-            <Plus className="h-3 w-3" /> Adicionar texto
-          </button>
         </div>
-        <p className="text-[11px] leading-4 text-slate-500">Use as setas para posicionar cada texto e a imagem entre si.</p>
+        <p className="text-[11px] leading-4 text-slate-500">Use as setas para posicionar a imagem e os textos entre si.</p>
         {getBreakdownContentOrder(screen).map((key, index, order) => {
           const label = key === "image"
             ? "Imagem"
             : key === "description"
               ? "Texto principal"
               : `Texto extra ${((screen.extraTexts ?? []).findIndex((item) => `text:${item.id}` === key)) + 1}`;
-          const extraId = key.startsWith("text:") ? key.slice(5) : null;
-          const extraText = extraId ? screen.extraTexts?.find((item) => item.id === extraId) : null;
           return (
             <div key={key} className="rounded-lg bg-slate-50 p-2">
               <div className="mb-1 flex items-center justify-between">
@@ -1341,20 +1366,8 @@ function BreakdownProperties({
                 <div className="flex gap-1">
                   <button type="button" aria-label={`Mover ${label} para cima`} disabled={index === 0} onClick={() => moveContent(key, -1)} className="rounded p-1 text-slate-500 hover:bg-white disabled:opacity-30"><ArrowUp className="h-3.5 w-3.5" /></button>
                   <button type="button" aria-label={`Mover ${label} para baixo`} disabled={index === order.length - 1} onClick={() => moveContent(key, 1)} className="rounded p-1 text-slate-500 hover:bg-white disabled:opacity-30"><ArrowDown className="h-3.5 w-3.5" /></button>
-                  {extraId && <button type="button" aria-label={`Remover ${label}`} onClick={() => updateScreen({ extraTexts: (screen.extraTexts ?? []).filter((item) => item.id !== extraId), contentOrder: order.filter((item) => item !== key) })} className="rounded p-1 text-rose-500 hover:bg-white"><Trash2 className="h-3.5 w-3.5" /></button>}
                 </div>
               </div>
-              {extraText && (
-                <RichTextEditor
-                  key={`breakdown-extra-${screen.id}-${extraText.id}`}
-                  label={label}
-                  value={extraText.html ?? extraText.text}
-                  placeholder="Escreva um texto extra..."
-                  minHeight="min-h-16"
-                  defaultCollapsed
-                  onChange={(html, text) => updateScreen({ extraTexts: (screen.extraTexts ?? []).map((item) => item.id === extraId ? { ...item, text, html } : item) })}
-                />
-              )}
             </div>
           );
         })}
@@ -1374,18 +1387,32 @@ function BreakdownProperties({
       </label>
 
       {screen.showLoadingIndicator && (
-        <label className="block">
-          <span className="mb-1 block text-xs font-medium text-slate-700">Duração do carregamento (segundos)</span>
-          <input
-            type="number"
-            min={1}
-            max={120}
-            step={1}
-            value={screen.loadingDurationSeconds ?? 5}
-            onChange={(event) => updateScreen({ loadingDurationSeconds: Math.min(120, Math.max(1, Number(event.target.value) || 1)) })}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
-          />
-        </label>
+        <div className="space-y-3">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
+            <input
+              type="checkbox"
+              checked={screen.showProgressBar ?? true}
+              onChange={(event) => updateScreen({ showProgressBar: event.target.checked })}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-slate-900"
+            />
+            <span>
+              <span className="block text-xs font-medium text-slate-700">Mostrar barra de progresso</span>
+              <span className="mt-1 block text-[11px] leading-4 text-slate-500">Você pode ocultar a barra e manter a animação de carregamento.</span>
+            </span>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-slate-700">Duração do carregamento (segundos)</span>
+            <input
+              type="number"
+              min={1}
+              max={120}
+              step={1}
+              value={screen.loadingDurationSeconds ?? 5}
+              onChange={(event) => updateScreen({ loadingDurationSeconds: Math.min(120, Math.max(1, Number(event.target.value) || 1)) })}
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+            />
+          </label>
+        </div>
       )}
 
       <label className="block">

@@ -1062,13 +1062,31 @@ export function QuizPlayer({
                       <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(currentBreakdown.titleHtml, answerVariables)) }} />
                     ) : interpolateAnswerVariables(currentBreakdown.title || "Breaking down", answerVariables)}
                   </h1>
-                  {isBreakdownLoading && (
-                    <BreakdownLoadingIndicator
-                      color={theme.buttonColor}
-                      progress={breakdownLoadingProgress}
-                    />
-                  )}
-                  {!isBreakdownLoading && getBreakdownContentOrder(currentBreakdown).map((key) => {
+                  <AnimatePresence mode="wait" initial={false}>
+                    {isBreakdownLoading ? (
+                      <motion.div
+                        key="breakdown-loading"
+                        initial={{ opacity: 0, y: 5 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -3 }}
+                        transition={{ duration: 0.3, ease: "easeOut" }}
+                      >
+                        <BreakdownLoadingIndicator
+                          color={theme.buttonColor}
+                          progress={breakdownLoadingProgress}
+                          showProgressBar={currentBreakdown.showProgressBar ?? true}
+                        />
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="breakdown-content"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -3 }}
+                        transition={{ duration: 0.45, ease: "easeOut" }}
+                        className="space-y-5"
+                      >
+                    {getBreakdownContentOrder(currentBreakdown).map((key) => {
                     if (key === "image") return currentBreakdown.imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img key={key} src={currentBreakdown.imageUrl} alt={currentBreakdown.title || "Breaking down"} className="mx-auto max-h-72 w-full rounded-xl object-cover" />
@@ -1087,8 +1105,8 @@ export function QuizPlayer({
                     ) : (
                       <p key={key} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(item.text, answerVariables)}</p>
                     );
-                  })}
-                  {!isBreakdownLoading && <button
+                    })}
+                  <button
                     type="button"
                     onClick={handleContinueBreakdown}
                     className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer"
@@ -1100,7 +1118,10 @@ export function QuizPlayer({
                   >
                     {currentBreakdown.buttonText || "Continuar"}
                     <ArrowRight className="h-4 w-4" />
-                  </button>}
+                  </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </motion.div>
               )}
 
