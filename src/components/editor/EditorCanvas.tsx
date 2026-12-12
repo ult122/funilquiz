@@ -329,7 +329,7 @@ export function EditorCanvas({
                     />
                   )}
                   {selectedBreakdown.showLoadingIndicator && (
-                    <BreakdownLoadingIndicator color={theme.buttonColor} progress={0} showProgressBar={selectedBreakdown.showProgressBar ?? true} />
+                    <BreakdownLoadingIndicator color={theme.buttonColor} progress={0} />
                   )}
                   {getBreakdownContentOrder(selectedBreakdown).map((key) => {
                     if (key === "image") return selectedBreakdown.imageUrl ? (

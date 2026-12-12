@@ -1396,8 +1396,8 @@ function BreakdownProperties({
               className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-slate-900"
             />
             <span>
-              <span className="block text-xs font-medium text-slate-700">Mostrar barra de progresso</span>
-              <span className="mt-1 block text-[11px] leading-4 text-slate-500">Você pode ocultar a barra e manter a animação de carregamento.</span>
+              <span className="block text-xs font-medium text-slate-700">Manter barra de progresso após 100%</span>
+              <span className="mt-1 block text-[11px] leading-4 text-slate-500">Marcado: gráfico e barra ficam visíveis em 100%. Desmarcado: eles somem quando o carregamento termina.</span>
             </span>
           </label>
           <label className="block">
