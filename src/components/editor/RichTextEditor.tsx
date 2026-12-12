@@ -36,6 +36,9 @@ export function RichTextEditor({
   const spacingPopoverRef = React.useRef<HTMLDivElement>(null);
   const spacingTriggerRef = React.useRef<HTMLButtonElement>(null);
   const savedRangeRef = React.useRef<Range | null>(null);
+  const colorPickerActiveRef = React.useRef(false);
+  const colorTargetRef = React.useRef<{ element: HTMLSpanElement; kind: "text" | "background" } | null>(null);
+  const colorTargetKindRef = React.useRef<"text" | "background">("background");
   const [fontFamily, setFontFamily] = React.useState("");
   const [fontSize, setFontSize] = React.useState("");
   const [letterSpacing, setLetterSpacing] = React.useState(0);
@@ -50,6 +53,9 @@ export function RichTextEditor({
   const spacingControlFocusedRef = React.useRef(false);
 
   const rememberSelection = React.useCallback(() => {
+    // Native color pickers can report pointer activity against the editor while
+    // the user is dragging through the palette. Keep the original text range.
+    if (colorPickerActiveRef.current) return;
     const selection = window.getSelection();
     if (selection?.rangeCount && editorRef.current?.contains(selection.anchorNode)) {
       savedRangeRef.current = selection.getRangeAt(0).cloneRange();
@@ -78,7 +84,7 @@ export function RichTextEditor({
 
   React.useEffect(() => {
     const editor = editorRef.current;
-    if (editor && document.activeElement !== editor && !spacingControlFocusedRef.current) {
+    if (editor && document.activeElement !== editor && !spacingControlFocusedRef.current && !colorPickerActiveRef.current) {
       editor.innerHTML = sanitizeQuestionTitleHtml(value);
     }
   }, [collapsed, value]);
@@ -169,6 +175,43 @@ export function RichTextEditor({
     savedRangeRef.current = nextRange.cloneRange();
     commit();
     return true;
+  }
+
+  function startColorPicker(kind: "text" | "background") {
+    rememberSelection();
+    colorTargetRef.current = null;
+    colorPickerActiveRef.current = true;
+    colorTargetKindRef.current = kind;
+  }
+
+  function applyPickerColor(color: string) {
+    const target = colorTargetRef.current;
+    const kind = colorTargetKindRef.current;
+    if (target?.element.isConnected) {
+      if (target.kind === "text") target.element.style.color = color;
+      else target.element.style.backgroundColor = color;
+      commit();
+      return;
+    }
+
+    const styles = kind === "text"
+      ? { color }
+      : { backgroundColor: color, borderRadius: "4px", padding: "1px 3px" };
+    if (!restoreSelection()) return;
+    const selection = window.getSelection();
+    if (!selection?.rangeCount || selection.isCollapsed) return;
+    const range = selection.getRangeAt(0);
+    const wrapper = document.createElement("span");
+    Object.assign(wrapper.style, styles);
+    wrapper.appendChild(range.extractContents());
+    range.insertNode(wrapper);
+    const nextRange = document.createRange();
+    nextRange.selectNodeContents(wrapper);
+    selection.removeAllRanges();
+    selection.addRange(nextRange);
+    savedRangeRef.current = nextRange.cloneRange();
+    colorTargetRef.current = { element: wrapper, kind };
+    commit();
   }
 
   function updateSpacingStyle(
@@ -279,11 +322,11 @@ export function RichTextEditor({
           </select>
           <label className="flex h-9 items-center gap-1 rounded-xl border border-[#e5e5ea] bg-white px-2 shadow-sm hover:bg-slate-50" title="Cor do texto">
             <Palette className="h-4 w-4 text-slate-600" />
-            <input type="color" aria-label="Cor do texto" defaultValue="#1f2937" className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0" onPointerDown={rememberSelection} onChange={(event) => wrapSelectionWithStyle({ color: event.target.value })} />
+            <input type="color" aria-label="Cor do texto" defaultValue="#1f2937" className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0" onPointerDown={() => startColorPicker("text")} onBlur={() => { colorPickerActiveRef.current = false; }} onChange={(event) => applyPickerColor(event.target.value)} />
           </label>
           <label className="flex h-9 items-center gap-1 rounded-xl border border-[#e5e5ea] bg-white px-2 shadow-sm hover:bg-slate-50" title="Cor de fundo do texto selecionado">
             <Highlighter className="h-4 w-4 text-slate-600" />
-            <input type="color" aria-label="Cor de fundo do texto" defaultValue="#fff1a8" className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0" onPointerDown={rememberSelection} onChange={(event) => wrapSelectionWithStyle({ backgroundColor: event.target.value, borderRadius: "4px", padding: "1px 3px" })} />
+            <input type="color" aria-label="Cor de fundo do texto" defaultValue="#fff1a8" className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0" onPointerDown={() => startColorPicker("background")} onBlur={() => { colorPickerActiveRef.current = false; }} onChange={(event) => applyPickerColor(event.target.value)} />
           </label>
           <div className="relative">
             <button
