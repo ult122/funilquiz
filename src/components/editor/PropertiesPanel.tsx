@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import {
   CircleHelp,
   ChevronLeft,
@@ -38,6 +39,107 @@ import {
   normalizeCustomDomain,
   normalizeMetaPixelId,
 } from "@/lib/quiz/tracking";
+
+function HelpHint({ text }: { text: string }) {
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const popoverRef = React.useRef<HTMLDivElement>(null);
+  const closeTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pinnedRef = React.useRef(false);
+  const [open, setOpen] = React.useState(false);
+  const [position, setPosition] = React.useState({ top: 12, left: 12, width: 280 });
+
+  React.useLayoutEffect(() => {
+    if (!open) return;
+    const updatePosition = () => {
+      const trigger = triggerRef.current;
+      const popover = popoverRef.current;
+      if (!trigger || !popover) return;
+      const padding = 12;
+      const width = Math.max(0, Math.min(280, window.innerWidth - padding * 2));
+      const rect = trigger.getBoundingClientRect();
+      const left = Math.max(padding, Math.min(rect.left, window.innerWidth - width - padding));
+      const height = Math.min(popover.scrollHeight, window.innerHeight - padding * 2);
+      const below = rect.bottom + 8;
+      const top = below + height <= window.innerHeight - padding
+        ? below
+        : Math.max(padding, rect.top - height - 8);
+      setPosition({ top, left, width });
+    };
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (triggerRef.current?.contains(target) || popoverRef.current?.contains(target)) return;
+      pinnedRef.current = false;
+      setOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        pinnedRef.current = false;
+        setOpen(false);
+      }
+    };
+    updatePosition();
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [open]);
+
+  function cancelClose() {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = null;
+  }
+
+  function scheduleClose() {
+    cancelClose();
+    if (!pinnedRef.current) {
+      closeTimerRef.current = setTimeout(() => setOpen(false), 180);
+    }
+  }
+
+  React.useEffect(() => () => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+  }, []);
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label="Ajuda sobre a ordem do conteúdo"
+        aria-expanded={open}
+        onMouseEnter={() => { cancelClose(); setOpen(true); }}
+        onMouseLeave={scheduleClose}
+        onFocus={() => setOpen(true)}
+        onClick={() => {
+          pinnedRef.current = !pinnedRef.current;
+          setOpen(pinnedRef.current);
+        }}
+        className="inline-flex h-5 w-5 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+      >
+        <CircleHelp className="h-3.5 w-3.5" />
+      </button>
+      {open && typeof document !== "undefined" && createPortal(
+        <div
+          ref={popoverRef}
+          role="tooltip"
+          onMouseEnter={cancelClose}
+          onMouseLeave={scheduleClose}
+          style={{ top: position.top, left: position.left, width: position.width, maxHeight: "calc(100vh - 24px)" }}
+          className="fixed z-[100] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 text-xs leading-5 text-slate-600 shadow-xl"
+        >
+          {text}
+        </div>,
+        document.body
+      )}
+    </>
+  );
+}
 
 export function PropertiesPanel({
   quizId,
@@ -1300,9 +1402,9 @@ function BreakdownProperties({
 
       <div className="space-y-2 rounded-xl border border-slate-200 p-3">
         <div className="flex items-center justify-between">
-          <div>
-            <span className="block text-xs font-medium text-slate-700">Ordem do conteúdo</span>
-            <span className="mt-1 block text-[11px] text-slate-500">Reordene a imagem e adicione caixas de texto onde quiser.</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-medium text-slate-700">Ordem do conteúdo</span>
+            <HelpHint text="Reordene a imagem e adicione caixas de texto onde quiser." />
           </div>
           <button type="button" onClick={addExtraText} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-2 text-[11px] font-medium text-white hover:bg-slate-700">
             <Plus className="h-3.5 w-3.5" /> Caixa de texto
@@ -1680,9 +1782,9 @@ function QuestionProperties({
       />
       <div className="space-y-2 rounded-xl border border-slate-200 p-3">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <span className="block text-xs font-medium text-slate-700">Ordem do conteúdo</span>
-            <span className="mt-1 block text-[11px] text-slate-500">Reordene a imagem, textos e alternativas.</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-medium text-slate-700">Ordem do conteúdo</span>
+            <HelpHint text="Reordene a imagem e adicione caixas de texto onde quiser. Você também pode mover o título, a descrição e as alternativas." />
           </div>
           <button type="button" onClick={addQuestionText} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-2 text-[11px] font-medium text-white hover:bg-slate-700">
             <Plus className="h-3.5 w-3.5" /> Caixa de texto
