@@ -66,6 +66,14 @@ export function EditorCanvas({
   const spacingClass = getSpacingClass(theme.spacing);
   const cardRadius = getCardRadiusPx(theme.borderRadius);
   const btnRadius = getBorderRadiusPx(theme.borderRadius);
+  const hideContentCard = Boolean(
+    selectedQuestion?.appearance_config.hideContentCard || selectedBreakdown?.hideContentCard
+  );
+  const contentGapClass = theme.spacing === "compact"
+    ? "space-y-3"
+    : theme.spacing === "spacious"
+      ? "space-y-6"
+      : "space-y-4";
 
   const questionAnswerPreview = selectedQuestion ? (
     selectedQuestion.options.length > 0 ? (
@@ -272,13 +280,13 @@ export function EditorCanvas({
             )}
 
             <div
-              className={`w-full ${spacingClass}`}
+              className={`w-full ${selection.kind === "question" || selection.kind === "breakdown" ? hideContentCard ? contentGapClass : spacingClass : spacingClass}`}
               style={{
-                backgroundColor: theme.surfaceColor,
-                borderRadius: cardRadius,
-                borderWidth: `${theme.borderWidth}px`,
-                borderStyle: "solid",
-                borderColor: theme.borderColor,
+                backgroundColor: selection.kind === "question" || selection.kind === "breakdown" ? hideContentCard ? "transparent" : theme.surfaceColor : theme.surfaceColor,
+                borderRadius: selection.kind === "question" || selection.kind === "breakdown" ? hideContentCard ? 0 : cardRadius : cardRadius,
+                borderWidth: selection.kind === "question" || selection.kind === "breakdown" ? hideContentCard ? 0 : `${theme.borderWidth}px` : `${theme.borderWidth}px`,
+                borderStyle: selection.kind === "question" || selection.kind === "breakdown" ? hideContentCard ? "none" : "solid" : "solid",
+                borderColor: selection.kind === "question" || selection.kind === "breakdown" ? hideContentCard ? "transparent" : theme.borderColor : theme.borderColor,
               }}
             >
               {selection.kind === "welcome" ? (

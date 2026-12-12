@@ -1361,6 +1361,19 @@ function BreakdownProperties({
 
   return (
     <div className="space-y-4">
+      <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
+        <input
+          type="checkbox"
+          checked={screen.hideContentCard ?? false}
+          onChange={(event) => updateScreen({ hideContentCard: event.target.checked })}
+          className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-slate-900"
+        />
+        <span>
+          <span className="block text-xs font-medium text-slate-700">Desativar caixa do conteúdo</span>
+          <span className="mt-1 block text-[11px] leading-4 text-slate-500">Remove apenas o fundo e a borda; os elementos continuam visíveis.</span>
+        </span>
+      </label>
+
       <div>
         <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
           <Info className="h-3.5 w-3.5" />
@@ -1632,6 +1645,22 @@ function QuestionProperties({
 
   return (
     <div className="space-y-4">
+      <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
+        <input
+          type="checkbox"
+          checked={question.appearance_config.hideContentCard ?? false}
+          onChange={(event) => onChange((prev) => ({
+            ...prev,
+            appearance_config: { ...prev.appearance_config, hideContentCard: event.target.checked },
+          }))}
+          className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-slate-900"
+        />
+        <span>
+          <span className="block text-xs font-medium text-slate-700">Desativar caixa do conteúdo</span>
+          <span className="mt-1 block text-[11px] leading-4 text-slate-500">Remove apenas o fundo e a borda; pergunta, imagem e respostas continuam visíveis.</span>
+        </span>
+      </label>
+
       <div>
         <label className="block text-xs font-medium text-slate-700 mb-1">
           Tipo de pergunta

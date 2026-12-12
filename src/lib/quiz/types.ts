@@ -106,6 +106,7 @@ export interface QuizBreakdownScreen {
   imagePosition?: "above" | "below";
   contentOrder?: string[];
   extraTexts?: { id: string; text: string; html?: string }[];
+  hideContentCard?: boolean;
   afterQuestionId: string | null;
   flowPosition?: { x: number; y: number };
 }
@@ -168,6 +169,7 @@ export interface QuestionAppearanceConfig {
   mediaPosition?: "above" | "between" | "below";
   contentOrder?: string[];
   extraTexts?: { id: string; text: string; html?: string }[];
+  hideContentCard?: boolean;
   titleHtml?: string;
   descriptionHtml?: string;
   columns?: 1 | 2 | 3;

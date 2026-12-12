@@ -801,6 +801,15 @@ export function QuizPlayer({
   const cardRadius = getCardRadiusPx(theme.borderRadius);
   const btnRadius = getBorderRadiusPx(theme.borderRadius);
   const validRedirectUrl = sanitizeExternalUrl(settings.ending.redirectUrl);
+  const hideCurrentContentCard =
+    (step === "question" && currentQuestion?.appearance_config.hideContentCard) ||
+    (step === "breakdown" && currentBreakdown?.hideContentCard) ||
+    false;
+  const contentGapClass = theme.spacing === "compact"
+    ? "space-y-3"
+    : theme.spacing === "spacious"
+      ? "space-y-6"
+      : "space-y-4";
 
   return (
     <div
@@ -937,13 +946,13 @@ export function QuizPlayer({
           )}
 
           <div
-            className={`w-full shadow-md ${spacingClass}`}
+            className={`w-full ${hideCurrentContentCard ? contentGapClass : `shadow-md ${spacingClass}`}`}
             style={{
-              backgroundColor: theme.surfaceColor,
-              borderRadius: cardRadius,
-              borderWidth: `${theme.borderWidth}px`,
-              borderStyle: "solid",
-              borderColor: theme.borderColor,
+              backgroundColor: hideCurrentContentCard ? "transparent" : theme.surfaceColor,
+              borderRadius: hideCurrentContentCard ? 0 : cardRadius,
+              borderWidth: hideCurrentContentCard ? 0 : `${theme.borderWidth}px`,
+              borderStyle: hideCurrentContentCard ? "none" : "solid",
+              borderColor: hideCurrentContentCard ? "transparent" : theme.borderColor,
             }}
           >
             <AnimatePresence mode="wait">
