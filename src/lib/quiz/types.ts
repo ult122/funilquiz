@@ -102,6 +102,9 @@ export interface QuizBreakdownScreen {
   buttonText: string;
   showLoadingIndicator?: boolean;
   loadingDurationSeconds?: number;
+  imagePosition?: "above" | "below";
+  contentOrder?: string[];
+  extraTexts?: { id: string; text: string; html?: string }[];
   afterQuestionId: string | null;
   flowPosition?: { x: number; y: number };
 }

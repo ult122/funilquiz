@@ -21,6 +21,7 @@ import { formatAnswerText, validateQuestionAnswer } from "@/lib/quiz/validation"
 import { sanitizeExternalUrl } from "@/lib/utils/slug";
 import { QuestionRenderer } from "./QuestionRenderer";
 import { BreakdownLoadingIndicator } from "./BreakdownLoadingIndicator";
+import { getBreakdownContentOrder } from "@/lib/quiz/breakdown";
 import { SaveIndicator, type AutoSaveStatus } from "./SaveIndicator";
 import { buildQuestionPath, getNextQuestionId } from "@/lib/quiz/flow";
 import { calculateQuizReport } from "@/lib/quiz/results";
@@ -1067,24 +1068,26 @@ export function QuizPlayer({
                       progress={breakdownLoadingProgress}
                     />
                   )}
-                  {!isBreakdownLoading && currentBreakdown.imageUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={currentBreakdown.imageUrl}
-                      alt={currentBreakdown.title || "Breaking down"}
-                      className="mx-auto max-h-72 w-full rounded-xl object-cover"
-                    />
-                  )}
-                  {!isBreakdownLoading && currentBreakdown.description && (
-                    <p
-                      className={`whitespace-pre-line ${textSizes.description}`}
-                      style={{ color: theme.mutedTextColor }}
-                    >
-                      {currentBreakdown.descriptionHtml ? (
-                        <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(currentBreakdown.descriptionHtml, answerVariables)) }} />
-                      ) : interpolateAnswerVariables(currentBreakdown.description, answerVariables)}
-                    </p>
-                  )}
+                  {!isBreakdownLoading && getBreakdownContentOrder(currentBreakdown).map((key) => {
+                    if (key === "image") return currentBreakdown.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={key} src={currentBreakdown.imageUrl} alt={currentBreakdown.title || "Breaking down"} className="mx-auto max-h-72 w-full rounded-xl object-cover" />
+                    ) : null;
+                    if (key === "description") return currentBreakdown.description ? (
+                      <p key={key} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>
+                        {currentBreakdown.descriptionHtml ? (
+                          <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(currentBreakdown.descriptionHtml, answerVariables)) }} />
+                        ) : interpolateAnswerVariables(currentBreakdown.description, answerVariables)}
+                      </p>
+                    ) : null;
+                    const item = currentBreakdown.extraTexts?.find((extra) => `text:${extra.id}` === key);
+                    if (!item?.text) return null;
+                    return item.html ? (
+                      <div key={key} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(item.html, answerVariables)) }} />
+                    ) : (
+                      <p key={key} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(item.text, answerVariables)}</p>
+                    );
+                  })}
                   {!isBreakdownLoading && <button
                     type="button"
                     onClick={handleContinueBreakdown}

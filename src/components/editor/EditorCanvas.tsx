@@ -18,6 +18,7 @@ import {
 import type { EditorSelection } from "./QuestionSidebar";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 import { BreakdownLoadingIndicator } from "@/components/player/BreakdownLoadingIndicator";
+import { getBreakdownContentOrder } from "@/lib/quiz/breakdown";
 
 export function EditorCanvas({
   selection,
@@ -311,14 +312,6 @@ export function EditorCanvas({
                 </div>
               ) : selectedBreakdown ? (
                 <div className="space-y-4 text-center">
-                  {selectedBreakdown.imageUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={selectedBreakdown.imageUrl}
-                      alt={selectedBreakdown.title || "Breaking down"}
-                      className="mx-auto max-h-52 w-full rounded-xl object-cover"
-                    />
-                  )}
                   {selectedBreakdown.titleHtml ? (
                     <h2 className={`w-full px-2 font-bold leading-snug ${textSizes.title}`} style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(selectedBreakdown.titleHtml) }} />
                   ) : (
@@ -335,26 +328,25 @@ export function EditorCanvas({
                       className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`}
                     />
                   )}
-                  {selectedBreakdown.descriptionHtml ? (
-                    <div className={`w-full px-2 text-center ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(selectedBreakdown.descriptionHtml) }} />
-                  ) : (
-                    <textarea
-                      rows={4}
-                      value={selectedBreakdown.description}
-                      placeholder="Escreva aqui a informação que deseja mostrar..."
-                      onChange={(event) =>
-                        onUpdateBreakdown(selectedBreakdown.id, (screen) => ({
-                          ...screen,
-                          description: event.target.value,
-                        }))
-                      }
-                      className={`w-full resize-none rounded-lg bg-transparent px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.description}`}
-                      style={{ color: theme.mutedTextColor }}
-                    />
-                  )}
                   {selectedBreakdown.showLoadingIndicator && (
                     <BreakdownLoadingIndicator color={theme.buttonColor} progress={0} />
                   )}
+                  {getBreakdownContentOrder(selectedBreakdown).map((key) => {
+                    if (key === "image") return selectedBreakdown.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={key} src={selectedBreakdown.imageUrl} alt={selectedBreakdown.title || "Breaking down"} className="mx-auto max-h-52 w-full rounded-xl object-cover" />
+                    ) : null;
+                    if (key === "description") return selectedBreakdown.descriptionHtml ? (
+                      <div key={key} className={`w-full px-2 text-center ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(selectedBreakdown.descriptionHtml) }} />
+                    ) : (
+                      <textarea key={key} rows={4} value={selectedBreakdown.description} placeholder="Escreva aqui o texto principal..." onChange={(event) => onUpdateBreakdown(selectedBreakdown.id, (screen) => ({ ...screen, description: event.target.value }))} className={`w-full resize-none rounded-lg bg-transparent px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.description}`} style={{ color: theme.mutedTextColor }} />
+                    );
+                    const item = selectedBreakdown.extraTexts?.find((extra) => `text:${extra.id}` === key);
+                    if (!item) return null;
+                    return item.html ? (
+                      <div key={key} className={`w-full px-2 text-center ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(item.html) }} />
+                    ) : <p key={key} className={`w-full whitespace-pre-line px-2 ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{item.text}</p>;
+                  })}
                   <span
                     className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold shadow-xs"
                     style={{
