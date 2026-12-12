@@ -24,6 +24,7 @@ import { SaveIndicator, type AutoSaveStatus } from "./SaveIndicator";
 import { buildQuestionPath, getNextQuestionId } from "@/lib/quiz/flow";
 import { calculateQuizReport } from "@/lib/quiz/results";
 import { TrackingPixels } from "./TrackingPixels";
+import { buildAnswerVariables, interpolateAnswerVariables } from "@/lib/quiz/answerVariables";
 
 interface StoredSessionData {
   resumeToken: string;
@@ -97,6 +98,7 @@ export function QuizPlayer({
     React.useState<BreakdownHistory | null>(null);
   const [currentIndex, setCurrentIndex] = React.useState(0);
   const [answers, setAnswers] = React.useState<Record<string, QuizAnswerValue>>({});
+  const answerVariables = buildAnswerVariables(questions, answers);
   const [validationError, setValidationError] = React.useState<string | null>(null);
 
   const [consentChecked, setConsentChecked] = React.useState(
@@ -935,13 +937,13 @@ export function QuizPlayer({
                       <h1
                         className={`font-bold leading-tight ${textSizes.title}`}
                       >
-                        {settings.welcome.title}
+                        {interpolateAnswerVariables(settings.welcome.title, answerVariables)}
                       </h1>
                       <p
                         className={textSizes.description}
                         style={{ color: theme.mutedTextColor }}
                       >
-                        {settings.welcome.description}
+                        {interpolateAnswerVariables(settings.welcome.description, answerVariables)}
                       </p>
                       {settings.welcome.showQuestionCount && (
                         <p
@@ -1032,14 +1034,14 @@ export function QuizPlayer({
                     />
                   )}
                   <h1 className={`font-bold leading-tight ${textSizes.title}`}>
-                    {currentBreakdown.title || "Breaking down"}
+                    {interpolateAnswerVariables(currentBreakdown.title || "Breaking down", answerVariables)}
                   </h1>
                   {currentBreakdown.description && (
                     <p
                       className={`whitespace-pre-line ${textSizes.description}`}
                       style={{ color: theme.mutedTextColor }}
                     >
-                      {currentBreakdown.description}
+                      {interpolateAnswerVariables(currentBreakdown.description, answerVariables)}
                     </p>
                   )}
                   <button
@@ -1079,6 +1081,7 @@ export function QuizPlayer({
                     question={currentQuestion}
                     theme={theme}
                     value={answers[currentQuestion.id]}
+                    variables={answerVariables}
                     error={validationError}
                     onSelectChoice={handleSelectChoice}
                     onSelectRating={handleSelectRating}
@@ -1154,13 +1157,13 @@ export function QuizPlayer({
                     />
                   )}
                   <h2 className={`font-bold ${textSizes.title}`}>
-                    {settings.ending.title}
+                    {interpolateAnswerVariables(settings.ending.title, answerVariables)}
                   </h2>
                   <p
                     className={textSizes.description}
                     style={{ color: theme.mutedTextColor }}
                   >
-                    {settings.ending.description}
+                    {interpolateAnswerVariables(settings.ending.description, answerVariables)}
                   </p>
 
                   {settings.report.enabled && reportResult && (

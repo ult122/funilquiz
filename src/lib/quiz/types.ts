@@ -163,6 +163,8 @@ export interface QuestionAppearanceConfig {
   buttonText?: string;
   flowPosition?: { x: number; y: number };
   flowDetached?: boolean;
+  /** Chave usada para referenciar a resposta em textos com {{variavel}}. */
+  answerVariable?: string;
 }
 
 export interface QuestionBehaviorConfig {

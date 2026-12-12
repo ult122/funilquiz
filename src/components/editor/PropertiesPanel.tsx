@@ -1469,6 +1469,35 @@ function QuestionProperties({
         />
       </div>
 
+      <div className="rounded-xl border border-violet-200 bg-violet-50/50 p-3">
+        <label className="block text-xs font-medium text-slate-700 mb-1">
+          Variável desta resposta (opcional)
+        </label>
+        <input
+          type="text"
+          value={question.appearance_config.answerVariable ?? ""}
+          onChange={(event) => {
+            const variable = event.target.value
+              .trim()
+              .toLowerCase()
+              .replace(/[^a-z0-9_]/g, "")
+              .replace(/^[^a-z]+/, "");
+            onChange((prev) => ({
+              ...prev,
+              appearance_config: {
+                ...prev.appearance_config,
+                answerVariable: variable || undefined,
+              },
+            }));
+          }}
+          placeholder="ex.: elo"
+          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+        />
+        <p className="mt-1.5 text-[10px] leading-4 text-slate-500">
+          Use letras, números e _. Depois insira <code>{"{{elo}}"}</code> em perguntas, descrições, explicações ou no resultado final.
+        </p>
+      </div>
+
       <label className="flex items-center justify-between rounded-xl border border-slate-200 p-3 cursor-pointer">
         <span className="text-xs font-medium text-slate-800">
           Resposta obrigatória
