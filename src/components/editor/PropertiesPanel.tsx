@@ -31,7 +31,7 @@ import { ThemeCustomizer } from "./ThemeCustomizer";
 import { Button } from "@/components/ui/Button";
 import { wouldCreateFlowCycle } from "@/lib/quiz/flow";
 import { RichTextEditor } from "./RichTextEditor";
-import { getBreakdownContentOrder } from "@/lib/quiz/breakdown";
+import { getBreakdownContentOrder, getQuestionContentOrder } from "@/lib/quiz/breakdown";
 import {
   normalizeGoogleAdsConversionId,
   normalizeGoogleAdsConversionLabel,
@@ -1249,14 +1249,6 @@ function BreakdownProperties({
     updateScreen({ contentOrder: order });
   }
 
-  function setImagePosition(position: "above" | "below") {
-    const order = getBreakdownContentOrder(screen).filter((key) => key !== "image");
-    updateScreen({
-      imagePosition: position,
-      contentOrder: position === "above" ? ["image", ...order] : [...order, "image"],
-    });
-  }
-
   function addExtraText() {
     const id = crypto.randomUUID();
     updateScreen({
@@ -1299,36 +1291,6 @@ function BreakdownProperties({
         }
       />
 
-      <div className="space-y-3 rounded-xl border border-slate-200 p-3">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <span className="block text-xs font-semibold text-slate-700">Caixas de texto extras</span>
-            <span className="mt-1 block text-[11px] text-slate-500">Adicione e escreva quantos textos quiser.</span>
-          </div>
-          <button type="button" onClick={addExtraText} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-2 text-[11px] font-medium text-white hover:bg-slate-700">
-            <Plus className="h-3.5 w-3.5" /> Adicionar caixa de texto
-          </button>
-        </div>
-        {(screen.extraTexts ?? []).map((extraText, index) => (
-          <div key={extraText.id} className="rounded-lg bg-slate-50 p-2">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-[11px] font-medium text-slate-600">Texto extra {index + 1}</span>
-              <button type="button" onClick={() => updateScreen({ extraTexts: (screen.extraTexts ?? []).filter((item) => item.id !== extraText.id), contentOrder: getBreakdownContentOrder(screen).filter((key) => key !== `text:${extraText.id}`) })} className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-rose-600 hover:bg-white">
-                <Trash2 className="h-3 w-3" /> Remover
-              </button>
-            </div>
-            <RichTextEditor
-              key={`breakdown-extra-${screen.id}-${extraText.id}`}
-              label={`Texto extra ${index + 1}`}
-              value={extraText.html ?? extraText.text}
-              placeholder="Digite o texto aqui..."
-              minHeight="min-h-16"
-              onChange={(html, text) => updateScreen({ extraTexts: (screen.extraTexts ?? []).map((item) => item.id === extraText.id ? { ...item, text, html } : item) })}
-            />
-          </div>
-        ))}
-      </div>
-
       <ImageUploadField
         quizId={quizId}
         label="Imagem (opcional)"
@@ -1336,29 +1298,24 @@ function BreakdownProperties({
         onChange={(imageUrl) => updateScreen({ imageUrl })}
       />
 
-      <label className="block text-xs font-medium text-slate-700">
-        Posição da imagem
-        <select
-          value={screen.imagePosition ?? "above"}
-          onChange={(event) => setImagePosition(event.target.value as "above" | "below")}
-          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs"
-        >
-          <option value="above">Acima dos textos</option>
-          <option value="below">Abaixo dos textos</option>
-        </select>
-      </label>
-
       <div className="space-y-2 rounded-xl border border-slate-200 p-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-slate-700">Ordem do conteúdo</span>
+          <div>
+            <span className="block text-xs font-medium text-slate-700">Ordem do conteúdo</span>
+            <span className="mt-1 block text-[11px] text-slate-500">Reordene a imagem e adicione caixas de texto onde quiser.</span>
+          </div>
+          <button type="button" onClick={addExtraText} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-2 text-[11px] font-medium text-white hover:bg-slate-700">
+            <Plus className="h-3.5 w-3.5" /> Caixa de texto
+          </button>
         </div>
-        <p className="text-[11px] leading-4 text-slate-500">Use as setas para posicionar a imagem e os textos entre si.</p>
         {getBreakdownContentOrder(screen).map((key, index, order) => {
           const label = key === "image"
             ? "Imagem"
             : key === "description"
               ? "Texto principal"
               : `Texto extra ${((screen.extraTexts ?? []).findIndex((item) => `text:${item.id}` === key)) + 1}`;
+          const extraId = key.startsWith("text:") ? key.slice(5) : null;
+          const extraText = extraId ? screen.extraTexts?.find((item) => item.id === extraId) : null;
           return (
             <div key={key} className="rounded-lg bg-slate-50 p-2">
               <div className="mb-1 flex items-center justify-between">
@@ -1366,8 +1323,19 @@ function BreakdownProperties({
                 <div className="flex gap-1">
                   <button type="button" aria-label={`Mover ${label} para cima`} disabled={index === 0} onClick={() => moveContent(key, -1)} className="rounded p-1 text-slate-500 hover:bg-white disabled:opacity-30"><ArrowUp className="h-3.5 w-3.5" /></button>
                   <button type="button" aria-label={`Mover ${label} para baixo`} disabled={index === order.length - 1} onClick={() => moveContent(key, 1)} className="rounded p-1 text-slate-500 hover:bg-white disabled:opacity-30"><ArrowDown className="h-3.5 w-3.5" /></button>
+                  {extraId && <button type="button" aria-label={`Remover ${label}`} onClick={() => updateScreen({ extraTexts: (screen.extraTexts ?? []).filter((item) => item.id !== extraId), contentOrder: order.filter((item) => item !== key) })} className="rounded p-1 text-rose-500 hover:bg-white"><Trash2 className="h-3.5 w-3.5" /></button>}
                 </div>
               </div>
+              {extraText && (
+                <RichTextEditor
+                  key={`breakdown-extra-${screen.id}-${extraText.id}`}
+                  label={label}
+                  value={extraText.html ?? extraText.text}
+                  placeholder="Digite o texto aqui..."
+                  minHeight="min-h-16"
+                  onChange={(html, text) => updateScreen({ extraTexts: (screen.extraTexts ?? []).map((item) => item.id === extraId ? { ...item, text, html } : item) })}
+                />
+              )}
             </div>
           );
         })}
@@ -1466,6 +1434,30 @@ function QuestionProperties({
 }) {
   const meta = QUESTION_TYPE_META[question.type];
   const [showFloatingHelp, setShowFloatingHelp] = React.useState(false);
+
+  function moveQuestionContent(key: string, direction: -1 | 1) {
+    const order = getQuestionContentOrder(question);
+    const index = order.indexOf(key);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= order.length) return;
+    [order[index], order[target]] = [order[target], order[index]];
+    onChange((prev) => ({
+      ...prev,
+      appearance_config: { ...prev.appearance_config, contentOrder: order },
+    }));
+  }
+
+  function addQuestionText() {
+    const id = crypto.randomUUID();
+    onChange((prev) => ({
+      ...prev,
+      appearance_config: {
+        ...prev.appearance_config,
+        extraTexts: [...(prev.appearance_config.extraTexts ?? []), { id, text: "" }],
+        contentOrder: [...getQuestionContentOrder(prev), `text:${id}`],
+      },
+    }));
+  }
 
   function handleTypeChange(nextType: QuestionType) {
     const nextMeta = QUESTION_TYPE_META[nextType];
@@ -1686,14 +1678,44 @@ function QuestionProperties({
         value={question.media_url}
         onChange={(url) => onChange((prev) => ({ ...prev, media_url: url }))}
       />
-      <label className="block text-xs font-medium text-slate-700">
-        Posição da imagem
-        <select value={question.appearance_config.mediaPosition ?? "above"} onChange={(e) => onChange((prev) => ({ ...prev, appearance_config: { ...prev.appearance_config, mediaPosition: e.target.value as "above" | "between" | "below" } }))} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs">
-          <option value="above">Acima da pergunta</option>
-          <option value="between">Entre pergunta e respostas</option>
-          <option value="below">Abaixo das respostas</option>
-        </select>
-      </label>
+      <div className="space-y-2 rounded-xl border border-slate-200 p-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <span className="block text-xs font-medium text-slate-700">Ordem do conteúdo</span>
+            <span className="mt-1 block text-[11px] text-slate-500">Reordene a imagem, textos e alternativas.</span>
+          </div>
+          <button type="button" onClick={addQuestionText} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-2 text-[11px] font-medium text-white hover:bg-slate-700">
+            <Plus className="h-3.5 w-3.5" /> Caixa de texto
+          </button>
+        </div>
+        {getQuestionContentOrder(question).map((key, index, order) => {
+          const extraId = key.startsWith("text:") ? key.slice(5) : null;
+          const extraText = extraId ? question.appearance_config.extraTexts?.find((item) => item.id === extraId) : null;
+          const label = key === "image" ? "Imagem" : key === "title" ? "Título" : key === "description" ? "Descrição" : key === "answers" ? "Alternativas / resposta" : `Texto extra ${(question.appearance_config.extraTexts ?? []).findIndex((item) => `text:${item.id}` === key) + 1}`;
+          return (
+            <div key={key} className="rounded-lg bg-slate-50 p-2">
+              <div className="mb-1 flex items-center justify-between">
+                <span className="text-[11px] font-medium text-slate-600">{label}</span>
+                <div className="flex gap-1">
+                  <button type="button" aria-label={`Mover ${label} para cima`} disabled={index === 0} onClick={() => moveQuestionContent(key, -1)} className="rounded p-1 text-slate-500 hover:bg-white disabled:opacity-30"><ArrowUp className="h-3.5 w-3.5" /></button>
+                  <button type="button" aria-label={`Mover ${label} para baixo`} disabled={index === order.length - 1} onClick={() => moveQuestionContent(key, 1)} className="rounded p-1 text-slate-500 hover:bg-white disabled:opacity-30"><ArrowDown className="h-3.5 w-3.5" /></button>
+                  {extraId && <button type="button" aria-label={`Remover ${label}`} onClick={() => onChange((prev) => ({ ...prev, appearance_config: { ...prev.appearance_config, extraTexts: (prev.appearance_config.extraTexts ?? []).filter((item) => item.id !== extraId), contentOrder: order.filter((item) => item !== key) } }))} className="rounded p-1 text-rose-500 hover:bg-white"><Trash2 className="h-3.5 w-3.5" /></button>}
+                </div>
+              </div>
+              {extraText && (
+                <RichTextEditor
+                  key={`question-extra-${question.id}-${extraText.id}`}
+                  label={label}
+                  value={extraText.html ?? extraText.text}
+                  placeholder="Digite o texto aqui..."
+                  minHeight="min-h-16"
+                  onChange={(html, text) => onChange((prev) => ({ ...prev, appearance_config: { ...prev.appearance_config, extraTexts: (prev.appearance_config.extraTexts ?? []).map((item) => item.id === extraId ? { ...item, text, html } : item) } }))}
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
 
       {/* Alternativas */}
       {meta.hasOptions && (

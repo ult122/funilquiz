@@ -166,6 +166,8 @@ export interface QuestionValidationConfig {
 export interface QuestionAppearanceConfig {
   imagePosition?: "top" | "left" | "right";
   mediaPosition?: "above" | "between" | "below";
+  contentOrder?: string[];
+  extraTexts?: { id: string; text: string; html?: string }[];
   titleHtml?: string;
   descriptionHtml?: string;
   columns?: 1 | 2 | 3;

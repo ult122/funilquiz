@@ -18,7 +18,7 @@ import {
 import type { EditorSelection } from "./QuestionSidebar";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 import { BreakdownLoadingIndicator } from "@/components/player/BreakdownLoadingIndicator";
-import { getBreakdownContentOrder } from "@/lib/quiz/breakdown";
+import { getBreakdownContentOrder, getQuestionContentOrder } from "@/lib/quiz/breakdown";
 
 export function EditorCanvas({
   selection,
@@ -66,6 +66,100 @@ export function EditorCanvas({
   const spacingClass = getSpacingClass(theme.spacing);
   const cardRadius = getCardRadiusPx(theme.borderRadius);
   const btnRadius = getBorderRadiusPx(theme.borderRadius);
+
+  const questionAnswerPreview = selectedQuestion ? (
+    selectedQuestion.options.length > 0 ? (
+                    <div
+                      className={`grid gap-2.5 ${
+                        selectedQuestion.type === "image_choice"
+                          ? "grid-cols-2"
+                          : "grid-cols-1"
+                      }`}
+                    >
+                      {selectedQuestion.options.map((opt) => {
+                        const isPicked = previewSelected.includes(opt.id);
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() =>
+                              setPreviewSelected((prev) =>
+                                selectedQuestion.type === "multiple_choice"
+                                  ? prev.includes(opt.id)
+                                    ? prev.filter((x) => x !== opt.id)
+                                    : [...prev, opt.id]
+                                  : [opt.id]
+                              )
+                            }
+                            className={`flex items-center gap-3 p-3.5 text-left transition-all cursor-pointer ${textSizes.option}`}
+                            style={{
+                              borderRadius:
+                                theme.optionStyle === "pill"
+                                  ? "9999px"
+                                  : btnRadius,
+                              borderWidth: "1px",
+                              borderStyle: "solid",
+                              borderColor: isPicked
+                                ? theme.buttonColor
+                                : theme.borderColor,
+                              backgroundColor: isPicked
+                                ? `${theme.buttonColor}15`
+                                : "transparent",
+                            }}
+                          >
+                            {opt.image_url && (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={opt.image_url}
+                                alt={opt.label}
+                                className="h-12 w-12 rounded-lg object-cover shrink-0"
+                              />
+                            )}
+                            <span className="flex-1 font-medium">{opt.label}</span>
+                            {isPicked && (
+                              <Check
+                                className="h-4 w-4 shrink-0"
+                                style={{ color: theme.buttonColor }}
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : selectedQuestion.type === "rating" ? (
+                    <div className="flex flex-wrap justify-center gap-2 pt-1">
+                      {Array.from(
+                        { length: selectedQuestion.validation_config.ratingMax ?? 5 },
+                        (_, i) => i + 1
+                      ).map((num) => (
+                        <span
+                          key={num}
+                          className="flex h-11 w-11 items-center justify-center font-semibold border"
+                          style={{
+                            borderRadius: btnRadius,
+                            borderColor: theme.borderColor,
+                          }}
+                        >
+                          {num}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <input
+                      type="text"
+                      disabled
+                      placeholder={
+                        selectedQuestion.validation_config.placeholder ||
+                        "Campo de resposta do participante..."
+                      }
+                      className="w-full px-4 py-3 text-sm bg-transparent border opacity-75"
+                      style={{
+                        borderRadius: btnRadius,
+                        borderColor: theme.borderColor,
+                      }}
+                    />
+                  )
+  ) : null;
 
   return (
     <section className="flex h-full flex-col overflow-hidden bg-[#f0f1f4]">
@@ -365,156 +459,28 @@ export function EditorCanvas({
                     theme.questionLayout === "centered" ? "text-center" : "text-left"
                   }`}
                 >
-                  {selectedQuestion.media_url && (selectedQuestion.appearance_config.mediaPosition ?? "above") === "above" && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={selectedQuestion.media_url}
-                      alt={selectedQuestion.title}
-                      className="w-full max-h-52 rounded-xl object-cover"
-                    />
-                  )}
-
-                  {selectedQuestion.appearance_config.titleHtml ? (
-                    <h2 className={`w-full px-1 font-bold leading-snug ${textSizes.title}`} style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(selectedQuestion.appearance_config.titleHtml) }} />
-                  ) : (
-                    <input
-                      type="text"
-                      value={selectedQuestion.title}
-                      onChange={(e) =>
-                        onUpdateQuestion(selectedQuestion.id, (prev) => ({
-                          ...prev,
-                          title: e.target.value,
-                          appearance_config: { ...prev.appearance_config, titleHtml: undefined },
-                        }))
-                      }
-                      className={`w-full rounded-lg bg-transparent px-1 font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${
-                        theme.questionLayout === "centered" ? "text-center" : "text-left"
-                      } ${textSizes.title}`}
-                    />
-                  )}
-
-                  {selectedQuestion.media_url && selectedQuestion.appearance_config.mediaPosition === "between" && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={selectedQuestion.media_url} alt={selectedQuestion.title} className="w-full max-h-52 rounded-xl object-cover" />
-                  )}
-
-                  {selectedQuestion.appearance_config.descriptionHtml ? (
-                    <div className={`w-full px-1 ${theme.questionLayout === "centered" ? "text-center" : "text-left"} ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(selectedQuestion.appearance_config.descriptionHtml) }} />
-                  ) : (
-                    <textarea
-                      rows={2}
-                      value={selectedQuestion.description ?? ""}
-                      placeholder="Clique para adicionar uma descrição..."
-                      onChange={(e) =>
-                        onUpdateQuestion(selectedQuestion.id, (prev) => ({
-                          ...prev,
-                          description: e.target.value || null,
-                        }))
-                      }
-                      className={`w-full resize-none rounded-lg bg-transparent px-1 outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${
-                        theme.questionLayout === "centered" ? "text-center" : "text-left"
-                      } ${textSizes.description}`}
-                      style={{ color: theme.mutedTextColor }}
-                    />
-                  )}
-
-                  {/* Renderização interativa de prévia */}
-                  {selectedQuestion.options.length > 0 ? (
-                    <div
-                      className={`grid gap-2.5 ${
-                        selectedQuestion.type === "image_choice"
-                          ? "grid-cols-2"
-                          : "grid-cols-1"
-                      }`}
-                    >
-                      {selectedQuestion.options.map((opt) => {
-                        const isPicked = previewSelected.includes(opt.id);
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() =>
-                              setPreviewSelected((prev) =>
-                                selectedQuestion.type === "multiple_choice"
-                                  ? prev.includes(opt.id)
-                                    ? prev.filter((x) => x !== opt.id)
-                                    : [...prev, opt.id]
-                                  : [opt.id]
-                              )
-                            }
-                            className={`flex items-center gap-3 p-3.5 text-left transition-all cursor-pointer ${textSizes.option}`}
-                            style={{
-                              borderRadius:
-                                theme.optionStyle === "pill"
-                                  ? "9999px"
-                                  : btnRadius,
-                              borderWidth: "1px",
-                              borderStyle: "solid",
-                              borderColor: isPicked
-                                ? theme.buttonColor
-                                : theme.borderColor,
-                              backgroundColor: isPicked
-                                ? `${theme.buttonColor}15`
-                                : "transparent",
-                            }}
-                          >
-                            {opt.image_url && (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={opt.image_url}
-                                alt={opt.label}
-                                className="h-12 w-12 rounded-lg object-cover shrink-0"
-                              />
-                            )}
-                            <span className="flex-1 font-medium">{opt.label}</span>
-                            {isPicked && (
-                              <Check
-                                className="h-4 w-4 shrink-0"
-                                style={{ color: theme.buttonColor }}
-                              />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : selectedQuestion.type === "rating" ? (
-                    <div className="flex flex-wrap justify-center gap-2 pt-1">
-                      {Array.from(
-                        { length: selectedQuestion.validation_config.ratingMax ?? 5 },
-                        (_, i) => i + 1
-                      ).map((num) => (
-                        <span
-                          key={num}
-                          className="flex h-11 w-11 items-center justify-center font-semibold border"
-                          style={{
-                            borderRadius: btnRadius,
-                            borderColor: theme.borderColor,
-                          }}
-                        >
-                          {num}
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <input
-                      type="text"
-                      disabled
-                      placeholder={
-                        selectedQuestion.validation_config.placeholder ||
-                        "Campo de resposta do participante..."
-                      }
-                      className="w-full px-4 py-3 text-sm bg-transparent border opacity-75"
-                      style={{
-                        borderRadius: btnRadius,
-                        borderColor: theme.borderColor,
-                      }}
-                    />
-                  )}
-
-                  {selectedQuestion.media_url && selectedQuestion.appearance_config.mediaPosition === "below" && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={selectedQuestion.media_url} alt={selectedQuestion.title} className="w-full max-h-52 rounded-xl object-cover" />
-                  )}
+                  {getQuestionContentOrder(selectedQuestion).map((key) => {
+                    if (key === "title") return selectedQuestion.appearance_config.titleHtml ? (
+                      <h2 key={key} className={`w-full px-1 font-bold leading-snug ${textSizes.title}`} style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(selectedQuestion.appearance_config.titleHtml) }} />
+                    ) : (
+                      <input key={key} type="text" value={selectedQuestion.title} onChange={(e) => onUpdateQuestion(selectedQuestion.id, (prev) => ({ ...prev, title: e.target.value, appearance_config: { ...prev.appearance_config, titleHtml: undefined } }))} className={`w-full rounded-lg bg-transparent px-1 font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${theme.questionLayout === "centered" ? "text-center" : "text-left"} ${textSizes.title}`} />
+                    );
+                    if (key === "description") return selectedQuestion.appearance_config.descriptionHtml ? (
+                      <div key={key} className={`w-full px-1 ${theme.questionLayout === "centered" ? "text-center" : "text-left"} ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(selectedQuestion.appearance_config.descriptionHtml) }} />
+                    ) : (
+                      <textarea key={key} rows={2} value={selectedQuestion.description ?? ""} placeholder="Clique para adicionar uma descri??o..." onChange={(e) => onUpdateQuestion(selectedQuestion.id, (prev) => ({ ...prev, description: e.target.value || null }))} className={`w-full resize-none rounded-lg bg-transparent px-1 outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${theme.questionLayout === "centered" ? "text-center" : "text-left"} ${textSizes.description}`} style={{ color: theme.mutedTextColor }} />
+                    );
+                    if (key === "image") return selectedQuestion.media_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={key} src={selectedQuestion.media_url} alt={selectedQuestion.title} className="w-full max-h-52 rounded-xl object-cover" />
+                    ) : null;
+                    if (key === "answers") return <React.Fragment key={key}>{questionAnswerPreview}</React.Fragment>;
+                    const item = selectedQuestion.appearance_config.extraTexts?.find((extra) => `text:${extra.id}` === key);
+                    if (!item) return null;
+                    return item.html ? (
+                      <div key={key} className={`w-full px-1 ${theme.questionLayout === "centered" ? "text-center" : "text-left"} ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(item.html) }} />
+                    ) : <p key={key} className={`w-full whitespace-pre-line px-1 ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{item.text}</p>;
+                  })}
 
                   <div className="pt-2 flex justify-end">
                     <span

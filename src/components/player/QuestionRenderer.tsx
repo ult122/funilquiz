@@ -9,6 +9,7 @@ import type {
 } from "@/lib/quiz/types";
 import { getBorderRadiusPx, getTextSizeClasses } from "@/lib/quiz/themeStyles";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
+import { getQuestionContentOrder } from "@/lib/quiz/breakdown";
 import { interpolateAnswerVariables, interpolateAnswerVariablesInHtml, type QuizAnswerVariables } from "@/lib/quiz/answerVariables";
 
 export function QuestionRenderer({
@@ -50,52 +51,8 @@ export function QuestionRenderer({
 
   const isMultiple = question.type === "multiple_choice";
 
-  return (
-    <div
-      className={`space-y-4 ${
-        theme.questionLayout === "centered" ? "text-center" : "text-left"
-      }`}
-    >
-      {question.media_url && (question.appearance_config.mediaPosition ?? "above") === "above" && (
-        <div className="overflow-hidden rounded-xl">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={question.media_url}
-            alt={question.title}
-            className="w-full max-h-60 object-cover"
-          />
-        </div>
-      )}
-
-      <div>
-        <h2 className={`font-bold leading-snug ${textSizes.title}`}>
-          {titleHtml ? <span dangerouslySetInnerHTML={{ __html: titleHtml }} /> : interpolateAnswerVariables(question.title, variables)}
-          {question.required && (
-            <span className="ml-1 text-rose-500" aria-hidden="true">
-              *
-            </span>
-          )}
-        </h2>
-        {descriptionHtml ? (
-          <div className={`mt-2 leading-relaxed ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: descriptionHtml }} />
-        ) : question.description && (
-          <p
-            className={`mt-2 leading-relaxed ${textSizes.description}`}
-            style={{ color: theme.mutedTextColor }}
-          >
-            {interpolateAnswerVariables(question.description, variables)}
-          </p>
-        )}
-      </div>
-
-      {question.media_url && question.appearance_config.mediaPosition === "between" && (
-        <div className="overflow-hidden rounded-xl">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={question.media_url} alt={question.title} className="w-full max-h-60 object-cover" />
-        </div>
-      )}
-
-      {/* Opções (única, múltipla, com imagem ou alternativas ilustradas) */}
+  const answerContent = (
+    <>
       {isChoice && (
         <div
           className={`grid gap-2.5 pt-1 ${
@@ -294,18 +251,43 @@ export function QuestionRenderer({
         />
       )}
 
-      {question.media_url && question.appearance_config.mediaPosition === "below" && (
-        <div className="overflow-hidden rounded-xl">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={question.media_url} alt={question.title} className="w-full max-h-60 object-cover" />
-        </div>
-      )}
+    </>
+  );
 
-      {error && (
-        <p className="text-sm font-medium text-rose-600" role="alert">
-          {error}
-        </p>
-      )}
+  return (
+    <div
+      className={`space-y-4 ${
+        theme.questionLayout === "centered" ? "text-center" : "text-left"
+      }`}
+    >
+      {getQuestionContentOrder(question).map((key) => {
+        if (key === "title") return (
+          <h2 key={key} className={`font-bold leading-snug ${textSizes.title}`}>
+            {titleHtml ? <span dangerouslySetInnerHTML={{ __html: titleHtml }} /> : interpolateAnswerVariables(question.title, variables)}
+            {question.required && <span className="ml-1 text-rose-500" aria-hidden="true">*</span>}
+          </h2>
+        );
+        if (key === "description") return descriptionHtml ? (
+          <div key={key} className={`leading-relaxed ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: descriptionHtml }} />
+        ) : question.description ? (
+          <p key={key} className={`leading-relaxed ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(question.description, variables)}</p>
+        ) : null;
+        if (key === "image") return question.media_url ? (
+          <div key={key} className="overflow-hidden rounded-xl">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={question.media_url} alt={question.title} className="w-full max-h-60 object-cover" />
+          </div>
+        ) : null;
+        if (key === "answers") return <React.Fragment key={key}>{answerContent}</React.Fragment>;
+        const item = question.appearance_config.extraTexts?.find((extra) => `text:${extra.id}` === key);
+        if (!item?.text) return null;
+        return item.html ? (
+          <div key={key} className={`leading-relaxed ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(item.html, variables)) }} />
+        ) : (
+          <p key={key} className={`whitespace-pre-line leading-relaxed ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(item.text, variables)}</p>
+        );
+      })}
+      {error && <p className="text-sm font-medium text-rose-600" role="alert">{error}</p>}
     </div>
   );
 }
