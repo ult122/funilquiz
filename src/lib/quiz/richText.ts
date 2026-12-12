@@ -60,12 +60,13 @@ export function sanitizeQuestionTitleHtml(value: string): string {
   // A non-greedy span regex stops at the inner closing tag and can drop the
   // background color when font size is applied inside a highlighted phrase.
   const output: string[] = [];
-  const openTags: Array<"span" | "b" | "i" | "u"> = [];
+  type AllowedTag = "span" | "b" | "i" | "u" | "ul" | "ol" | "li";
+  const openTags: AllowedTag[] = [];
   const tagPattern = /<\/?([a-z][\w:-]*)\b([^>]*)>/gi;
   let cursor = 0;
   let match: RegExpExecArray | null;
 
-  function closeThrough(tag: "span" | "b" | "i" | "u") {
+  function closeThrough(tag: AllowedTag) {
     const index = openTags.lastIndexOf(tag);
     if (index < 0) return;
     while (openTags.length > index) output.push(`</${openTags.pop()!}>`);
@@ -82,14 +83,18 @@ export function sanitizeQuestionTitleHtml(value: string): string {
       if (!closing) output.push("<br>");
       continue;
     }
-    if (name === "span" || name === "b" || name === "strong" || name === "i" || name === "em" || name === "u") {
-      const tag = (name === "strong" ? "b" : name === "em" ? "i" : name) as "span" | "b" | "i" | "u";
+    if (name === "span" || name === "b" || name === "strong" || name === "i" || name === "em" || name === "u" || name === "ul" || name === "ol" || name === "li") {
+      const tag = (name === "strong" ? "b" : name === "em" ? "i" : name) as AllowedTag;
       if (closing) {
         closeThrough(tag);
       } else {
         if (tag === "span") {
           const style = attributes.match(/\bstyle\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
           output.push(`<span${safeInlineStyle(style)}>`);
+        } else if (tag === "ul") {
+          output.push('<ul style="list-style-type:disc;padding-left:1.25rem">');
+        } else if (tag === "ol") {
+          output.push('<ol style="list-style-type:decimal;padding-left:1.25rem">');
         } else {
           output.push(`<${tag}>`);
         }

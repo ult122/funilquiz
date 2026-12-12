@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Bold, Italic, Underline, Highlighter, Palette, CaseSensitive, RotateCcw, ChevronDown, ChevronUp, AlignHorizontalSpaceAround, AlignVerticalSpaceAround, X, CircleHelp } from "lucide-react";
+import { Bold, Italic, Underline, List, Palette, CaseSensitive, RotateCcw, ChevronDown, ChevronUp, AlignHorizontalSpaceAround, AlignVerticalSpaceAround, X, CircleHelp } from "lucide-react";
 import { escapeHtmlText } from "@/lib/quiz/answerVariables";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 
@@ -40,8 +40,7 @@ export function RichTextEditor({
   const helpTimerRef = React.useRef<number | null>(null);
   const savedRangeRef = React.useRef<Range | null>(null);
   const colorPickerActiveRef = React.useRef(false);
-  const colorTargetRef = React.useRef<{ element: HTMLSpanElement; kind: "text" | "background" } | null>(null);
-  const colorTargetKindRef = React.useRef<"text" | "background">("background");
+  const colorTargetRef = React.useRef<HTMLSpanElement | null>(null);
   const [fontFamily, setFontFamily] = React.useState("");
   const [fontSize, setFontSize] = React.useState("");
   const [letterSpacing, setLetterSpacing] = React.useState(0);
@@ -210,7 +209,6 @@ export function RichTextEditor({
 
   function wrapSelectionWithStyle(styles: {
     color?: string;
-    backgroundColor?: string;
     fontFamily?: string;
     fontSize?: string;
     letterSpacing?: string;
@@ -235,32 +233,26 @@ export function RichTextEditor({
     return true;
   }
 
-  function startColorPicker(kind: "text" | "background") {
+  function startColorPicker() {
     rememberSelection();
     colorTargetRef.current = null;
     colorPickerActiveRef.current = true;
-    colorTargetKindRef.current = kind;
   }
 
   function applyPickerColor(color: string) {
     const target = colorTargetRef.current;
-    const kind = colorTargetKindRef.current;
-    if (target?.element.isConnected) {
-      if (target.kind === "text") target.element.style.color = color;
-      else target.element.style.backgroundColor = color;
+    if (target?.isConnected) {
+      target.style.color = color;
       commit();
       return;
     }
 
-    const styles = kind === "text"
-      ? { color }
-      : { backgroundColor: color, borderRadius: "4px" };
     if (!restoreSelection()) return;
     const selection = window.getSelection();
     if (!selection?.rangeCount || selection.isCollapsed) return;
     const range = selection.getRangeAt(0);
     const wrapper = document.createElement("span");
-    Object.assign(wrapper.style, styles);
+    wrapper.style.color = color;
     wrapper.appendChild(range.extractContents());
     range.insertNode(wrapper);
     const nextRange = document.createRange();
@@ -268,7 +260,7 @@ export function RichTextEditor({
     selection.removeAllRanges();
     selection.addRange(nextRange);
     savedRangeRef.current = nextRange.cloneRange();
-    colorTargetRef.current = { element: wrapper, kind };
+    colorTargetRef.current = wrapper;
     commit();
   }
 
@@ -415,12 +407,11 @@ export function RichTextEditor({
           </select>
           <label className="flex h-9 items-center gap-1 rounded-xl border border-[#e5e5ea] bg-white px-2 shadow-sm hover:bg-slate-50" title="Cor do texto">
             <Palette className="h-4 w-4 text-slate-600" />
-            <input type="color" aria-label="Cor do texto" defaultValue="#1f2937" className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0" onPointerDown={() => startColorPicker("text")} onBlur={() => { colorPickerActiveRef.current = false; }} onChange={(event) => applyPickerColor(event.target.value)} />
+            <input type="color" aria-label="Cor do texto" defaultValue="#1f2937" className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0" onPointerDown={startColorPicker} onBlur={() => { colorPickerActiveRef.current = false; }} onChange={(event) => applyPickerColor(event.target.value)} />
           </label>
-          <label className="flex h-9 items-center gap-1 rounded-xl border border-[#e5e5ea] bg-white px-2 shadow-sm hover:bg-slate-50" title="Cor de fundo do texto selecionado">
-            <Highlighter className="h-4 w-4 text-slate-600" />
-            <input type="color" aria-label="Cor de fundo do texto" defaultValue="#fff1a8" className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0" onPointerDown={() => startColorPicker("background")} onBlur={() => { colorPickerActiveRef.current = false; }} onChange={(event) => applyPickerColor(event.target.value)} />
-          </label>
+          <button type="button" className={`${buttonClass} h-9 border border-[#e5e5ea] bg-white shadow-sm hover:bg-slate-50`} title="Lista de marcadores" aria-label="Lista de marcadores" onMouseDown={(event) => event.preventDefault()} onClick={() => applyCommand("insertUnorderedList")}>
+            <List className="h-4 w-4 text-slate-600" />
+          </button>
           <div className="relative">
             <button
               ref={spacingTriggerRef}
