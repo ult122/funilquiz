@@ -31,6 +31,8 @@ function safeInlineStyle(style: string): string {
       if (spacing >= 1 && spacing <= 3) safe.push(`line-height:${value}`);
     } else if (property === "border" && new RegExp(`^1px solid ${SAFE_COLOR}$`, "i").test(value)) {
       safe.push(`border:${value}`);
+    } else if (property === "border-radius" && /^(?:0|[1-9]|1[0-2])px$/i.test(value)) {
+      safe.push(`border-radius:${value}`);
     }
   }
   return safe.length ? ` style="${safe.join(";")}"` : "";

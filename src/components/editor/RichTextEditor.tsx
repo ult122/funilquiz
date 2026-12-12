@@ -35,6 +35,9 @@ export function RichTextEditor({
   const editorRef = React.useRef<HTMLDivElement>(null);
   const spacingPopoverRef = React.useRef<HTMLDivElement>(null);
   const spacingTriggerRef = React.useRef<HTMLButtonElement>(null);
+  const helpTriggerRef = React.useRef<HTMLButtonElement>(null);
+  const helpPopoverRef = React.useRef<HTMLSpanElement>(null);
+  const helpTimerRef = React.useRef<number | null>(null);
   const savedRangeRef = React.useRef<Range | null>(null);
   const colorPickerActiveRef = React.useRef(false);
   const colorTargetRef = React.useRef<{ element: HTMLSpanElement; kind: "text" | "background" } | null>(null);
@@ -45,6 +48,7 @@ export function RichTextEditor({
   const [lineHeight, setLineHeight] = React.useState(1.5);
   const [collapsed, setCollapsed] = React.useState(defaultCollapsed);
   const [helpOpen, setHelpOpen] = React.useState(false);
+  const [helpPopoverStyle, setHelpPopoverStyle] = React.useState<React.CSSProperties>({ left: 12, top: 12, width: 288 });
   const [spacingPopoverOpen, setSpacingPopoverOpen] = React.useState(false);
   const [spacingPopoverStyle, setSpacingPopoverStyle] = React.useState<React.CSSProperties>({
     left: 12,
@@ -111,6 +115,59 @@ export function RichTextEditor({
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [spacingPopoverOpen]);
+
+  React.useLayoutEffect(() => {
+    if (!helpOpen) return;
+    function positionHelp() {
+      const trigger = helpTriggerRef.current;
+      const popover = helpPopoverRef.current;
+      if (!trigger || !popover) return;
+      const rect = trigger.getBoundingClientRect();
+      const padding = 12;
+      const width = Math.min(288, window.innerWidth - padding * 2);
+      const left = Math.max(padding, Math.min(rect.right - width, window.innerWidth - width - padding));
+      const height = popover.offsetHeight;
+      const below = rect.bottom + 8;
+      const top = below + height <= window.innerHeight - padding
+        ? below
+        : Math.max(padding, rect.top - height - 8);
+      setHelpPopoverStyle({ left, top, width });
+    }
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as Node;
+      if (!helpTriggerRef.current?.contains(target) && !helpPopoverRef.current?.contains(target)) {
+        setHelpOpen(false);
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setHelpOpen(false);
+    }
+    positionHelp();
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", positionHelp);
+    window.addEventListener("scroll", positionHelp, true);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", positionHelp);
+      window.removeEventListener("scroll", positionHelp, true);
+    };
+  }, [helpOpen]);
+
+  React.useEffect(() => () => {
+    if (helpTimerRef.current !== null) window.clearTimeout(helpTimerRef.current);
+  }, []);
+
+  function scheduleHelpClose() {
+    if (helpTimerRef.current !== null) window.clearTimeout(helpTimerRef.current);
+    helpTimerRef.current = window.setTimeout(() => setHelpOpen(false), 160);
+  }
+
+  function keepHelpOpen() {
+    if (helpTimerRef.current !== null) window.clearTimeout(helpTimerRef.current);
+    helpTimerRef.current = null;
+  }
 
   React.useLayoutEffect(() => {
     if (!spacingPopoverOpen) return;
@@ -197,7 +254,7 @@ export function RichTextEditor({
 
     const styles = kind === "text"
       ? { color }
-      : { backgroundColor: color };
+      : { backgroundColor: color, borderRadius: "4px" };
     if (!restoreSelection()) return;
     const selection = window.getSelection();
     if (!selection?.rangeCount || selection.isCollapsed) return;
@@ -283,26 +340,39 @@ export function RichTextEditor({
         <div className="flex min-w-0 items-center gap-1.5">
           <label className="block text-sm font-medium text-slate-800">{label}</label>
           {label === "Título da pergunta" && (
-            <span className="group relative inline-flex">
+            <span className="inline-flex">
               <button
+                ref={helpTriggerRef}
                 type="button"
                 aria-label="Ajuda sobre a formatação do título"
                 aria-expanded={helpOpen}
+                aria-describedby={helpOpen ? "question-title-format-help" : undefined}
                 className="inline-flex h-5 w-5 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007aff]/35"
-                onClick={() => setHelpOpen((open) => !open)}
+                onClick={() => { keepHelpOpen(); setHelpOpen(true); }}
+                onPointerEnter={() => { keepHelpOpen(); setHelpOpen(true); }}
+                onPointerLeave={scheduleHelpClose}
+                onFocus={() => setHelpOpen(true)}
                 onBlur={() => setHelpOpen(false)}
               >
                 <CircleHelp className="h-3.5 w-3.5" />
               </button>
-              <span
-                role="tooltip"
-                className={`${helpOpen ? "block" : "hidden"} absolute right-0 top-full z-20 mt-2 w-72 max-w-[calc(100vw-24px)] rounded-xl border border-[#e5e5ea] bg-white p-3 text-[11px] font-normal leading-4 text-[#6e6e73] shadow-[0_8px_24px_rgba(0,0,0,0.12)] group-hover:block group-focus-within:block`}
-              >
-                Selecione um trecho antes de ajustar tamanho ou espaçamento. O tamanho aparece na prévia do quiz; Padrão remove a formatação e mantém o texto.
-              </span>
             </span>
           )}
         </div>
+        {helpOpen && label === "Título da pergunta" && typeof document !== "undefined" && createPortal(
+          <span
+            ref={helpPopoverRef}
+            id="question-title-format-help"
+            role="tooltip"
+            style={helpPopoverStyle}
+            className="fixed z-[9999] rounded-xl border border-[#e5e5ea] bg-white p-3 text-[11px] font-normal leading-4 text-[#6e6e73] shadow-[0_8px_24px_rgba(0,0,0,0.16)]"
+            onPointerEnter={keepHelpOpen}
+            onPointerLeave={scheduleHelpClose}
+          >
+            Selecione um trecho antes de ajustar tamanho ou espaçamento. O tamanho aparece na prévia do quiz; Padrão remove a formatação e mantém o texto.
+          </span>,
+          document.body
+        )}
         <button
           type="button"
           className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg px-2 text-[11px] font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007aff]/35"
