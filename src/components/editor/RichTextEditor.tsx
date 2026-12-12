@@ -254,12 +254,15 @@ export function RichTextEditor({
         </div>
       ) : (
       <div id={panelId} className="rounded-2xl border border-[#e5e5ea] bg-white shadow-sm transition-shadow focus-within:border-[#007aff]/45 focus-within:shadow-[0_0_0_4px_rgba(0,122,255,0.08)]">
-        <div className="flex flex-wrap items-center gap-1.5 rounded-t-2xl border-b border-[#e5e5ea] bg-[#f5f5f7] p-2" aria-label="Ferramentas de formatação">
+        <div className="flex flex-wrap items-center gap-1 rounded-t-2xl border-b border-[#e5e5ea] bg-[#f5f5f7] p-2" aria-label="Ferramentas de formatação">
           <div className="flex items-center rounded-xl bg-[#e8e8ed] p-0.5" role="group" aria-label="Estilo do texto">
             <button type="button" className={buttonClass} title="Negrito" aria-label="Negrito" onMouseDown={(event) => event.preventDefault()} onClick={() => applyCommand("bold")}><Bold className="h-4 w-4" /></button>
             <button type="button" className={buttonClass} title="Itálico" aria-label="Itálico" onMouseDown={(event) => event.preventDefault()} onClick={() => applyCommand("italic")}><Italic className="h-4 w-4" /></button>
             <button type="button" className={buttonClass} title="Sublinhado" aria-label="Sublinhado" onMouseDown={(event) => event.preventDefault()} onClick={() => applyCommand("underline")}><Underline className="h-4 w-4" /></button>
           </div>
+          <button type="button" className={`${buttonClass} h-9 min-w-9`} title="Padrão" aria-label="Redefinir formatação padrão" onMouseDown={(event) => event.preventDefault()} onClick={resetFormatting}>
+            <RotateCcw className="h-4 w-4" />
+          </button>
           <label className="flex h-9 items-center gap-1 rounded-xl border border-[#e5e5ea] bg-white px-2 shadow-sm" title="Fonte do texto">
             <CaseSensitive className="h-4 w-4 text-slate-500" />
             <select value={fontFamily} aria-label="Fonte" className="max-w-[102px] bg-transparent text-[11px] text-slate-700 outline-none" onMouseDown={rememberSelection} onChange={(event) => applyFontFamily(event.target.value)}>
@@ -372,11 +375,6 @@ export function RichTextEditor({
               document.body
             )}
           </div>
-          <span className="mx-0.5 h-6 w-px bg-[#d1d1d6]" aria-hidden="true" />
-          <button type="button" className={`${buttonClass} gap-1.5 text-[11px]`} title="Remover formatação e voltar ao padrão, mantendo o texto" aria-label="Redefinir formatação padrão" onMouseDown={(event) => event.preventDefault()} onClick={resetFormatting}>
-            <RotateCcw className="h-3.5 w-3.5" />
-            Padrão
-          </button>
         </div>
         <div
           ref={editorRef}
