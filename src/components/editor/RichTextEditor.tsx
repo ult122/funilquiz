@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Bold, Italic, Underline, Highlighter, Palette, CaseSensitive, RotateCcw, ChevronDown, ChevronUp, AlignHorizontalSpaceAround, AlignVerticalSpaceAround, X } from "lucide-react";
+import { Bold, Italic, Underline, Highlighter, Palette, CaseSensitive, RotateCcw, ChevronDown, ChevronUp, AlignHorizontalSpaceAround, AlignVerticalSpaceAround, X, CircleHelp } from "lucide-react";
 import { escapeHtmlText } from "@/lib/quiz/answerVariables";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 
@@ -44,6 +44,7 @@ export function RichTextEditor({
   const [letterSpacing, setLetterSpacing] = React.useState(0);
   const [lineHeight, setLineHeight] = React.useState(1.5);
   const [collapsed, setCollapsed] = React.useState(defaultCollapsed);
+  const [helpOpen, setHelpOpen] = React.useState(false);
   const [spacingPopoverOpen, setSpacingPopoverOpen] = React.useState(false);
   const [spacingPopoverStyle, setSpacingPopoverStyle] = React.useState<React.CSSProperties>({
     left: 12,
@@ -196,7 +197,7 @@ export function RichTextEditor({
 
     const styles = kind === "text"
       ? { color }
-      : { backgroundColor: color, borderRadius: "4px", padding: "1px 3px" };
+      : { backgroundColor: color };
     if (!restoreSelection()) return;
     const selection = window.getSelection();
     if (!selection?.rangeCount || selection.isCollapsed) return;
@@ -279,7 +280,29 @@ export function RichTextEditor({
   return (
     <div className="min-w-0">
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <label className="block text-sm font-medium text-slate-800">{label}</label>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <label className="block text-sm font-medium text-slate-800">{label}</label>
+          {label === "Título da pergunta" && (
+            <span className="group relative inline-flex">
+              <button
+                type="button"
+                aria-label="Ajuda sobre a formatação do título"
+                aria-expanded={helpOpen}
+                className="inline-flex h-5 w-5 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007aff]/35"
+                onClick={() => setHelpOpen((open) => !open)}
+                onBlur={() => setHelpOpen(false)}
+              >
+                <CircleHelp className="h-3.5 w-3.5" />
+              </button>
+              <span
+                role="tooltip"
+                className={`${helpOpen ? "block" : "hidden"} absolute left-0 top-full z-20 mt-2 w-72 rounded-xl border border-[#e5e5ea] bg-white p-3 text-[11px] font-normal leading-4 text-[#6e6e73] shadow-[0_8px_24px_rgba(0,0,0,0.12)] group-hover:block group-focus-within:block`}
+              >
+                Selecione um trecho antes de ajustar tamanho ou espaçamento. O tamanho aparece na prévia do quiz; Padrão remove a formatação e mantém o texto.
+              </span>
+            </span>
+          )}
+        </div>
         <button
           type="button"
           className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg px-2 text-[11px] font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007aff]/35"
@@ -439,7 +462,6 @@ export function RichTextEditor({
         />
       </div>
       )}
-      <p className="mt-1.5 text-[11px] leading-4 text-[#86868b]">Selecione um trecho antes de ajustar tamanho ou espaçamento. O tamanho aparece na prévia do quiz; Padrão remove a formatação e mantém o texto.</p>
     </div>
   );
 }
