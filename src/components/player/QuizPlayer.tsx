@@ -1062,22 +1062,15 @@ export function QuizPlayer({
                       <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(currentBreakdown.titleHtml, answerVariables)) }} />
                     ) : interpolateAnswerVariables(currentBreakdown.title || "Breaking down", answerVariables)}
                   </h1>
-                  <AnimatePresence mode="wait" initial={false}>
-                    {isBreakdownLoading ? (
-                      <motion.div
-                        key="breakdown-loading"
-                        initial={{ opacity: 0, y: 5 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -3 }}
-                        transition={{ duration: 0.3, ease: "easeOut" }}
-                      >
-                        <BreakdownLoadingIndicator
-                          color={theme.buttonColor}
-                          progress={breakdownLoadingProgress}
-                          showProgressBar={currentBreakdown.showProgressBar ?? true}
-                        />
-                      </motion.div>
-                    ) : (
+                  {currentBreakdown.showLoadingIndicator && (
+                    <BreakdownLoadingIndicator
+                      color={theme.buttonColor}
+                      progress={breakdownLoadingProgress}
+                      showProgressBar={currentBreakdown.showProgressBar ?? true}
+                    />
+                  )}
+                  <AnimatePresence initial={false}>
+                    {!isBreakdownLoading && (
                       <motion.div
                         key="breakdown-content"
                         initial={{ opacity: 0, y: 8 }}
