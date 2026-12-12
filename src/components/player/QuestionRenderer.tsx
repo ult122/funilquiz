@@ -9,7 +9,7 @@ import type {
 } from "@/lib/quiz/types";
 import { getBorderRadiusPx, getTextSizeClasses } from "@/lib/quiz/themeStyles";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
-import { escapeHtmlText, interpolateAnswerVariables, type QuizAnswerVariables } from "@/lib/quiz/answerVariables";
+import { interpolateAnswerVariables, interpolateAnswerVariablesInHtml, type QuizAnswerVariables } from "@/lib/quiz/answerVariables";
 
 export function QuestionRenderer({
   question,
@@ -35,10 +35,12 @@ export function QuestionRenderer({
   const textSizes = getTextSizeClasses(theme.textSize);
   const btnRadius = getBorderRadiusPx(theme.borderRadius);
   const selectedIds = value?.selectedOptionIds ?? [];
-  const rawTitle = question.appearance_config.titleHtml ?? question.title;
-  const titleWithAnswers = rawTitle.replace(/\{\{\s*([a-zA-Z][\w]*)\s*\}\}/g, (token, key: string) =>
-    variables[key] ? escapeHtmlText(variables[key]) : token
-  );
+  const titleHtml = question.appearance_config.titleHtml
+    ? sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(question.appearance_config.titleHtml, variables))
+    : null;
+  const descriptionHtml = question.appearance_config.descriptionHtml
+    ? sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(question.appearance_config.descriptionHtml, variables))
+    : null;
 
   const isChoice =
     question.type === "single_choice" ||
@@ -67,14 +69,16 @@ export function QuestionRenderer({
 
       <div>
         <h2 className={`font-bold leading-snug ${textSizes.title}`}>
-          {question.appearance_config.titleHtml ? <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(titleWithAnswers) }} /> : interpolateAnswerVariables(question.title, variables)}
+          {titleHtml ? <span dangerouslySetInnerHTML={{ __html: titleHtml }} /> : interpolateAnswerVariables(question.title, variables)}
           {question.required && (
             <span className="ml-1 text-rose-500" aria-hidden="true">
               *
             </span>
           )}
         </h2>
-        {question.description && (
+        {descriptionHtml ? (
+          <div className={`mt-2 leading-relaxed ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: descriptionHtml }} />
+        ) : question.description && (
           <p
             className={`mt-2 leading-relaxed ${textSizes.description}`}
             style={{ color: theme.mutedTextColor }}

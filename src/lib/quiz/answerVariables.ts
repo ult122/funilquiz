@@ -35,3 +35,14 @@ export function escapeHtmlText(value: string): string {
     "'": "&#39;",
   })[char]!);
 }
+
+export function interpolateAnswerVariablesInHtml(
+  html: string,
+  variables: QuizAnswerVariables
+): string {
+  return html.replace(/\{\{\s*([a-zA-Z][\w]*)\s*\}\}/g, (token, key: string) =>
+    Object.hasOwn(variables, key) && variables[key]
+      ? escapeHtmlText(variables[key])
+      : token
+  );
+}

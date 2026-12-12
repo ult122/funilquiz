@@ -96,6 +96,8 @@ export interface QuizBreakdownScreen {
   id: string;
   title: string;
   description: string;
+  titleHtml?: string;
+  descriptionHtml?: string;
   imageUrl: string | null;
   buttonText: string;
   afterQuestionId: string | null;
@@ -159,6 +161,7 @@ export interface QuestionAppearanceConfig {
   imagePosition?: "top" | "left" | "right";
   mediaPosition?: "above" | "between" | "below";
   titleHtml?: string;
+  descriptionHtml?: string;
   columns?: 1 | 2 | 3;
   buttonText?: string;
   flowPosition?: { x: number; y: number };

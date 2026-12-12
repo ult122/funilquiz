@@ -318,31 +318,39 @@ export function EditorCanvas({
                       className="mx-auto max-h-52 w-full rounded-xl object-cover"
                     />
                   )}
-                  <input
-                    type="text"
-                    value={selectedBreakdown.title}
-                    placeholder="Breaking down"
-                    onChange={(event) =>
-                      onUpdateBreakdown(selectedBreakdown.id, (screen) => ({
-                        ...screen,
-                        title: event.target.value,
-                      }))
-                    }
-                    className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`}
-                  />
-                  <textarea
-                    rows={4}
-                    value={selectedBreakdown.description}
-                    placeholder="Escreva aqui a informação que deseja mostrar..."
-                    onChange={(event) =>
-                      onUpdateBreakdown(selectedBreakdown.id, (screen) => ({
-                        ...screen,
-                        description: event.target.value,
-                      }))
-                    }
-                    className={`w-full resize-none rounded-lg bg-transparent px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.description}`}
-                    style={{ color: theme.mutedTextColor }}
-                  />
+                  {selectedBreakdown.titleHtml ? (
+                    <h2 className={`w-full px-2 font-bold leading-snug ${textSizes.title}`} style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(selectedBreakdown.titleHtml) }} />
+                  ) : (
+                    <input
+                      type="text"
+                      value={selectedBreakdown.title}
+                      placeholder="Breaking down"
+                      onChange={(event) =>
+                        onUpdateBreakdown(selectedBreakdown.id, (screen) => ({
+                          ...screen,
+                          title: event.target.value,
+                        }))
+                      }
+                      className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`}
+                    />
+                  )}
+                  {selectedBreakdown.descriptionHtml ? (
+                    <div className={`w-full px-2 text-center ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(selectedBreakdown.descriptionHtml) }} />
+                  ) : (
+                    <textarea
+                      rows={4}
+                      value={selectedBreakdown.description}
+                      placeholder="Escreva aqui a informação que deseja mostrar..."
+                      onChange={(event) =>
+                        onUpdateBreakdown(selectedBreakdown.id, (screen) => ({
+                          ...screen,
+                          description: event.target.value,
+                        }))
+                      }
+                      className={`w-full resize-none rounded-lg bg-transparent px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.description}`}
+                      style={{ color: theme.mutedTextColor }}
+                    />
+                  )}
                   <span
                     className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold shadow-xs"
                     style={{
@@ -394,21 +402,25 @@ export function EditorCanvas({
                     <img src={selectedQuestion.media_url} alt={selectedQuestion.title} className="w-full max-h-52 rounded-xl object-cover" />
                   )}
 
-                  <textarea
-                    rows={2}
-                    value={selectedQuestion.description ?? ""}
-                    placeholder="Clique para adicionar uma descrição..."
-                    onChange={(e) =>
-                      onUpdateQuestion(selectedQuestion.id, (prev) => ({
-                        ...prev,
-                        description: e.target.value || null,
-                      }))
-                    }
-                    className={`w-full resize-none rounded-lg bg-transparent px-1 outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${
-                      theme.questionLayout === "centered" ? "text-center" : "text-left"
-                    } ${textSizes.description}`}
-                    style={{ color: theme.mutedTextColor }}
-                  />
+                  {selectedQuestion.appearance_config.descriptionHtml ? (
+                    <div className={`w-full px-1 ${theme.questionLayout === "centered" ? "text-center" : "text-left"} ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(selectedQuestion.appearance_config.descriptionHtml) }} />
+                  ) : (
+                    <textarea
+                      rows={2}
+                      value={selectedQuestion.description ?? ""}
+                      placeholder="Clique para adicionar uma descrição..."
+                      onChange={(e) =>
+                        onUpdateQuestion(selectedQuestion.id, (prev) => ({
+                          ...prev,
+                          description: e.target.value || null,
+                        }))
+                      }
+                      className={`w-full resize-none rounded-lg bg-transparent px-1 outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${
+                        theme.questionLayout === "centered" ? "text-center" : "text-left"
+                      } ${textSizes.description}`}
+                      style={{ color: theme.mutedTextColor }}
+                    />
+                  )}
 
                   {/* Renderização interativa de prévia */}
                   {selectedQuestion.options.length > 0 ? (

@@ -24,7 +24,8 @@ import { SaveIndicator, type AutoSaveStatus } from "./SaveIndicator";
 import { buildQuestionPath, getNextQuestionId } from "@/lib/quiz/flow";
 import { calculateQuizReport } from "@/lib/quiz/results";
 import { TrackingPixels } from "./TrackingPixels";
-import { buildAnswerVariables, interpolateAnswerVariables } from "@/lib/quiz/answerVariables";
+import { buildAnswerVariables, interpolateAnswerVariables, interpolateAnswerVariablesInHtml } from "@/lib/quiz/answerVariables";
+import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 
 interface StoredSessionData {
   resumeToken: string;
@@ -1034,14 +1035,18 @@ export function QuizPlayer({
                     />
                   )}
                   <h1 className={`font-bold leading-tight ${textSizes.title}`}>
-                    {interpolateAnswerVariables(currentBreakdown.title || "Breaking down", answerVariables)}
+                    {currentBreakdown.titleHtml ? (
+                      <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(currentBreakdown.titleHtml, answerVariables)) }} />
+                    ) : interpolateAnswerVariables(currentBreakdown.title || "Breaking down", answerVariables)}
                   </h1>
                   {currentBreakdown.description && (
                     <p
                       className={`whitespace-pre-line ${textSizes.description}`}
                       style={{ color: theme.mutedTextColor }}
                     >
-                      {interpolateAnswerVariables(currentBreakdown.description, answerVariables)}
+                      {currentBreakdown.descriptionHtml ? (
+                        <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(currentBreakdown.descriptionHtml, answerVariables)) }} />
+                      ) : interpolateAnswerVariables(currentBreakdown.description, answerVariables)}
                     </p>
                   )}
                   <button

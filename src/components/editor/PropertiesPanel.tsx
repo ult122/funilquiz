@@ -28,7 +28,7 @@ import { ImageUploadField } from "./ImageUploadField";
 import { ThemeCustomizer } from "./ThemeCustomizer";
 import { Button } from "@/components/ui/Button";
 import { wouldCreateFlowCycle } from "@/lib/quiz/flow";
-import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
+import { RichTextEditor } from "./RichTextEditor";
 import {
   normalizeGoogleAdsConversionId,
   normalizeGoogleAdsConversionLabel,
@@ -1250,33 +1250,22 @@ function BreakdownProperties({
         </p>
       </div>
 
-      <label className="block">
-        <span className="mb-1 block text-xs font-medium text-slate-700">
-          Título
-        </span>
-        <input
-          type="text"
-          value={screen.title}
-          onChange={(event) => updateScreen({ title: event.target.value })}
-          placeholder="Título da informação"
-          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
-        />
-      </label>
+      <RichTextEditor
+        label="Título"
+        value={screen.titleHtml ?? screen.title}
+        placeholder="Título da informação"
+        onChange={(titleHtml, title) => updateScreen({ title, titleHtml })}
+      />
 
-      <label className="block">
-        <span className="mb-1 block text-xs font-medium text-slate-700">
-          Texto
-        </span>
-        <textarea
-          rows={5}
-          value={screen.description}
-          onChange={(event) =>
-            updateScreen({ description: event.target.value })
-          }
-          placeholder="Escreva a informação que deseja mostrar..."
-          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
-        />
-      </label>
+      <RichTextEditor
+        label="Texto"
+        value={screen.descriptionHtml ?? screen.description}
+        placeholder="Escreva a informação que deseja mostrar..."
+        minHeight="min-h-32"
+        onChange={(descriptionHtml, description) =>
+          updateScreen({ description, descriptionHtml })
+        }
+      />
 
       <ImageUploadField
         quizId={quizId}
@@ -1425,49 +1414,28 @@ function QuestionProperties({
         </select>
       </div>
 
-      <div>
-        <label className="block text-xs font-medium text-slate-700 mb-1">
-          Título da pergunta
-        </label>
-        <div className="mb-1.5 flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
-          <button type="button" title="Negrito" onMouseDown={(e) => e.preventDefault()} onClick={() => document.execCommand("bold")} className="h-7 w-7 rounded font-bold hover:bg-slate-100">B</button>
-          <button type="button" title="Itálico" onMouseDown={(e) => e.preventDefault()} onClick={() => document.execCommand("italic")} className="h-7 w-7 rounded italic hover:bg-slate-100">I</button>
-          <label title="Cor do texto" className="flex h-7 items-center gap-1 rounded px-1 text-[10px] text-slate-500">Cor<input type="color" className="h-5 w-5" onChange={(e) => document.execCommand("foreColor", false, e.target.value)} /></label>
-          <label className="ml-auto flex items-center gap-1 text-[10px] text-slate-500">Fonte<select defaultValue="Arial" onChange={(e) => document.execCommand("fontName", false, e.target.value)} className="max-w-28 rounded border border-slate-200 px-1 py-1 text-[10px] text-slate-700"><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Trebuchet MS</option><option>Courier New</option><option>Impact</option></select></label>
-        </div>
-        <div
-          contentEditable
-          suppressContentEditableWarning
-          role="textbox"
-          aria-label="Título da pergunta com formatação"
-          className="min-h-10 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-blue-500"
-          dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(question.appearance_config.titleHtml ?? question.title) }}
-          onInput={(e) => {
-            const html = sanitizeQuestionTitleHtml(e.currentTarget.innerHTML);
-            const plain = e.currentTarget.innerText.trim();
-            onChange((prev) => ({ ...prev, title: plain, appearance_config: { ...prev.appearance_config, titleHtml: html } }));
-          }}
-        />
-        <p className="mt-1 text-[10px] text-slate-400">Selecione um trecho para aplicar cor, fonte ou estilo.</p>
-      </div>
+      <RichTextEditor
+        label="Título da pergunta"
+        value={question.appearance_config.titleHtml ?? question.title}
+        placeholder="Escreva a pergunta..."
+        onChange={(titleHtml, title) => onChange((prev) => ({
+          ...prev,
+          title,
+          appearance_config: { ...prev.appearance_config, titleHtml },
+        }))}
+      />
 
-      <div>
-        <label className="block text-xs font-medium text-slate-700 mb-1">
-          Descrição (opcional)
-        </label>
-        <textarea
-          rows={2}
-          value={question.description ?? ""}
-          onChange={(e) =>
-            onChange((prev) => ({
-              ...prev,
-              description: e.target.value || null,
-            }))
-          }
-          placeholder="Instruções extras para o participante"
-          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
-        />
-      </div>
+      <RichTextEditor
+        label="Descrição (opcional)"
+        value={question.appearance_config.descriptionHtml ?? question.description ?? ""}
+        placeholder="Instruções extras para o participante"
+        minHeight="min-h-20"
+        onChange={(descriptionHtml, description) => onChange((prev) => ({
+          ...prev,
+          description: description || null,
+          appearance_config: { ...prev.appearance_config, descriptionHtml },
+        }))}
+      />
 
       <div className="rounded-xl border border-violet-200 bg-violet-50/50 p-3">
         <label className="block text-xs font-medium text-slate-700 mb-1">
