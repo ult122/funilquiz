@@ -38,7 +38,7 @@ function safeInlineStyle(style: string): string {
 
 /** Allow only the inline formatting exposed by RichTextEditor. */
 export function sanitizeQuestionTitleHtml(value: string): string {
-  return value
+  const normalized = value
     .replace(/<\s*(script|style)\b[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, "")
     .replace(/<font\b([^>]*)>([\s\S]*?)<\/font>/gi, (_match, attrs: string, content: string) => {
       const color = attrs.match(/\bcolor\s*=\s*["']?(#[\da-f]{3,8}|[a-z]{3,20})/i)?.[1];
@@ -52,17 +52,50 @@ export function sanitizeQuestionTitleHtml(value: string): string {
       return declarations ? `<span style="${declarations}">${content}</span>` : content;
     })
     .replace(/<(?:div|p)\b[^>]*>/gi, "<br>")
-    .replace(/<\/(?:div|p)\s*>/gi, "")
-    .replace(/<span\b([^>]*)>([\s\S]*?)<\/span>/gi, (_match, attrs: string, content: string) => {
-      const style = attrs.match(/\bstyle\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
-      const safeContent = sanitizeQuestionTitleHtml(content);
-      return `<span${safeInlineStyle(style)}>${safeContent}</span>`;
-    })
-    .replace(/<(\/?)\s*(b|strong|i|em|u|br)\s*[^>]*>/gi, (_tag, close: string, name: string) => {
-      const tag = name.toLowerCase();
-      if (tag === "br") return "<br>";
-      const normalized = tag === "strong" ? "b" : tag === "em" ? "i" : tag;
-      return `<${close}${normalized}>`;
-    })
-    .replace(/<(?!\/?(?:b|i|u|br|span)\b)[^>]*>/gi, "");
+    .replace(/<\/(?:div|p)\s*>/gi, "");
+
+  // Process tags in order so nested formatting spans keep their own styles.
+  // A non-greedy span regex stops at the inner closing tag and can drop the
+  // background color when font size is applied inside a highlighted phrase.
+  const output: string[] = [];
+  const openTags: Array<"span" | "b" | "i" | "u"> = [];
+  const tagPattern = /<\/?([a-z][\w:-]*)\b([^>]*)>/gi;
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+
+  function closeThrough(tag: "span" | "b" | "i" | "u") {
+    const index = openTags.lastIndexOf(tag);
+    if (index < 0) return;
+    while (openTags.length > index) output.push(`</${openTags.pop()!}>`);
+  }
+
+  while ((match = tagPattern.exec(normalized))) {
+    output.push(normalized.slice(cursor, match.index));
+    cursor = tagPattern.lastIndex;
+    const [, rawName, attributes] = match;
+    const name = rawName.toLowerCase();
+    const closing = match[0][1] === "/";
+
+    if (name === "br") {
+      if (!closing) output.push("<br>");
+      continue;
+    }
+    if (name === "span" || name === "b" || name === "strong" || name === "i" || name === "em" || name === "u") {
+      const tag = (name === "strong" ? "b" : name === "em" ? "i" : name) as "span" | "b" | "i" | "u";
+      if (closing) {
+        closeThrough(tag);
+      } else {
+        if (tag === "span") {
+          const style = attributes.match(/\bstyle\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
+          output.push(`<span${safeInlineStyle(style)}>`);
+        } else {
+          output.push(`<${tag}>`);
+        }
+        openTags.push(tag);
+      }
+    }
+  }
+  output.push(normalized.slice(cursor));
+  while (openTags.length) output.push(`</${openTags.pop()!}>`);
+  return output.join("");
 }

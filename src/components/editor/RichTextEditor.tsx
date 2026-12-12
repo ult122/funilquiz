@@ -296,7 +296,7 @@ export function RichTextEditor({
               </button>
               <span
                 role="tooltip"
-                className={`${helpOpen ? "block" : "hidden"} absolute left-0 top-full z-20 mt-2 w-72 rounded-xl border border-[#e5e5ea] bg-white p-3 text-[11px] font-normal leading-4 text-[#6e6e73] shadow-[0_8px_24px_rgba(0,0,0,0.12)] group-hover:block group-focus-within:block`}
+                className={`${helpOpen ? "block" : "hidden"} absolute right-0 top-full z-20 mt-2 w-72 max-w-[calc(100vw-24px)] rounded-xl border border-[#e5e5ea] bg-white p-3 text-[11px] font-normal leading-4 text-[#6e6e73] shadow-[0_8px_24px_rgba(0,0,0,0.12)] group-hover:block group-focus-within:block`}
               >
                 Selecione um trecho antes de ajustar tamanho ou espaçamento. O tamanho aparece na prévia do quiz; Padrão remove a formatação e mantém o texto.
               </span>
