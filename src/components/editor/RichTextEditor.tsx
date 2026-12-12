@@ -11,12 +11,7 @@ const FONT_OPTIONS = [
   "Trebuchet MS", "Verdana", "system-ui", "serif", "sans-serif", "monospace",
 ];
 const SIZE_OPTIONS = [
-  { label: "12 px", value: "2" },
-  { label: "14 px", value: "3" },
-  { label: "16 px", value: "4" },
-  { label: "18 px", value: "5" },
-  { label: "24 px", value: "6" },
-  { label: "32 px", value: "7" },
+  "12px", "14px", "16px", "18px", "20px", "24px", "28px", "32px", "40px", "48px",
 ];
 
 export function RichTextEditor({
@@ -34,8 +29,8 @@ export function RichTextEditor({
 }) {
   const editorRef = React.useRef<HTMLDivElement>(null);
   const savedRangeRef = React.useRef<Range | null>(null);
-  const [fontFamily, setFontFamily] = React.useState("Arial");
-  const [fontSize, setFontSize] = React.useState("4");
+  const [fontFamily, setFontFamily] = React.useState("");
+  const [fontSize, setFontSize] = React.useState("");
 
   const rememberSelection = React.useCallback(() => {
     const selection = window.getSelection();
@@ -71,11 +66,9 @@ export function RichTextEditor({
     }
   }, [value]);
 
-  function applyCommand(command: string, argument?: string) {
+  function applyCommand(command: string) {
     restoreSelection();
-    document.execCommand(command, false, argument);
-    if (command === "fontName" && argument) setFontFamily(argument);
-    if (command === "fontSize" && argument) setFontSize(argument);
+    document.execCommand(command);
     commit();
     rememberSelection();
   }
@@ -83,13 +76,12 @@ export function RichTextEditor({
   function wrapSelectionWithStyle(styles: {
     color?: string;
     backgroundColor?: string;
-    border?: string;
-    borderRadius?: string;
-    padding?: string;
+    fontFamily?: string;
+    fontSize?: string;
   }) {
-    if (!restoreSelection()) return;
+    if (!restoreSelection()) return false;
     const selection = window.getSelection();
-    if (!selection?.rangeCount || selection.isCollapsed) return;
+    if (!selection?.rangeCount || selection.isCollapsed) return false;
     const range = selection.getRangeAt(0);
     const wrapper = document.createElement("span");
     Object.assign(wrapper.style, styles);
@@ -101,6 +93,15 @@ export function RichTextEditor({
     selection.addRange(nextRange);
     savedRangeRef.current = nextRange.cloneRange();
     commit();
+    return true;
+  }
+
+  function applyFontFamily(value: string) {
+    if (wrapSelectionWithStyle({ fontFamily: value })) setFontFamily(value);
+  }
+
+  function applyFontSize(value: string) {
+    if (wrapSelectionWithStyle({ fontSize: value })) setFontSize(value);
   }
 
   function resetFormatting() {
@@ -108,8 +109,8 @@ export function RichTextEditor({
     if (!editor) return;
     const plainText = editor.innerText.replace(/\u00a0/g, " ");
     editor.innerHTML = escapeHtmlText(plainText).replace(/\r?\n/g, "<br>");
-    setFontFamily("Arial");
-    setFontSize("4");
+    setFontFamily("");
+    setFontSize("");
     editor.focus();
     commit();
   }
@@ -128,12 +129,14 @@ export function RichTextEditor({
           </div>
           <label className="flex h-9 items-center gap-1 rounded-xl border border-[#e5e5ea] bg-white px-2 shadow-sm" title="Fonte do texto">
             <CaseSensitive className="h-4 w-4 text-slate-500" />
-            <select value={fontFamily} aria-label="Fonte" className="max-w-[102px] bg-transparent text-[11px] text-slate-700 outline-none" onMouseDown={rememberSelection} onChange={(event) => applyCommand("fontName", event.target.value)}>
+            <select value={fontFamily} aria-label="Fonte" className="max-w-[102px] bg-transparent text-[11px] text-slate-700 outline-none" onMouseDown={rememberSelection} onChange={(event) => applyFontFamily(event.target.value)}>
+              <option value="" disabled>Fonte</option>
               {FONT_OPTIONS.map((font) => <option key={font} value={font}>{font}</option>)}
             </select>
           </label>
-          <select value={fontSize} aria-label="Tamanho da fonte" title="Tamanho da fonte" className="h-9 max-w-[76px] rounded-xl border border-[#e5e5ea] bg-white px-2 text-[11px] text-slate-700 shadow-sm outline-none" onMouseDown={rememberSelection} onChange={(event) => applyCommand("fontSize", event.target.value)}>
-            {SIZE_OPTIONS.map((size) => <option key={size.value} value={size.value}>{size.label}</option>)}
+          <select value={fontSize} aria-label="Tamanho da fonte" title="Tamanho da fonte" className="h-9 max-w-[92px] rounded-xl border border-[#e5e5ea] bg-white px-2 text-[11px] text-slate-700 shadow-sm outline-none" onMouseDown={rememberSelection} onChange={(event) => applyFontSize(event.target.value)}>
+            <option value="" disabled>Tamanho</option>
+            {SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size.replace("px", " px")}</option>)}
           </select>
           <label className="flex h-9 items-center gap-1 rounded-xl border border-[#e5e5ea] bg-white px-2 shadow-sm hover:bg-slate-50" title="Cor do texto">
             <Palette className="h-4 w-4 text-slate-600" />
@@ -157,14 +160,14 @@ export function RichTextEditor({
           aria-label={label}
           aria-multiline="true"
           data-placeholder={placeholder}
-          className={`${minHeight} max-h-64 w-full overflow-y-auto px-4 py-3 text-sm leading-relaxed text-[#1d1d1f] outline-none [&:empty]:before:pointer-events-none [&:empty]:before:text-[#86868b] [&:empty]:before:content-[attr(data-placeholder)]`}
+          className={`rich-text-editor__surface ${minHeight} max-h-64 w-full overflow-y-auto px-4 py-3 text-sm leading-relaxed text-[#1d1d1f] outline-none [&:empty]:before:pointer-events-none [&:empty]:before:text-[#86868b] [&:empty]:before:content-[attr(data-placeholder)]`}
           onInput={commit}
           onKeyUp={rememberSelection}
           onMouseUp={rememberSelection}
           onBlur={rememberSelection}
         />
       </div>
-      <p className="mt-1.5 text-[11px] leading-4 text-[#86868b]">Selecione um trecho para formatá-lo. O botão Padrão remove toda a formatação e mantém o texto.</p>
+      <p className="mt-1.5 text-[11px] leading-4 text-[#86868b]">O tamanho personalizado aparece na prévia do quiz, mantendo a caixa de edição compacta. Padrão remove a formatação e mantém o texto.</p>
     </div>
   );
 }
