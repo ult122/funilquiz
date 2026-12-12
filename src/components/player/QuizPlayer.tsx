@@ -804,6 +804,8 @@ export function QuizPlayer({
   const hideCurrentContentCard =
     (step === "question" && currentQuestion?.appearance_config.hideContentCard) ||
     (step === "breakdown" && currentBreakdown?.hideContentCard) ||
+    (step === "welcome" && settings.welcome.hideContentCard) ||
+    (step === "ending" && settings.ending.hideContentCard) ||
     false;
   const contentGapClass = theme.spacing === "compact"
     ? "space-y-3"
@@ -1246,8 +1248,8 @@ export function QuizPlayer({
                   {settings.report.enabled && reportResult && (
                     <section
                       aria-label="Relatório personalizado"
-                      className="space-y-3 rounded-2xl border p-4 text-left"
-                      style={{ borderColor: theme.borderColor }}
+                      className={`space-y-3 text-left ${settings.report.hideContentCard ? "" : "rounded-2xl border p-4"}`}
+                      style={settings.report.hideContentCard ? undefined : { borderColor: theme.borderColor }}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-sm font-bold">

@@ -67,7 +67,11 @@ export function EditorCanvas({
   const cardRadius = getCardRadiusPx(theme.borderRadius);
   const btnRadius = getBorderRadiusPx(theme.borderRadius);
   const hideContentCard = Boolean(
-    selectedQuestion?.appearance_config.hideContentCard || selectedBreakdown?.hideContentCard
+    (selection.kind === "question" && selectedQuestion?.appearance_config.hideContentCard) ||
+    (selection.kind === "breakdown" && selectedBreakdown?.hideContentCard) ||
+    (selection.kind === "welcome" && settings.welcome.hideContentCard) ||
+    (selection.kind === "ending" && settings.ending.hideContentCard) ||
+    (selection.kind === "report" && settings.report.hideContentCard)
   );
   const contentGapClass = theme.spacing === "compact"
     ? "space-y-3"
@@ -280,13 +284,13 @@ export function EditorCanvas({
             )}
 
             <div
-              className={`w-full ${selection.kind === "question" || selection.kind === "breakdown" ? hideContentCard ? contentGapClass : spacingClass : spacingClass}`}
+              className={`w-full ${hideContentCard ? contentGapClass : spacingClass}`}
               style={{
-                backgroundColor: selection.kind === "question" || selection.kind === "breakdown" ? hideContentCard ? "transparent" : theme.surfaceColor : theme.surfaceColor,
-                borderRadius: selection.kind === "question" || selection.kind === "breakdown" ? hideContentCard ? 0 : cardRadius : cardRadius,
-                borderWidth: selection.kind === "question" || selection.kind === "breakdown" ? hideContentCard ? 0 : `${theme.borderWidth}px` : `${theme.borderWidth}px`,
-                borderStyle: selection.kind === "question" || selection.kind === "breakdown" ? hideContentCard ? "none" : "solid" : "solid",
-                borderColor: selection.kind === "question" || selection.kind === "breakdown" ? hideContentCard ? "transparent" : theme.borderColor : theme.borderColor,
+                backgroundColor: hideContentCard ? "transparent" : theme.surfaceColor,
+                borderRadius: hideContentCard ? 0 : cardRadius,
+                borderWidth: hideContentCard ? 0 : `${theme.borderWidth}px`,
+                borderStyle: hideContentCard ? "none" : "solid",
+                borderColor: hideContentCard ? "transparent" : theme.borderColor,
               }}
             >
               {selection.kind === "welcome" ? (

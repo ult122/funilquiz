@@ -141,6 +141,29 @@ function HelpHint({ text }: { text: string }) {
   );
 }
 
+function HideContentCardControl({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+      <label className="flex min-w-0 cursor-pointer items-center gap-2.5">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(event) => onChange(event.target.checked)}
+          className="h-4 w-4 shrink-0 rounded border-slate-300 accent-slate-900"
+        />
+        <span className="text-xs font-medium text-slate-700">Desativar caixa do conteúdo</span>
+      </label>
+      <HelpHint text="Remove apenas o fundo e a borda da caixa. Título, descrição, imagem, respostas e os demais elementos continuam visíveis." />
+    </div>
+  );
+}
+
 export function PropertiesPanel({
   quizId,
   slug,
@@ -665,6 +688,13 @@ export function PropertiesPanel({
           </div>
         ) : selection.kind === "welcome" ? (
           <div className="space-y-4">
+            <HideContentCardControl
+              checked={settings.welcome.hideContentCard ?? false}
+              onChange={(hideContentCard) => onChangeSettings({
+                ...settings,
+                welcome: { ...settings.welcome, hideContentCard },
+              })}
+            />
             <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Tela Inicial
             </h3>
@@ -770,6 +800,13 @@ export function PropertiesPanel({
           </div>
         ) : selection.kind === "ending" ? (
           <div className="space-y-4">
+            <HideContentCardControl
+              checked={settings.ending.hideContentCard ?? false}
+              onChange={(hideContentCard) => onChangeSettings({
+                ...settings,
+                ending: { ...settings.ending, hideContentCard },
+              })}
+            />
             <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Tela Final & Redirecionamento
             </h3>
@@ -937,6 +974,13 @@ export function PropertiesPanel({
           </div>
         ) : selection.kind === "report" ? (
           <div className="space-y-4">
+            <HideContentCardControl
+              checked={settings.report.hideContentCard ?? false}
+              onChange={(hideContentCard) => onChangeSettings({
+                ...settings,
+                report: { ...settings.report, hideContentCard },
+              })}
+            />
             <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Relatório personalizado
             </h3>
@@ -1361,18 +1405,10 @@ function BreakdownProperties({
 
   return (
     <div className="space-y-4">
-      <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
-        <input
-          type="checkbox"
-          checked={screen.hideContentCard ?? false}
-          onChange={(event) => updateScreen({ hideContentCard: event.target.checked })}
-          className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-slate-900"
-        />
-        <span>
-          <span className="block text-xs font-medium text-slate-700">Desativar caixa do conteúdo</span>
-          <span className="mt-1 block text-[11px] leading-4 text-slate-500">Remove apenas o fundo e a borda; os elementos continuam visíveis.</span>
-        </span>
-      </label>
+      <HideContentCardControl
+        checked={screen.hideContentCard ?? false}
+        onChange={(hideContentCard) => updateScreen({ hideContentCard })}
+      />
 
       <div>
         <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -1645,21 +1681,13 @@ function QuestionProperties({
 
   return (
     <div className="space-y-4">
-      <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
-        <input
-          type="checkbox"
-          checked={question.appearance_config.hideContentCard ?? false}
-          onChange={(event) => onChange((prev) => ({
-            ...prev,
-            appearance_config: { ...prev.appearance_config, hideContentCard: event.target.checked },
-          }))}
-          className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-slate-900"
-        />
-        <span>
-          <span className="block text-xs font-medium text-slate-700">Desativar caixa do conteúdo</span>
-          <span className="mt-1 block text-[11px] leading-4 text-slate-500">Remove apenas o fundo e a borda; pergunta, imagem e respostas continuam visíveis.</span>
-        </span>
-      </label>
+      <HideContentCardControl
+        checked={question.appearance_config.hideContentCard ?? false}
+        onChange={(hideContentCard) => onChange((prev) => ({
+          ...prev,
+          appearance_config: { ...prev.appearance_config, hideContentCard },
+        }))}
+      />
 
       <div>
         <label className="block text-xs font-medium text-slate-700 mb-1">

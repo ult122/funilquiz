@@ -64,6 +64,7 @@ export interface WelcomeScreenConfig {
   buttonText: string;
   imageUrl: string | null;
   showQuestionCount: boolean;
+  hideContentCard?: boolean;
 }
 
 export interface EndingScreenConfig {
@@ -75,6 +76,7 @@ export interface EndingScreenConfig {
   autoRedirect: boolean;
   redirectDelaySeconds: number;
   showButton: boolean;
+  hideContentCard?: boolean;
 }
 
 export interface QuizReportCategory {
@@ -89,6 +91,7 @@ export interface QuizReportCategory {
 
 export interface QuizReportConfig {
   enabled: boolean;
+  hideContentCard?: boolean;
   categories: QuizReportCategory[];
 }
 
