@@ -23,6 +23,12 @@ function safeInlineStyle(style: string): string {
       if (FONT_FAMILIES.includes(family)) safe.push(`font-family:${family}`);
     } else if (property === "font-size" && /^(?:8|9|1\d|2\d|3\d|4\d)px$/i.test(value)) {
       safe.push(`font-size:${value}`);
+    } else if (property === "letter-spacing" && /^-?(?:\d+(?:\.\d+)?)px$/i.test(value)) {
+      const spacing = Number.parseFloat(value);
+      if (spacing >= -1 && spacing <= 10) safe.push(`letter-spacing:${value}`);
+    } else if (property === "line-height" && /^(?:\d+(?:\.\d+)?)$/i.test(value)) {
+      const spacing = Number.parseFloat(value);
+      if (spacing >= 1 && spacing <= 3) safe.push(`line-height:${value}`);
     } else if (property === "border" && new RegExp(`^1px solid ${SAFE_COLOR}$`, "i").test(value)) {
       safe.push(`border:${value}`);
     } else if (property === "border-radius" && /^(?:0|[1-9]|1[0-2])px$/i.test(value)) {

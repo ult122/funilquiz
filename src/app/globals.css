@@ -39,7 +39,6 @@ body {
 .rich-text-editor__surface,
 .rich-text-editor__surface * {
   font-size: 14px !important;
-  line-height: 1.5 !important;
 }
 
 button,

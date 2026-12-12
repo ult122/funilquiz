@@ -1251,6 +1251,7 @@ function BreakdownProperties({
       </div>
 
       <RichTextEditor
+        key={`breakdown-title-${screen.id}`}
         label="Título"
         value={screen.titleHtml ?? screen.title}
         placeholder="Título da informação"
@@ -1258,10 +1259,12 @@ function BreakdownProperties({
       />
 
       <RichTextEditor
+        key={`breakdown-description-${screen.id}`}
         label="Texto"
         value={screen.descriptionHtml ?? screen.description}
         placeholder="Escreva a informação que deseja mostrar..."
         minHeight="min-h-32"
+        defaultCollapsed
         onChange={(descriptionHtml, description) =>
           updateScreen({ description, descriptionHtml })
         }
@@ -1415,6 +1418,7 @@ function QuestionProperties({
       </div>
 
       <RichTextEditor
+        key={`question-title-${question.id}`}
         label="Título da pergunta"
         value={question.appearance_config.titleHtml ?? question.title}
         placeholder="Escreva a pergunta..."
@@ -1426,10 +1430,12 @@ function QuestionProperties({
       />
 
       <RichTextEditor
+        key={`question-description-${question.id}`}
         label="Descrição (opcional)"
         value={question.appearance_config.descriptionHtml ?? question.description ?? ""}
         placeholder="Instruções extras para o participante"
         minHeight="min-h-20"
+        defaultCollapsed
         onChange={(descriptionHtml, description) => onChange((prev) => ({
           ...prev,
           description: description || null,

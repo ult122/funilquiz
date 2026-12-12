@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import * as React from "react";
-import { Bold, Italic, Underline, Highlighter, Palette, CaseSensitive, RotateCcw } from "lucide-react";
+import { Bold, Italic, Underline, Highlighter, Palette, CaseSensitive, RotateCcw, ChevronDown, ChevronUp } from "lucide-react";
 import { escapeHtmlText } from "@/lib/quiz/answerVariables";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 
@@ -20,17 +20,24 @@ export function RichTextEditor({
   onChange,
   placeholder,
   minHeight = "min-h-10",
+  defaultCollapsed = false,
 }: {
   label: string;
   value: string;
   onChange: (html: string, plainText: string) => void;
   placeholder?: string;
   minHeight?: string;
+  defaultCollapsed?: boolean;
 }) {
+  const panelId = React.useId();
   const editorRef = React.useRef<HTMLDivElement>(null);
   const savedRangeRef = React.useRef<Range | null>(null);
   const [fontFamily, setFontFamily] = React.useState("");
   const [fontSize, setFontSize] = React.useState("");
+  const [letterSpacing, setLetterSpacing] = React.useState(0);
+  const [lineHeight, setLineHeight] = React.useState(1.5);
+  const [collapsed, setCollapsed] = React.useState(defaultCollapsed);
+  const spacingControlFocusedRef = React.useRef(false);
 
   const rememberSelection = React.useCallback(() => {
     const selection = window.getSelection();
@@ -61,10 +68,10 @@ export function RichTextEditor({
 
   React.useEffect(() => {
     const editor = editorRef.current;
-    if (editor && document.activeElement !== editor) {
+    if (editor && document.activeElement !== editor && !spacingControlFocusedRef.current) {
       editor.innerHTML = sanitizeQuestionTitleHtml(value);
     }
-  }, [value]);
+  }, [collapsed, value]);
 
   function applyCommand(command: string) {
     restoreSelection();
@@ -78,6 +85,8 @@ export function RichTextEditor({
     backgroundColor?: string;
     fontFamily?: string;
     fontSize?: string;
+    letterSpacing?: string;
+    lineHeight?: string;
   }) {
     if (!restoreSelection()) return false;
     const selection = window.getSelection();
@@ -85,6 +94,44 @@ export function RichTextEditor({
     const range = selection.getRangeAt(0);
     const wrapper = document.createElement("span");
     Object.assign(wrapper.style, styles);
+    wrapper.appendChild(range.extractContents());
+    range.insertNode(wrapper);
+    selection.removeAllRanges();
+    const nextRange = document.createRange();
+    nextRange.selectNodeContents(wrapper);
+    selection.addRange(nextRange);
+    savedRangeRef.current = nextRange.cloneRange();
+    commit();
+    return true;
+  }
+
+  function updateSpacingStyle(
+    kind: "letter" | "line",
+    property: "letterSpacing" | "lineHeight",
+    value: string
+  ) {
+    const editor = editorRef.current;
+    const savedRange = savedRangeRef.current;
+    if (!editor || !savedRange || !editor.contains(savedRange.commonAncestorContainer)) return false;
+    const selection = window.getSelection();
+    if (!selection) return false;
+    selection.removeAllRanges();
+    selection.addRange(savedRange);
+    const range = savedRange;
+    if (range.collapsed) return false;
+    const startNode = range.startContainer;
+    const anchor = startNode.nodeType === Node.ELEMENT_NODE
+      ? startNode as HTMLElement
+      : startNode.parentElement;
+    const existing = anchor?.closest<HTMLElement>(`[data-rich-spacing="${kind}"]`);
+    if (existing && editor.contains(existing)) {
+      existing.style[property] = value;
+      return true;
+    }
+
+    const wrapper = document.createElement("span");
+    wrapper.dataset.richSpacing = kind;
+    wrapper.style[property] = value;
     wrapper.appendChild(range.extractContents());
     range.insertNode(wrapper);
     selection.removeAllRanges();
@@ -111,16 +158,36 @@ export function RichTextEditor({
     editor.innerHTML = escapeHtmlText(plainText).replace(/\r?\n/g, "<br>");
     setFontFamily("");
     setFontSize("");
+    setLetterSpacing(0);
+    setLineHeight(1.5);
     editor.focus();
     commit();
   }
 
   const buttonClass = "inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-slate-600 transition-colors hover:bg-white hover:text-slate-900 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007aff]/35 active:bg-white";
+  const previewText = value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 
   return (
     <div className="min-w-0">
-      <label className="mb-1.5 block text-sm font-medium text-slate-800">{label}</label>
-      <div className="overflow-hidden rounded-2xl border border-[#e5e5ea] bg-white shadow-sm transition-shadow focus-within:border-[#007aff]/45 focus-within:shadow-[0_0_0_4px_rgba(0,122,255,0.08)]">
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <label className="block text-sm font-medium text-slate-800">{label}</label>
+        <button
+          type="button"
+          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg px-2 text-[11px] font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007aff]/35"
+          aria-expanded={!collapsed}
+          aria-controls={panelId}
+          title={collapsed ? "Expandir editor" : "Minimizar editor"}
+          onClick={() => setCollapsed((current) => !current)}
+        >
+          {collapsed ? <><ChevronDown className="h-3.5 w-3.5" /> Expandir</> : <><ChevronUp className="h-3.5 w-3.5" /> Minimizar</>}
+        </button>
+      </div>
+      {collapsed ? (
+        <div id={panelId} className="rounded-xl border border-[#e5e5ea] bg-[#f5f5f7] px-3 py-2.5 text-xs text-[#6e6e73]">
+          <p className="line-clamp-2">{previewText || placeholder || "Sem texto"}</p>
+        </div>
+      ) : (
+      <div id={panelId} className="overflow-hidden rounded-2xl border border-[#e5e5ea] bg-white shadow-sm transition-shadow focus-within:border-[#007aff]/45 focus-within:shadow-[0_0_0_4px_rgba(0,122,255,0.08)]">
         <div className="flex flex-wrap items-center gap-1.5 border-b border-[#e5e5ea] bg-[#f5f5f7] p-2" aria-label="Ferramentas de formatação">
           <div className="flex items-center rounded-xl bg-[#e8e8ed] p-0.5" role="group" aria-label="Estilo do texto">
             <button type="button" className={buttonClass} title="Negrito" aria-label="Negrito" onMouseDown={(event) => event.preventDefault()} onClick={() => applyCommand("bold")}><Bold className="h-4 w-4" /></button>
@@ -152,6 +219,60 @@ export function RichTextEditor({
             Padrão
           </button>
         </div>
+        <div className="grid grid-cols-2 gap-3 border-b border-[#e5e5ea] bg-white px-3 py-2.5">
+          <label className="min-w-0 text-[10px] font-medium text-slate-600">
+            <span className="mb-1 flex items-center justify-between gap-1">
+              <span>Espaço entre letras</span>
+              <span className="font-normal tabular-nums text-slate-400">{letterSpacing.toFixed(1)} px</span>
+            </span>
+            <input
+              type="range"
+              aria-label="Espaçamento entre letras"
+              min="-1"
+              max="10"
+              step="0.5"
+              value={letterSpacing}
+              className="h-4 w-full cursor-pointer accent-[#007aff]"
+              onPointerDown={rememberSelection}
+              onFocus={() => { spacingControlFocusedRef.current = true; }}
+              onBlur={() => {
+                spacingControlFocusedRef.current = false;
+                commit();
+              }}
+              onPointerUp={commit}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                if (updateSpacingStyle("letter", "letterSpacing", `${next}px`)) setLetterSpacing(next);
+              }}
+            />
+          </label>
+          <label className="min-w-0 text-[10px] font-medium text-slate-600">
+            <span className="mb-1 flex items-center justify-between gap-1">
+              <span>Espaço entre linhas</span>
+              <span className="font-normal tabular-nums text-slate-400">{lineHeight.toFixed(1)}</span>
+            </span>
+            <input
+              type="range"
+              aria-label="Espaçamento entre linhas"
+              min="1"
+              max="3"
+              step="0.1"
+              value={lineHeight}
+              className="h-4 w-full cursor-pointer accent-[#007aff]"
+              onPointerDown={rememberSelection}
+              onFocus={() => { spacingControlFocusedRef.current = true; }}
+              onBlur={() => {
+                spacingControlFocusedRef.current = false;
+                commit();
+              }}
+              onPointerUp={commit}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                if (updateSpacingStyle("line", "lineHeight", String(next))) setLineHeight(next);
+              }}
+            />
+          </label>
+        </div>
         <div
           ref={editorRef}
           contentEditable
@@ -167,7 +288,8 @@ export function RichTextEditor({
           onBlur={rememberSelection}
         />
       </div>
-      <p className="mt-1.5 text-[11px] leading-4 text-[#86868b]">O tamanho personalizado aparece na prévia do quiz, mantendo a caixa de edição compacta. Padrão remove a formatação e mantém o texto.</p>
+      )}
+      <p className="mt-1.5 text-[11px] leading-4 text-[#86868b]">Selecione um trecho antes de ajustar tamanho ou espaçamento. O tamanho aparece na prévia do quiz; Padrão remove a formatação e mantém o texto.</p>
     </div>
   );
 }
