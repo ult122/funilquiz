@@ -20,6 +20,38 @@ import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 import { BreakdownLoadingIndicator } from "@/components/player/BreakdownLoadingIndicator";
 import { getBreakdownContentOrder, getQuestionContentOrder } from "@/lib/quiz/breakdown";
 
+function InlineAutoTextarea({
+  value,
+  onChange,
+  className,
+  placeholder,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  className: string;
+  placeholder?: string;
+}) {
+  const ref = React.useRef<HTMLTextAreaElement>(null);
+
+  React.useLayoutEffect(() => {
+    const textarea = ref.current;
+    if (!textarea) return;
+    textarea.style.height = "0px";
+    textarea.style.height = `${textarea.scrollHeight}px`;
+  }, [value]);
+
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      value={value}
+      placeholder={placeholder}
+      onChange={(event) => onChange(event.target.value)}
+      className={`min-w-0 max-w-full resize-none overflow-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${className}`}
+    />
+  );
+}
+
 export function EditorCanvas({
   selection,
   questions,
@@ -303,10 +335,9 @@ export function EditorCanvas({
                       className="mx-auto max-h-48 rounded-xl object-cover"
                     />
                   )}
-                  <input
-                    type="text"
+                  <InlineAutoTextarea
                     value={settings.welcome.title}
-                    onChange={(e) => onUpdateWelcome({ title: e.target.value })}
+                    onChange={(title) => onUpdateWelcome({ title })}
                     className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`}
                   />
                   <textarea
@@ -351,10 +382,9 @@ export function EditorCanvas({
                       className="mx-auto max-h-48 rounded-xl object-cover"
                     />
                   )}
-                  <input
-                    type="text"
+                  <InlineAutoTextarea
                     value={settings.ending.title}
-                    onChange={(e) => onUpdateEnding({ title: e.target.value })}
+                    onChange={(title) => onUpdateEnding({ title })}
                     className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`}
                   />
                   <textarea
@@ -421,14 +451,13 @@ export function EditorCanvas({
                   {selectedBreakdown.titleHtml ? (
                     <h2 className={`w-full px-2 font-bold leading-snug ${textSizes.title}`} style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(selectedBreakdown.titleHtml) }} />
                   ) : (
-                    <input
-                      type="text"
+                    <InlineAutoTextarea
                       value={selectedBreakdown.title}
                       placeholder="Breaking down"
-                      onChange={(event) =>
+                      onChange={(title) =>
                         onUpdateBreakdown(selectedBreakdown.id, (screen) => ({
                           ...screen,
-                          title: event.target.value,
+                          title,
                         }))
                       }
                       className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`}
@@ -475,7 +504,7 @@ export function EditorCanvas({
                     if (key === "title") return selectedQuestion.appearance_config.titleHtml ? (
                       <h2 key={key} className={`w-full px-1 font-bold leading-snug ${textSizes.title}`} style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(selectedQuestion.appearance_config.titleHtml) }} />
                     ) : (
-                      <input key={key} type="text" value={selectedQuestion.title} onChange={(e) => onUpdateQuestion(selectedQuestion.id, (prev) => ({ ...prev, title: e.target.value, appearance_config: { ...prev.appearance_config, titleHtml: undefined } }))} className={`w-full rounded-lg bg-transparent px-1 font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${theme.questionLayout === "centered" ? "text-center" : "text-left"} ${textSizes.title}`} />
+                      <InlineAutoTextarea key={key} value={selectedQuestion.title} onChange={(title) => onUpdateQuestion(selectedQuestion.id, (prev) => ({ ...prev, title, appearance_config: { ...prev.appearance_config, titleHtml: undefined } }))} className={`w-full rounded-lg bg-transparent px-1 font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${theme.questionLayout === "centered" ? "text-center" : "text-left"} ${textSizes.title}`} />
                     );
                     if (key === "description") return selectedQuestion.appearance_config.descriptionHtml ? (
                       <div key={key} className={`w-full px-1 ${theme.questionLayout === "centered" ? "text-center" : "text-left"} ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(selectedQuestion.appearance_config.descriptionHtml) }} />

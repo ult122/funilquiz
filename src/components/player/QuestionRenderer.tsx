@@ -262,7 +262,7 @@ export function QuestionRenderer({
     >
       {getQuestionContentOrder(question).map((key) => {
         if (key === "title") return (
-          <h2 key={key} className={`font-bold leading-snug ${textSizes.title}`}>
+          <h2 key={key} className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-snug ${textSizes.title}`}>
             {titleHtml ? <span dangerouslySetInnerHTML={{ __html: titleHtml }} /> : interpolateAnswerVariables(question.title, variables)}
             {question.required && <span className="ml-1 text-rose-500" aria-hidden="true">*</span>}
           </h2>

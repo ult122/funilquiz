@@ -978,7 +978,7 @@ export function QuizPlayer({
                         />
                       )}
                       <h1
-                        className={`font-bold leading-tight ${textSizes.title}`}
+                        className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`}
                       >
                         {interpolateAnswerVariables(settings.welcome.title, answerVariables)}
                       </h1>
@@ -1000,7 +1000,7 @@ export function QuizPlayer({
                       )}
                     </>
                   ) : (
-                    <h1 className={`font-bold leading-tight ${textSizes.title}`}>
+                    <h1 className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`}>
                       Antes de começar
                     </h1>
                   )}
@@ -1068,7 +1068,7 @@ export function QuizPlayer({
                   transition={{ duration: 0.2 }}
                   className="space-y-5 text-center"
                 >
-                  <h1 className={`font-bold leading-tight ${textSizes.title}`}>
+                  <h1 className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`}>
                     {currentBreakdown.titleHtml ? (
                       <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(currentBreakdown.titleHtml, answerVariables)) }} />
                     ) : interpolateAnswerVariables(currentBreakdown.title || "Breaking down", answerVariables)}

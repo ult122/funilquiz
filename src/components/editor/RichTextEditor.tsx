@@ -512,7 +512,7 @@ export function RichTextEditor({
           aria-label={label}
           aria-multiline="true"
           data-placeholder={placeholder}
-          className={`rich-text-editor__surface ${minHeight} max-h-64 w-full overflow-y-auto px-4 py-3 text-sm leading-relaxed text-[#1d1d1f] outline-none [&:empty]:before:pointer-events-none [&:empty]:before:text-[#86868b] [&:empty]:before:content-[attr(data-placeholder)]`}
+          className={`rich-text-editor__surface ${minHeight} max-h-64 min-w-0 max-w-full w-full overflow-x-hidden overflow-y-auto whitespace-pre-wrap break-words [overflow-wrap:anywhere] px-4 py-3 text-sm leading-relaxed text-[#1d1d1f] outline-none [&:empty]:before:pointer-events-none [&:empty]:before:text-[#86868b] [&:empty]:before:content-[attr(data-placeholder)]`}
           onInput={commit}
           onKeyUp={rememberSelection}
           onMouseUp={rememberSelection}

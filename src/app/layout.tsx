@@ -7,7 +7,7 @@ const appUrl = configuredAppUrl?.startsWith("https://")
   : process.env.NODE_ENV === "production"
     ? "https://ult122-funilquiz.vercel.app"
     : configuredAppUrl || "http://localhost:3000";
-const shareImageUrl = new URL("/quiz-viral-share.png", appUrl).toString();
+const shareImageUrl = new URL("/quiz-viral-share-v2.png", appUrl).toString();
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
