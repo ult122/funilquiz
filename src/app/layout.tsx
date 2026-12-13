@@ -4,9 +4,10 @@ import "./globals.css";
 const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL;
 const appUrl = configuredAppUrl?.startsWith("https://")
   ? configuredAppUrl
-  : process.env.VERCEL_URL
-    ? `https://${process.env.VERCEL_URL}`
-    : configuredAppUrl || "https://ult122-funilquiz.vercel.app";
+  : process.env.NODE_ENV === "production"
+    ? "https://ult122-funilquiz.vercel.app"
+    : configuredAppUrl || "http://localhost:3000";
+const shareImageUrl = new URL("/quiz-viral-share.png", appUrl).toString();
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/quiz-viral-share.png",
+        url: shareImageUrl,
         width: 1200,
         height: 630,
         alt: "Logo Quiz Viral",
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
     title: "Quiz Viral — Construtor de Quizzes e Captação de Leads",
     description:
       "Crie quizzes interativos e personalize a experiência dos seus participantes.",
-    images: ["/quiz-viral-share.png"],
+    images: [shareImageUrl],
   },
 };
 
