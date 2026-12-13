@@ -20,12 +20,21 @@ export const metadata: Metadata = {
     siteName: "Quiz Viral",
     locale: "pt_BR",
     type: "website",
+    images: [
+      {
+        url: "/quiz-viral-share.png",
+        width: 1200,
+        height: 630,
+        alt: "Logo Quiz Viral",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Quiz Viral — Construtor de Quizzes e Captação de Leads",
     description:
       "Crie quizzes interativos e personalize a experiência dos seus participantes.",
+    images: ["/quiz-viral-share.png"],
   },
 };
 
