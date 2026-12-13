@@ -2,7 +2,18 @@ import * as React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
-import { ArrowRight, CheckCircle2, Layers, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  Activity,
+  ArrowRight,
+  ChartNoAxesColumnIncreasing,
+  CheckCircle2,
+  Globe2,
+  Layers,
+  MousePointerClick,
+  Palette,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { QuizPlayer } from "@/components/player/QuizPlayer";
 import { BrandLogo } from "@/components/branding/BrandLogo";
 import { getPublishedQuizByHostname } from "@/lib/quiz/publicLoader";
@@ -27,6 +38,12 @@ function PlatformHomePage() {
         <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-4 sm:px-8">
           <BrandLogo className="text-[17px]" />
           <nav className="hidden items-center gap-8 md:flex">
+            <a
+              href="#dashboard"
+              className="text-[13px] font-medium text-[#6e6e73] transition-colors hover:text-[#1d1d1f]"
+            >
+              Dashboard
+            </a>
             <a
               href="#recursos"
               className="text-[13px] font-medium text-[#6e6e73] transition-colors hover:text-[#1d1d1f]"
@@ -93,11 +110,13 @@ function PlatformHomePage() {
             </div>
 
             <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12px] font-medium text-[#77777d]">
-              <span>Editor visual sem código</span>
+              <span>Editor simples ou avançado</span>
               <span className="hidden h-1 w-1 rounded-full bg-[#c4c4ca] sm:block" />
-              <span>Respostas parciais salvas</span>
+              <span>Imagens e personalização</span>
               <span className="hidden h-1 w-1 rounded-full bg-[#c4c4ca] sm:block" />
-              <span>Personalização da sua marca</span>
+              <span>Meta Pixel e Google Ads</span>
+              <span className="hidden h-1 w-1 rounded-full bg-[#c4c4ca] sm:block" />
+              <span>Domínio próprio</span>
             </div>
           </div>
 
@@ -227,12 +246,135 @@ function PlatformHomePage() {
         </section>
 
         <section
+          id="dashboard"
+          className="mx-auto max-w-[1280px] scroll-mt-24 px-4 pb-20 sm:px-8 sm:pb-28"
+        >
+          <div className="grid gap-8 lg:grid-cols-[0.72fr_1.28fr] lg:items-center">
+            <div className="max-w-md">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#85858b]">
+                Veja o que acontece depois da publicação
+              </p>
+              <h2 className="mt-4 text-[34px] font-semibold leading-[1.05] tracking-[-0.06em] text-[#1d1d1f] sm:text-[44px]">
+                Descubra onde as pessoas param.
+              </h2>
+              <p className="mt-4 text-sm leading-6 text-[#6e6e73] sm:text-[15px]">
+                No dashboard, acompanhe sessões, conclusões e abandonos. Compare
+                quizzes, filtre por período e encontre as perguntas que merecem
+                ser ajustadas.
+              </p>
+              <a
+                href="#como-funciona"
+                className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#303035] transition-colors hover:text-black"
+              >
+                Veja como funciona
+                <ArrowRight className="h-4 w-4" />
+              </a>
+            </div>
+
+            <div
+              aria-label="Exemplo ilustrativo do dashboard de análises"
+              className="glass-surface rounded-[28px] p-4 sm:rounded-[32px] sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-[#252529]">
+                    Análises do público
+                  </p>
+                  <p className="mt-1 text-xs text-[#85858b]">
+                    Todos os quizzes <span className="mx-1">·</span> Últimos 30 dias
+                  </p>
+                </div>
+                <span className="rounded-full border border-black/[0.07] bg-white/75 px-3 py-1.5 text-[10px] font-medium text-[#77777d]">
+                  EXEMPLO ILUSTRATIVO
+                </span>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {[
+                  { label: "Sessões iniciadas", value: "1.284", color: "bg-[#eef0f5]" },
+                  { label: "Concluíram", value: "64%", color: "bg-[#e9f1ec]" },
+                  { label: "Em andamento", value: "38", color: "bg-[#edf2f3]" },
+                  { label: "Abandonaram", value: "21%", color: "bg-[#f4eeee]" },
+                ].map((metric) => (
+                  <div
+                    key={metric.label}
+                    className="rounded-2xl border border-black/[0.045] bg-white/70 p-3 sm:p-3.5"
+                  >
+                    <span className="block text-[10px] leading-4 text-[#85858b]">
+                      {metric.label}
+                    </span>
+                    <span className="mt-2 flex items-center gap-2 text-lg font-semibold tracking-[-0.04em] text-[#252529]">
+                      <span className={`h-2 w-2 rounded-full ${metric.color}`} />
+                      {metric.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-3 grid gap-3 md:grid-cols-[1.25fr_0.75fr]">
+                <div className="rounded-2xl border border-black/[0.045] bg-white/70 p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-xs font-semibold text-[#424248]">
+                      Participações ao longo do tempo
+                    </p>
+                    <span className="text-[10px] text-[#929299]">30 dias</span>
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="mt-5 flex h-24 items-end gap-1.5 border-b border-l border-black/[0.07] px-2"
+                  >
+                    {[32, 45, 38, 60, 48, 72, 54, 66, 84, 61, 76, 93, 70, 86, 100, 77, 89, 68, 82, 96].map(
+                      (height, index) => (
+                        <span
+                          key={index}
+                          className="flex-1 rounded-t-sm bg-gradient-to-t from-[#9ca8a2] to-[#d5ddd8]"
+                          style={{ height: `${height}%` }}
+                        />
+                      )
+                    )}
+                  </div>
+                  <div className="mt-2 flex justify-between pl-2 text-[9px] text-[#a0a0a6]">
+                    <span>Início do período</span>
+                    <span>Hoje</span>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-black/[0.045] bg-white/70 p-4">
+                  <p className="text-xs font-semibold text-[#424248]">
+                    Onde as pessoas param
+                  </p>
+                  <div className="mt-4 space-y-3">
+                    {[
+                      { label: "Pergunta 1", value: 82 },
+                      { label: "Pergunta 2", value: 57 },
+                      { label: "Pergunta 3", value: 31 },
+                    ].map((item) => (
+                      <div key={item.label}>
+                        <div className="mb-1 flex justify-between text-[10px] text-[#77777d]">
+                          <span>{item.label}</span>
+                          <span>{item.value}</span>
+                        </div>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-[#f0f0f2]">
+                          <div
+                            className="h-full rounded-full bg-[#777f7a]"
+                            style={{ width: `${item.value}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section
           id="recursos"
           className="mx-auto max-w-[1280px] scroll-mt-24 px-4 pb-24 pt-4 sm:px-8 sm:pb-32"
         >
           <div
-            id="como-funciona"
-            className="scroll-mt-24 border-t border-black/[0.07] pt-14 sm:pt-20"
+            className="border-t border-black/[0.07] pt-14 sm:pt-20"
           >
             <div className="max-w-2xl">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#85858b]">
@@ -245,48 +387,166 @@ function PlatformHomePage() {
               </h2>
             </div>
 
-            <div className="mt-10 grid gap-4 md:grid-cols-3">
+            <div id="como-funciona" className="mt-8 scroll-mt-24">
+              <p className="mb-3 text-xs font-semibold text-[#77777d]">
+                Do primeiro rascunho à próxima melhoria
+              </p>
+              <div className="grid gap-3 md:grid-cols-3">
+                {[
+                  {
+                    number: "01",
+                    title: "Monte o quiz",
+                    description: "Comece no modo simples ou organize ramificações no avançado.",
+                  },
+                  {
+                    number: "02",
+                    title: "Personalize e publique",
+                    description: "Adicione imagens, ajuste o visual e compartilhe seu quiz.",
+                  },
+                  {
+                    number: "03",
+                    title: "Analise e melhore",
+                    description: "Use respostas e abandonos para decidir o que ajustar.",
+                  },
+                ].map((step) => (
+                  <div
+                    key={step.number}
+                    className="flex gap-3 rounded-2xl border border-black/[0.055] bg-white/55 p-4"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#ececef] text-[10px] font-semibold text-[#55555b]">
+                      {step.number}
+                    </span>
+                    <div>
+                      <h3 className="text-sm font-semibold text-[#303035]">
+                        {step.title}
+                      </h3>
+                      <p className="mt-1 text-xs leading-5 text-[#77777d]">
+                        {step.description}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               <article className="glass-surface rounded-[26px] p-6 sm:p-7">
                 <span className="text-[11px] font-semibold tracking-[0.12em] text-[#929299]">
-                  01 — CONSTRUA
+                  01 - CONSTRUA
                 </span>
-                <Layers className="mt-8 h-5 w-5 text-[#3d3d42]" />
+                <MousePointerClick className="mt-8 h-5 w-5 text-[#3d3d42]" />
                 <h3 className="mt-4 text-lg font-semibold tracking-[-0.035em] text-[#252529]">
-                  Editor visual intuitivo
+                  Simples para começar, avançado para crescer
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-[#6e6e73]">
-                  Organize perguntas, personalize seu quiz e acompanhe a prévia
-                  em desktop ou celular.
+                  Monte seu quiz passo a passo no modo simples ou desenhe caminhos
+                  e ramificações no editor avançado.
                 </p>
               </article>
 
               <article className="glass-surface rounded-[26px] p-6 sm:p-7">
                 <span className="text-[11px] font-semibold tracking-[0.12em] text-[#929299]">
-                  02 — CAPTURE
+                  02 - PERSONALIZE
+                </span>
+                <Palette className="mt-8 h-5 w-5 text-[#3d3d42]" />
+                <h3 className="mt-4 text-lg font-semibold tracking-[-0.035em] text-[#252529]">
+                  Um quiz com a sua identidade
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-[#6e6e73]">
+                  Ajuste cores, fontes e organização das telas. Adicione imagens
+                  às perguntas, alternativas e outras etapas.
+                </p>
+              </article>
+
+              <article className="glass-surface rounded-[26px] p-6 sm:p-7">
+                <span className="text-[11px] font-semibold tracking-[0.12em] text-[#929299]">
+                  03 - ACOMPANHE
+                </span>
+                <ChartNoAxesColumnIncreasing className="mt-8 h-5 w-5 text-[#3d3d42]" />
+                <h3 className="mt-4 text-lg font-semibold tracking-[-0.035em] text-[#252529]">
+                  Rastreamento de campanhas
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-[#6e6e73]">
+                  Conecte o Pixel da Meta ou o Google Ads para registrar visitas
+                  e leads gerados pelo quiz.
+                </p>
+              </article>
+
+              <article className="glass-surface rounded-[26px] p-6 sm:p-7">
+                <span className="text-[11px] font-semibold tracking-[0.12em] text-[#929299]">
+                  04 - PUBLIQUE
+                </span>
+                <Globe2 className="mt-8 h-5 w-5 text-[#3d3d42]" />
+                <h3 className="mt-4 text-lg font-semibold tracking-[-0.035em] text-[#252529]">
+                  Use seu próprio domínio
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-[#6e6e73]">
+                  Publique o quiz em um endereço personalizado e mantenha a
+                  experiência alinhada à sua marca.
+                </p>
+              </article>
+
+              <article className="glass-surface rounded-[26px] p-6 sm:p-7">
+                <span className="text-[11px] font-semibold tracking-[0.12em] text-[#929299]">
+                  05 - CAPTURE
                 </span>
                 <CheckCircle2 className="mt-8 h-5 w-5 text-[#3d3d42]" />
                 <h3 className="mt-4 text-lg font-semibold tracking-[-0.035em] text-[#252529]">
-                  Respostas preservadas
+                  Respostas salvas durante o quiz
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-[#6e6e73]">
-                  As respostas são salvas durante o preenchimento — inclusive
-                  quando o visitante não conclui.
+                  Cada etapa salva o que a pessoa respondeu, mesmo se ela sair
+                  antes de concluir.
                 </p>
               </article>
 
               <article className="glass-surface rounded-[26px] p-6 sm:p-7">
                 <span className="text-[11px] font-semibold tracking-[0.12em] text-[#929299]">
-                  03 — ENTENDA
+                  06 - DASHBOARD
                 </span>
-                <ShieldCheck className="mt-8 h-5 w-5 text-[#3d3d42]" />
+                <Activity className="mt-8 h-5 w-5 text-[#3d3d42]" />
                 <h3 className="mt-4 text-lg font-semibold tracking-[-0.035em] text-[#252529]">
-                  Dados sob seu controle
+                  Descubra onde seu quiz perde participantes
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-[#6e6e73]">
-                  Analise respostas e configure consentimento, rastreamento e
-                  destino após a conclusão.
+                  Compare quizzes, acompanhe conclusões e abandonos por período
+                  e veja em quais perguntas as pessoas param.
                 </p>
               </article>
+            </div>
+
+            <div className="mt-12">
+              <p className="text-center text-[11px] font-semibold uppercase tracking-[0.15em] text-[#85858b]">
+                Um formato, diferentes objetivos
+              </p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                {[
+                  {
+                    title: "Captar leads",
+                    description: "Entenda o interesse antes de pedir os dados de contato.",
+                  },
+                  {
+                    title: "Qualificar oportunidades",
+                    description: "Use as respostas para conhecer melhor cada participante.",
+                  },
+                  {
+                    title: "Recomendar um resultado",
+                    description: "Apresente resultados e recomendações conforme as respostas.",
+                  },
+                ].map((useCase) => (
+                  <article
+                    key={useCase.title}
+                    className="rounded-2xl border border-black/[0.055] bg-white/45 px-5 py-4 text-center"
+                  >
+                    <h3 className="text-sm font-semibold text-[#303035]">
+                      {useCase.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-5 text-[#77777d]">
+                      {useCase.description}
+                    </p>
+                  </article>
+                ))}
+              </div>
             </div>
 
             <div className="mt-12 flex flex-col items-center justify-between gap-5 rounded-[28px] border border-white/80 bg-white/55 px-6 py-7 text-center shadow-[0_28px_90px_-64px_rgba(17,17,20,0.25)] backdrop-blur-2xl sm:flex-row sm:px-9 sm:text-left">
