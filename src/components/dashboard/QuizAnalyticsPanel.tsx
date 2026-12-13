@@ -205,9 +205,9 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
   const abandonmentTotal = totals?.abandonedSessions ?? 0;
 
   return (
-    <section className="glass-surface overflow-hidden rounded-[28px] border-black/[0.045]">
-      <div className="border-b border-black/[0.05] bg-white/38 px-5 py-5 text-[#1d1d1f] sm:px-7 sm:py-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <section className="glass-surface overflow-hidden rounded-[24px] border-black/[0.045]">
+      <div className="border-b border-black/[0.05] bg-white/38 px-4 py-4 text-[#1d1d1f] sm:px-5 sm:py-5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-xl">
             <div className="flex items-center gap-2 text-[#77777d]">
               <BarChart3 className="h-4 w-4" />
@@ -215,7 +215,7 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
                 Análises do público
               </span>
             </div>
-            <h2 className="mt-1.5 text-xl font-semibold tracking-[-0.045em] sm:text-2xl">
+            <h2 className="mt-1.5 text-lg font-semibold tracking-[-0.045em] sm:text-xl">
               Entenda quem responde e onde para
             </h2>
             <p className="mt-1.5 text-sm leading-5 text-[#6e6e73]">
@@ -224,7 +224,7 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
             </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:min-w-[26rem]">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:min-w-[24rem]">
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium text-[#77777d]">
                 Quiz
@@ -237,7 +237,7 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
                   setFilterAnswer("");
                 }}
                 disabled={quizzes.length === 0}
-                className="h-10 w-full rounded-xl border border-black/[0.08] bg-white/75 px-3 text-sm text-[#303035] outline-none transition focus:border-black/25 focus:ring-2 focus:ring-black/5 disabled:opacity-50 [&>option]:text-slate-900"
+                className="h-9 w-full rounded-xl border border-black/[0.08] bg-white/75 px-3 text-[13px] text-[#303035] outline-none transition focus:border-black/25 focus:ring-2 focus:ring-black/5 disabled:opacity-50 [&>option]:text-slate-900"
                 aria-label="Filtrar análises por quiz"
               >
                 {quizzes.length === 0 ? (
@@ -263,7 +263,7 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
                 value={selectedPeriod}
                 onChange={(event) => setSelectedPeriod(event.target.value)}
                 disabled={quizzes.length === 0}
-                className="h-10 w-full rounded-xl border border-black/[0.08] bg-white/75 px-3 text-sm text-[#303035] outline-none transition focus:border-black/25 focus:ring-2 focus:ring-black/5 disabled:opacity-50 [&>option]:text-slate-900"
+                className="h-9 w-full rounded-xl border border-black/[0.08] bg-white/75 px-3 text-[13px] text-[#303035] outline-none transition focus:border-black/25 focus:ring-2 focus:ring-black/5 disabled:opacity-50 [&>option]:text-slate-900"
                 aria-label="Filtrar participantes por período"
               >
                 {periodOptions.map((option) => (
@@ -288,7 +288,7 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
                   activeQuizId === "all" ||
                   !controlResponse?.analytics.filterQuestions.length
                 }
-                className="h-10 w-full rounded-xl border border-black/[0.08] bg-white/75 px-3 text-sm text-[#303035] outline-none transition focus:border-black/25 focus:ring-2 focus:ring-black/5 disabled:opacity-50 [&>option]:text-slate-900"
+                className="h-9 w-full rounded-xl border border-black/[0.08] bg-white/75 px-3 text-[13px] text-[#303035] outline-none transition focus:border-black/25 focus:ring-2 focus:ring-black/5 disabled:opacity-50 [&>option]:text-slate-900"
                 aria-label="Escolher pergunta para segmentar"
               >
                 <option value="">
@@ -313,7 +313,7 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
                   value={filterAnswer}
                   onChange={(event) => setFilterAnswer(event.target.value)}
                   disabled={!selectedFilterQuestion?.answers.length}
-                  className="h-10 w-full rounded-xl border border-black/[0.08] bg-white/75 px-3 text-sm text-[#303035] outline-none transition focus:border-black/25 focus:ring-2 focus:ring-black/5 disabled:opacity-50 [&>option]:text-slate-900"
+                  className="h-9 w-full rounded-xl border border-black/[0.08] bg-white/75 px-3 text-[13px] text-[#303035] outline-none transition focus:border-black/25 focus:ring-2 focus:ring-black/5 disabled:opacity-50 [&>option]:text-slate-900"
                   aria-label="Filtrar por uma resposta"
                 >
                   <option value="">Todas as respostas desta pergunta</option>
@@ -329,7 +329,7 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
         </div>
       </div>
 
-      <div className="space-y-4 p-4 sm:p-5">
+      <div className="space-y-3 p-3 sm:p-4">
         {visibleError && (
           <div
             role="alert"
@@ -821,18 +821,18 @@ function MetricCard({
   tone: "indigo" | "emerald" | "blue" | "rose";
 }) {
   const toneStyles = {
-    indigo: "bg-indigo-50 text-indigo-700",
+    indigo: "bg-[#eef0f5] text-[#555b68]",
     emerald: "bg-emerald-50 text-emerald-700",
     blue: "bg-sky-50 text-sky-700",
     rose: "bg-rose-50 text-rose-700",
   }[tone];
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+    <div className="rounded-2xl border border-black/[0.045] bg-white/70 p-3">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium text-slate-500">{label}</p>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
+          <p className="mt-2 text-xl font-semibold tracking-tight text-[#252529]">
             {value.toLocaleString("pt-BR")}
           </p>
         </div>

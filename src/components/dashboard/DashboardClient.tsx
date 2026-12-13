@@ -167,20 +167,20 @@ export function DashboardClient({
   ];
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-9 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
-      <div className="mb-10 flex flex-col gap-5 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto max-w-[1120px] px-4 py-7 sm:px-6 sm:py-9 lg:px-8 lg:py-10">
+      <div className="mb-7 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#85858b]">
             ESPAÇO DE CRIAÇÃO
           </p>
-          <h1 className="text-[34px] font-semibold tracking-[-0.065em] text-[#1d1d1f] sm:text-[44px]">
+          <h1 className="text-[30px] font-semibold tracking-[-0.065em] text-[#1d1d1f] sm:text-[38px]">
             Dashboard
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#6e6e73] sm:text-[15px]">
             Crie, publique e acompanhe todos os leads capturados pelos seus quizzes.
           </p>
         </div>
-        <Button size="lg" className="h-12 rounded-2xl px-5" onClick={() => setCreateOpen(true)}>
+        <Button size="lg" className="h-10 rounded-full px-5" onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" />
           Criar quiz
         </Button>
@@ -192,11 +192,11 @@ export function DashboardClient({
         </div>
       )}
 
-      <div className="mb-10">
+      <div className="mb-7">
         <QuizAnalyticsPanel quizzes={quizzes} />
       </div>
 
-      <section className="mb-10 space-y-4">
+      <section className="mb-7 space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="text-lg font-semibold tracking-tight text-[#1d1d1f]">
@@ -213,19 +213,19 @@ export function DashboardClient({
             return (
               <div
                 key={card.label}
-                className="glass-card group rounded-[22px] p-4 sm:p-5"
+                className="glass-card group rounded-2xl p-3 sm:p-4"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-medium leading-4 text-[#77777d] sm:text-xs">
                     {card.label}
                   </span>
                   <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${card.color}`}
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${card.color}`}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-3.5 w-3.5" />
                   </span>
                 </div>
-                <p className="mt-4 text-[28px] font-semibold leading-none tracking-[-0.055em] text-[#1d1d1f] sm:text-[32px]">
+                <p className="mt-3 text-[24px] font-semibold leading-none tracking-[-0.055em] text-[#1d1d1f] sm:text-[28px]">
                   {card.value}
                 </p>
               </div>
@@ -235,7 +235,7 @@ export function DashboardClient({
       </section>
 
       {/* Lista de Quizzes */}
-      <section className="space-y-4">
+      <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold tracking-tight text-[#1d1d1f]">
