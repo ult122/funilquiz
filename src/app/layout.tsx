@@ -1,10 +1,32 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
+const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+const appUrl = configuredAppUrl?.startsWith("https://")
+  ? configuredAppUrl
+  : process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : configuredAppUrl || "https://ult122-funilquiz.vercel.app";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(appUrl),
   title: "Quiz Viral — Construtor de Quizzes e Captação de Leads",
   description:
     "Crie quizzes interativos de alta conversão em menos de 5 minutos com salvamento automático de leads parciais.",
+  openGraph: {
+    title: "Quiz Viral — Construtor de Quizzes e Captação de Leads",
+    description:
+      "Crie quizzes interativos e personalize a experiência dos seus participantes.",
+    siteName: "Quiz Viral",
+    locale: "pt_BR",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Quiz Viral — Construtor de Quizzes e Captação de Leads",
+    description:
+      "Crie quizzes interativos e personalize a experiência dos seus participantes.",
+  },
 };
 
 export default function RootLayout({
