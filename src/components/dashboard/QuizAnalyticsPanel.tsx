@@ -206,8 +206,8 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
 
   return (
     <section className="glass-surface overflow-hidden rounded-[28px] border-black/[0.045]">
-      <div className="border-b border-black/[0.05] bg-white/38 px-5 py-6 text-[#1d1d1f] sm:px-7 sm:py-7">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+      <div className="border-b border-black/[0.05] bg-white/38 px-5 py-5 text-[#1d1d1f] sm:px-7 sm:py-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-xl">
             <div className="flex items-center gap-2 text-[#77777d]">
               <BarChart3 className="h-4 w-4" />
@@ -215,10 +215,10 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
                 Análises do público
               </span>
             </div>
-            <h2 className="mt-2 text-xl font-semibold tracking-[-0.045em] sm:text-2xl">
+            <h2 className="mt-1.5 text-xl font-semibold tracking-[-0.045em] sm:text-2xl">
               Entenda quem responde e onde para
             </h2>
-            <p className="mt-2 text-sm leading-6 text-[#6e6e73]">
+            <p className="mt-1.5 text-sm leading-5 text-[#6e6e73]">
               Acompanhe sessões, conclusões e abandonos por período. Compare
               todos os quizzes ou analise um quiz específico.
             </p>
@@ -329,7 +329,7 @@ export function QuizAnalyticsPanel({ quizzes }: { quizzes: QuizListItem[] }) {
         </div>
       </div>
 
-      <div className="space-y-6 p-5 sm:p-7">
+      <div className="space-y-4 p-4 sm:p-5">
         {visibleError && (
           <div
             role="alert"
@@ -562,11 +562,11 @@ function ParticipantTimeline({
 }) {
   const maxCount = Math.max(1, ...points.map((point) => point.count));
   const width = 760;
-  const height = 250;
+  const height = 210;
   const left = 44;
   const right = 18;
   const top = 18;
-  const bottom = 210;
+  const bottom = 174;
   const chartWidth = width - left - right;
   const chartHeight = bottom - top;
   const coordinates = points.map((point, index) => {
@@ -745,7 +745,7 @@ function AllQuizComparison({ quizzes }: { quizzes: QuizComparison[] }) {
           Não há participações no período selecionado.
         </div>
       ) : (
-        <div className="mt-5 max-h-[34rem] space-y-4 overflow-y-auto pr-2">
+        <div className="mt-5 max-h-[24rem] space-y-4 overflow-y-auto pr-2">
           {quizzes
             .filter((quiz) => quiz.totalSessions > 0)
             .map((quiz) => (
