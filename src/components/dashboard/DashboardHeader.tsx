@@ -3,10 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Zap } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { AccountRole } from "@/lib/auth/roles";
 import { Button } from "@/components/ui/Button";
+import { BrandLogo } from "@/components/branding/BrandLogo";
 
 export function DashboardHeader({
   userEmail,
@@ -41,15 +42,7 @@ export function DashboardHeader({
     <header className="glass-toolbar sticky top-0 z-30 border-x-0 border-t-0 border-b-black/[0.06] shadow-[0_1px_0_rgba(20,20,25,0.02)]">
       <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-5 sm:gap-8">
-          <Link
-            href="/dashboard"
-            className="flex shrink-0 items-center gap-2.5 text-[17px] font-semibold tracking-[-0.035em] text-[#1d1d1f]"
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-[13px] bg-[#1d1d1f] text-white shadow-[0_8px_20px_-10px_rgba(0,0,0,0.45)]">
-              <Zap className="h-4 w-4" />
-            </span>
-            QuizPulse
-          </Link>
+          <BrandLogo href="/dashboard" className="text-[17px]" />
           <nav className="hidden items-center gap-1 rounded-full border border-black/[0.045] bg-black/[0.025] p-1 sm:flex">
             <Link
               href="/dashboard"

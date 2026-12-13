@@ -1,4 +1,4 @@
-# QuizPulse — Plataforma SaaS de Quizzes (Fase 1 MVP)
+# Quiz Viral — Plataforma SaaS de Quizzes (Fase 1 MVP)
 
 Plataforma SaaS completa para criação, personalização, publicação e captação de leads (incluindo respostas parciais) inspirada no Typeform e Youform.
 

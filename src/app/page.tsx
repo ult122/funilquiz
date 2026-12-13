@@ -2,8 +2,9 @@ import * as React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
-import { ArrowRight, CheckCircle2, Layers, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { ArrowRight, CheckCircle2, Layers, ShieldCheck, Sparkles } from "lucide-react";
 import { QuizPlayer } from "@/components/player/QuizPlayer";
+import { BrandLogo } from "@/components/branding/BrandLogo";
 import { getPublishedQuizByHostname } from "@/lib/quiz/publicLoader";
 import {
   getPlatformDomain,
@@ -24,15 +25,7 @@ function PlatformHomePage() {
 
       <header className="glass-toolbar sticky top-0 z-30 border-x-0 border-t-0">
         <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-4 sm:px-8">
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.035em] text-[#1d1d1f]"
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-[13px] bg-[#1d1d1f] text-white shadow-[0_8px_20px_-10px_rgba(0,0,0,0.5)]">
-              <Zap className="h-4 w-4" />
-            </span>
-            QuizPulse
-          </Link>
+          <BrandLogo className="text-[17px]" />
           <nav className="hidden items-center gap-8 md:flex">
             <a
               href="#recursos"
@@ -318,7 +311,7 @@ function PlatformHomePage() {
       </main>
 
       <footer className="relative border-t border-black/[0.06] bg-white/45 py-6 text-center text-xs text-[#89898f] backdrop-blur-xl">
-        QuizPulse SaaS — Construtor de Quizzes e Captação de Leads
+        Quiz Viral SaaS — Construtor de Quizzes e Captação de Leads
         <nav aria-label="Links legais" className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2">
           <Link href="/politica-de-privacidade" className="underline-offset-4 hover:text-[#1d1d1f] hover:underline">
             Política de Privacidade

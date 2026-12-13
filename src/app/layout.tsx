@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "QuizPulse — Construtor de Quizzes e Captação de Leads",
+  title: "Quiz Viral — Construtor de Quizzes e Captação de Leads",
   description:
     "Crie quizzes interativos de alta conversão em menos de 5 minutos com salvamento automático de leads parciais.",
 };

@@ -1,9 +1,10 @@
 "use client";
 
+import { BrandLogo } from "@/components/branding/BrandLogo";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Zap, AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
@@ -91,15 +92,7 @@ export default function RegisterPage() {
       />
       <div className="glass-surface relative z-10 w-full max-w-md rounded-[30px] p-7 sm:p-9">
         <div className="mb-6 text-center">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2.5 text-[17px] font-semibold tracking-tight text-[#1d1d1f]"
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-[13px] bg-[#1d1d1f] text-white shadow-[0_5px_12px_rgba(0,0,0,0.2)]">
-              <Zap className="h-4 w-4" />
-            </span>
-            QuizPulse
-          </Link>
+          <BrandLogo className="text-[17px] tracking-tight" />
           <h1 className="mt-6 text-[27px] font-semibold tracking-[-0.035em] text-[#1d1d1f]">
             {verificationEmail ? "Confirme seu e-mail" : "Criar conta"}
           </h1>

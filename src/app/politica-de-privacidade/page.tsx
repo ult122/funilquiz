@@ -2,17 +2,17 @@ import type { Metadata } from "next";
 import { LegalPageLayout } from "@/components/legal/LegalPageLayout";
 
 export const metadata: Metadata = {
-  title: "Política de Privacidade | QuizPulse",
-  description: "Saiba como o QuizPulse trata dados pessoais ao oferecer a plataforma de criação de quizzes.",
+  title: "Política de Privacidade | Quiz Viral",
+  description: "Saiba como o Quiz Viral trata dados pessoais ao oferecer a plataforma de criação de quizzes.",
 };
 
 export default function PrivacyPolicyPage() {
   return (
     <LegalPageLayout title="Política de Privacidade" updatedAt="11 de dezembro de 2026">
       <p>
-        Esta Política explica como o QuizPulse trata dados pessoais quando você cria uma conta,
+        Esta Política explica como o Quiz Viral trata dados pessoais quando você cria uma conta,
         administra quizzes ou responde a um quiz publicado na plataforma. O responsável pela
-        operação do QuizPulse é <strong>Renier Cardoso</strong>.
+        operação do Quiz Viral é <strong>Renier Cardoso</strong>.
         Para assuntos de privacidade, entre em contato pelo e-mail{" "}
         <a className="font-medium text-[#242428] underline" href="mailto:a4paredemkt@gmail.com">a4paredemkt@gmail.com</a>.
       </p>
@@ -20,10 +20,10 @@ export default function PrivacyPolicyPage() {
       <section>
         <h2 className="text-xl font-semibold tracking-tight text-[#242428]">1. Papéis e responsabilidades</h2>
         <p className="mt-2">
-          Para os dados usados na criação e administração da conta, o operador do QuizPulse define
+          Para os dados usados na criação e administração da conta, o operador do Quiz Viral define
           as finalidades e os meios do tratamento. Quando um cliente publica um quiz e decide quais
           perguntas fazer e como usar as respostas, esse cliente é normalmente o responsável pelas
-          respostas dos participantes; o QuizPulse as hospeda e as processa para disponibilizar o
+          respostas dos participantes; o Quiz Viral as hospeda e as processa para disponibilizar o
           quiz, salvamento de respostas e análises. O aviso de privacidade do criador também deve ser
           consultado antes de responder a um quiz.
         </p>
@@ -39,7 +39,7 @@ export default function PrivacyPolicyPage() {
           <li>Arquivos: imagens que o criador envia para personalizar quizzes.</li>
         </ul>
         <p className="mt-3">
-          O QuizPulse não solicita categorias específicas de dados sensíveis por padrão. Como os
+          O Quiz Viral não solicita categorias específicas de dados sensíveis por padrão. Como os
           criadores podem escrever perguntas livres, eles devem evitar pedir dados sensíveis ou de
           crianças sem avaliar previamente a necessidade, a base legal e as salvaguardas aplicáveis.
         </p>
@@ -119,7 +119,7 @@ export default function PrivacyPolicyPage() {
         </p>
         <p className="mt-2">
           Criadores podem configurar Pixel da Meta ou Google Ads. Esses scripts podem usar cookies ou
-          tecnologias semelhantes próprias dos respectivos fornecedores. No QuizPulse, eles só carregam
+          tecnologias semelhantes próprias dos respectivos fornecedores. No Quiz Viral, eles só carregam
           nos quizzes em que foram configurados; quando o criador ativa a exigência de consentimento do
           quiz, aguardam o aceite do participante. A plataforma não oferece um gerenciador global para
           esses pixels.
@@ -133,7 +133,7 @@ export default function PrivacyPolicyPage() {
           portabilidade quando aplicável, anonimização, bloqueio ou eliminação nos casos previstos em lei,
           além de revogar consentimentos quando essa for a base do tratamento. Se sua solicitação se referir
           às respostas de um quiz, procure primeiro o criador indicado naquele quiz; você também pode usar
-          o canal do QuizPulse para encaminhar uma solicitação relacionada à plataforma.
+          o canal do Quiz Viral para encaminhar uma solicitação relacionada à plataforma.
         </p>
         <p className="mt-2">
           Canal de privacidade: <a className="font-medium text-[#242428] underline" href="mailto:a4paredemkt@gmail.com">a4paredemkt@gmail.com</a>. Para proteger a conta e os

@@ -3,15 +3,15 @@ import Link from "next/link";
 import { LegalPageLayout } from "@/components/legal/LegalPageLayout";
 
 export const metadata: Metadata = {
-  title: "Termos de Uso | QuizPulse",
-  description: "Condições de uso da plataforma QuizPulse para criação, publicação e resposta a quizzes.",
+  title: "Termos de Uso | Quiz Viral",
+  description: "Condições de uso da plataforma Quiz Viral para criação, publicação e resposta a quizzes.",
 };
 
 export default function TermsPage() {
   return (
     <LegalPageLayout title="Termos de Uso" updatedAt="11 de dezembro de 2026">
       <p>
-        Estes Termos regulam o uso do QuizPulse, uma plataforma para criar, personalizar, publicar e
+        Estes Termos regulam o uso do Quiz Viral, uma plataforma para criar, personalizar, publicar e
         acompanhar quizzes. O serviço é operado por <strong>Renier Cardoso</strong>.
         Ao criar uma conta ou usar um quiz, você declara que leu estes Termos e a
         <Link className="font-medium text-[#242428] underline" href="/politica-de-privacidade"> Política de Privacidade</Link>.
@@ -21,7 +21,7 @@ export default function TermsPage() {
       <section>
         <h2 className="text-xl font-semibold tracking-tight text-[#242428]">1. O serviço</h2>
         <p className="mt-2">
-          O QuizPulse oferece ferramentas para criar perguntas e fluxos, personalizar a aparência,
+          O Quiz Viral oferece ferramentas para criar perguntas e fluxos, personalizar a aparência,
           publicar quizzes, coletar respostas e consultar análises. Recursos podem ser aprimorados,
           alterados ou temporariamente indisponibilizados para manutenção, segurança ou evolução do
           produto, preservados os direitos previstos na legislação aplicável.
@@ -56,7 +56,7 @@ export default function TermsPage() {
         </ul>
         <p className="mt-3">
           O criador controla as perguntas, as respostas recebidas, os destinatários e os usos posteriores
-          das respostas. O QuizPulse fornece a infraestrutura e as ferramentas conforme as configurações
+          das respostas. O Quiz Viral fornece a infraestrutura e as ferramentas conforme as configurações
           selecionadas pelo criador.
         </p>
       </section>
@@ -65,7 +65,7 @@ export default function TermsPage() {
         <h2 className="text-xl font-semibold tracking-tight text-[#242428]">4. Conteúdo e arquivos</h2>
         <p className="mt-2">
           Você mantém os direitos que possui sobre o conteúdo que envia. Para operar o serviço, autoriza
-          o QuizPulse a armazenar, reproduzir tecnicamente, processar e exibir esse conteúdo aos públicos
+          o Quiz Viral a armazenar, reproduzir tecnicamente, processar e exibir esse conteúdo aos públicos
           que você escolher, durante o uso do serviço. Essa autorização termina quando o conteúdo é
           removido, ressalvadas cópias técnicas temporárias e obrigações legais.
         </p>
@@ -78,7 +78,7 @@ export default function TermsPage() {
       <section>
         <h2 className="text-xl font-semibold tracking-tight text-[#242428]">5. Uso proibido</h2>
         <p className="mt-2">
-          Não use o QuizPulse para violar leis ou direitos, enviar conteúdo ilícito ou enganoso, coletar
+          Não use o Quiz Viral para violar leis ou direitos, enviar conteúdo ilícito ou enganoso, coletar
           dados sem autorização adequada, distribuir malware, tentar acessar contas ou dados de terceiros,
           contornar limites de segurança ou prejudicar a disponibilidade do serviço. O operador poderá
           restringir conteúdo ou contas quando necessário para proteger pessoas, o serviço ou cumprir a lei,
@@ -89,7 +89,7 @@ export default function TermsPage() {
       <section>
         <h2 className="text-xl font-semibold tracking-tight text-[#242428]">6. Propriedade intelectual</h2>
         <p className="mt-2">
-          A plataforma, sua marca, interface e componentes pertencem ao QuizPulse ou a seus licenciantes.
+          A plataforma, sua marca, interface e componentes pertencem ao Quiz Viral ou a seus licenciantes.
           Estes Termos concedem uma autorização limitada, não exclusiva e revogável para usar o serviço
           conforme sua finalidade. Nenhum direito sobre a plataforma é transferido ao usuário.
         </p>
@@ -109,7 +109,7 @@ export default function TermsPage() {
         <h2 className="text-xl font-semibold tracking-tight text-[#242428]">8. Serviços de terceiros</h2>
         <p className="mt-2">
           Login, hospedagem, armazenamento, domínios e pixels podem depender de serviços de terceiros,
-          cada qual sujeito aos seus próprios termos e políticas. O QuizPulse não controla mudanças ou
+          cada qual sujeito aos seus próprios termos e políticas. O Quiz Viral não controla mudanças ou
           indisponibilidades desses serviços externos, mas buscará manter o funcionamento da plataforma
           conforme razoavelmente possível.
         </p>

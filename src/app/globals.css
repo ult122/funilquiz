@@ -18,6 +18,13 @@
   --font-mono: var(--font-geist-mono, ui-monospace), "SF Mono", Consolas, monospace;
 }
 
+.brand-wordmark {
+  font-family: "Bodoni MT", Didot, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  font-size: 1.08em;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+
 html {
   scroll-behavior: smooth;
 }

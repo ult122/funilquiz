@@ -1,8 +1,9 @@
 "use client";
 
+import { BrandLogo } from "@/components/branding/BrandLogo";
 import * as React from "react";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2, Zap } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { createClient } from "@/lib/supabase/client";
 
@@ -43,10 +44,7 @@ export default function ForgotPasswordPage() {
       <div aria-hidden="true" className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 rounded-full bg-[#e6e9f0]/60 blur-[110px]" />
       <div className="glass-surface relative z-10 w-full max-w-md rounded-[30px] p-7 sm:p-9">
         <div className="mb-7 text-center">
-          <Link href="/" className="inline-flex items-center gap-2.5 text-[17px] font-semibold tracking-tight text-[#1d1d1f]">
-            <span className="flex h-9 w-9 items-center justify-center rounded-[13px] bg-[#1d1d1f] text-white"><Zap className="h-4 w-4" /></span>
-            QuizPulse
-          </Link>
+          <BrandLogo className="text-[17px] tracking-tight" />
           <h1 className="mt-6 text-[27px] font-semibold tracking-[-0.035em] text-[#1d1d1f]">Recuperar senha</h1>
           <p className="mt-2 text-sm leading-6 text-[#6e6e73]">Informe seu e-mail e enviaremos um link para criar uma nova senha.</p>
         </div>

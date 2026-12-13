@@ -1,9 +1,10 @@
 "use client";
 
+import { BrandLogo } from "@/components/branding/BrandLogo";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Zap, AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 
@@ -70,15 +71,7 @@ function LoginForm() {
   return (
     <div className="glass-surface relative w-full max-w-md rounded-[30px] p-7 sm:p-9">
       <div className="mb-6 text-center">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2.5 text-[17px] font-semibold tracking-tight text-[#1d1d1f]"
-        >
-          <span className="flex h-9 w-9 items-center justify-center rounded-[13px] bg-[#1d1d1f] text-white shadow-[0_5px_12px_rgba(0,0,0,0.2)]">
-            <Zap className="h-4 w-4" />
-          </span>
-          QuizPulse
-        </Link>
+        <BrandLogo className="text-[17px] tracking-tight" />
         <h1 className="mt-6 text-[27px] font-semibold tracking-[-0.035em] text-[#1d1d1f]">Entrar na conta</h1>
         <p className="mt-2 text-sm leading-6 text-[#6e6e73]">
           Gerencie seus quizzes e acompanhe seus leads em tempo real.
