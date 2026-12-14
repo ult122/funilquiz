@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Upload, Trash2, Link as LinkIcon, ArrowUp, ArrowDown, CircleHelp } from "lucide-react";
+import { Upload, Trash2, Link as LinkIcon, ArrowUp, ArrowDown, CircleHelp, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { QuizMedia } from "@/components/media/QuizMedia";
 import { parseQuizMedia, parseQuizMediaAsset, serializeQuizMedia, serializeQuizMediaAsset } from "@/lib/quiz/media";
@@ -26,6 +26,9 @@ export function ImageUploadField({
 }) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const intervalId = React.useId();
+  const sizeControlsId = React.useId();
+  const widthRangeId = React.useId();
+  const heightRangeId = React.useId();
   const [uploading, setUploading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [carouselEnabled, setCarouselEnabled] = React.useState(false);
@@ -36,6 +39,7 @@ export function ImageUploadField({
   const [localDirection, setLocalDirection] = React.useState<"horizontal" | "vertical">("horizontal");
   const [localWidth, setLocalWidth] = React.useState<number | null>(null);
   const [localHeight, setLocalHeight] = React.useState<number | null>(null);
+  const [sizeControlsOpen, setSizeControlsOpen] = React.useState(false);
   const [imageLink, setImageLink] = React.useState("");
   const parsedCarousel = value ? parseQuizMedia(value) : null;
   const parsedAsset = value ? parseQuizMediaAsset(value) : null;
@@ -53,6 +57,14 @@ export function ImageUploadField({
     onChange(next.length === 0 ? null : next.length === 1 && !carouselMode
       ? serializeQuizMediaAsset(next[0], activeDirection, activeWidth, activeHeight)
       : serializeQuizMedia({ kind: "carousel", images: next, mode, intervalSeconds: seconds, direction: activeDirection, width: activeWidth, height: activeHeight }));
+  }
+
+  function updateDimensions(width: number | null, height: number | null) {
+    setLocalWidth(width);
+    setLocalHeight(height);
+    if (parsedCarousel) onChange(serializeQuizMedia({ ...parsedCarousel, width, height }));
+    else if (parsedAsset) onChange(serializeQuizMediaAsset(parsedAsset.url, activeDirection, width, height));
+    else if (value) onChange(serializeQuizMediaAsset(value, activeDirection, width, height));
   }
 
   function moveImage(index: number, delta: number) {
@@ -217,30 +229,25 @@ export function ImageUploadField({
         </select>
       </label>
 
-      <fieldset className="space-y-2 rounded-lg border border-slate-200 p-2.5">
-        <legend className="px-1 text-xs font-medium text-slate-700">Tamanho da mídia</legend>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="min-w-0 text-[11px] text-slate-600">Largura (px)
-            <input type="number" min={40} max={1600} step={10} value={activeWidth ?? ""} placeholder="Auto" onChange={(event) => {
-              const width = event.target.value === "" ? null : Math.min(1600, Math.max(40, Number(event.target.value) || 40));
-              setLocalWidth(width);
-              if (parsedCarousel) onChange(serializeQuizMedia({ ...parsedCarousel, width }));
-              else if (parsedAsset) onChange(serializeQuizMediaAsset(parsedAsset.url, activeDirection, width, activeHeight));
-              else if (value) onChange(serializeQuizMediaAsset(value, activeDirection, width, activeHeight));
-            }} className="mt-1 min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
-          </label>
-          <label className="min-w-0 text-[11px] text-slate-600">Altura (px)
-            <input type="number" min={40} max={1600} step={10} value={activeHeight ?? ""} placeholder="Auto" onChange={(event) => {
-              const height = event.target.value === "" ? null : Math.min(1600, Math.max(40, Number(event.target.value) || 40));
-              setLocalHeight(height);
-              if (parsedCarousel) onChange(serializeQuizMedia({ ...parsedCarousel, height }));
-              else if (parsedAsset) onChange(serializeQuizMediaAsset(parsedAsset.url, activeDirection, activeWidth, height));
-              else if (value) onChange(serializeQuizMediaAsset(value, activeDirection, activeWidth, height));
-            }} className="mt-1 min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
-          </label>
-        </div>
-        <p className="text-[10px] leading-4 text-slate-500">Deixe em branco para usar o tamanho automático.</p>
-      </fieldset>
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <button type="button" aria-expanded={sizeControlsOpen} aria-controls={sizeControlsId} onClick={() => setSizeControlsOpen((open) => !open)} className="flex min-h-10 w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-300">
+          <span className="inline-flex items-center gap-2"><SlidersHorizontal className="h-4 w-4 text-slate-500" /> Ajustar tamanho da mídia</span>
+          <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${sizeControlsOpen ? "rotate-180" : ""}`} />
+        </button>
+        {sizeControlsOpen && <div id={sizeControlsId} className="space-y-4 border-t border-slate-200 p-3">
+          <div className="text-xs text-slate-700">
+            <div className="mb-1 flex items-center justify-between gap-2"><label htmlFor={widthRangeId}>Largura</label><span className="font-medium tabular-nums text-slate-900">{activeWidth === null ? "Automática" : `${activeWidth} px`}</span></div>
+            <input id={widthRangeId} type="range" min={120} max={1600} step={10} value={activeWidth ?? 600} aria-label="Largura da mídia" onChange={(event) => updateDimensions(Number(event.target.value), activeHeight)} className="h-8 w-full cursor-pointer accent-blue-600" />
+            <button type="button" disabled={activeWidth === null} onClick={() => updateDimensions(null, activeHeight)} className="text-[11px] text-blue-700 underline underline-offset-2 disabled:text-slate-400 disabled:no-underline">Usar largura automática</button>
+          </div>
+          <div className="text-xs text-slate-700">
+            <div className="mb-1 flex items-center justify-between gap-2"><label htmlFor={heightRangeId}>Altura</label><span className="font-medium tabular-nums text-slate-900">{activeHeight === null ? "Automática" : `${activeHeight} px`}</span></div>
+            <input id={heightRangeId} type="range" min={80} max={1200} step={10} value={activeHeight ?? 360} aria-label="Altura da mídia" onChange={(event) => updateDimensions(activeWidth, Number(event.target.value))} className="h-8 w-full cursor-pointer accent-blue-600" />
+            <button type="button" disabled={activeHeight === null} onClick={() => updateDimensions(activeWidth, null)} className="text-[11px] text-blue-700 underline underline-offset-2 disabled:text-slate-400 disabled:no-underline">Usar altura automática</button>
+          </div>
+          <p className="text-[10px] leading-4 text-slate-500">A mídia permanece centralizada e se adapta à largura disponível no quiz.</p>
+        </div>}
+      </div>
 
       {carouselMode && <div className="space-y-2 rounded-lg bg-slate-50 p-2">
         {images.map((image, index) => <div key={`${image}-${index}`} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2">

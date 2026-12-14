@@ -31,6 +31,7 @@ export function QuizMedia({
         ...(direction === "vertical" && !hasCustomSize ? { aspectRatio: "9 / 16", maxWidth: "20rem", marginInline: "auto" } : {}),
         ...(width !== null ? { width: `${width}px` } : height !== null ? { width: "auto" } : {}),
         ...(height !== null ? { height: `${height}px` } : width !== null ? { height: "auto" } : {}),
+        ...(hasCustomSize ? { marginInline: "auto" } : {}),
         objectFit: direction === "vertical" ? "contain" : "cover",
         maxWidth: "100%",
         maxHeight: hasCustomSize ? "90vh" : undefined,
@@ -55,7 +56,7 @@ export function QuizMedia({
     const PreviousIcon = carousel.direction === "vertical" ? ChevronUp : ChevronLeft;
     const NextIcon = carousel.direction === "vertical" ? ChevronDown : ChevronRight;
     return (
-      <div className="relative overflow-hidden">
+      <div className="relative mx-auto w-full overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={carousel.images[index]} alt={`${alt} ${index + 1} de ${carousel.images.length}`} className={className} style={mediaStyle} />
         <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-2 py-1 text-xs text-white" aria-live="polite">{index + 1} / {carousel.images.length}</span>
