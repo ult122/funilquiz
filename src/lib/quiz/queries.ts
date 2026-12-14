@@ -8,6 +8,7 @@ import type {
   QuizQuestion,
   QuizRecord,
 } from "./types";
+import { getAccountFeatures } from "@/lib/billing/entitlements";
 
 export async function getAuthenticatedUser() {
   const supabase = await createClient();
@@ -24,6 +25,7 @@ export async function getDashboardData(userId: string): Promise<{
   quizzes: QuizListItem[];
 }> {
   const supabase = await createClient();
+  const features = await getAccountFeatures(userId);
 
   // Atualiza status de abandono por inatividade antes de calcular os KPIs
   try {
@@ -73,7 +75,9 @@ export async function getDashboardData(userId: string): Promise<{
       .from("quiz_sessions")
       .select("id, quiz_id, status, answered_count")
       .in("quiz_id", quizIds);
-    sessions = sessionRows ?? [];
+    sessions = features.partialResponses
+      ? sessionRows ?? []
+      : (sessionRows ?? []).filter((session) => session.status === "completed");
   }
 
   const sessionMap = new Map<
@@ -160,7 +164,7 @@ export async function getDashboardData(userId: string): Promise<{
 
 export async function getQuizWithQuestions(
   quizId: string,
-  userId: string
+  _userId: string
 ): Promise<{ quiz: QuizRecord; questions: QuizQuestion[] } | null> {
   const supabase = await createClient();
 
@@ -168,7 +172,6 @@ export async function getQuizWithQuestions(
     .from("quizzes")
     .select("*")
     .eq("id", quizId)
-    .eq("user_id", userId)
     .single();
 
   if (error || !quiz) return null;

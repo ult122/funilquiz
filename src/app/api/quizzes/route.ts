@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { QUIZ_TEMPLATES } from "@/lib/quiz/templates";
 import { generateUniqueSlug } from "@/lib/utils/slug";
 import { DEFAULT_SETTINGS_CONFIG, DEFAULT_THEME_CONFIG } from "@/lib/quiz/themes";
+import { getAccountFeatures } from "@/lib/billing/entitlements";
 
 const createQuizSchema = z.object({
   title: z.string().trim().min(1, "Informe um nome para o quiz").max(160),
@@ -51,6 +52,18 @@ export async function POST(request: Request) {
       { error: parsed.error.issues[0]?.message ?? "Dados inválidos" },
       { status: 400 }
     );
+  }
+
+  const features = await getAccountFeatures(user.id);
+  if (features.quizLimit !== null) {
+    const { count, error: countError } = await supabase
+      .from("quizzes")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id);
+    if (countError) return NextResponse.json({ error: "Não foi possível verificar o limite de quizzes." }, { status: 500 });
+    if ((count ?? 0) >= features.quizLimit) {
+      return NextResponse.json({ error: "O plano Free permite criar apenas 1 quiz. Faça upgrade para criar mais." }, { status: 403 });
+    }
   }
 
   const template =

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getQuizOwnerFeatures } from "@/lib/billing/entitlements";
 
 export async function GET(
   request: Request,
@@ -25,6 +26,7 @@ export async function GET(
   if (!quiz) {
     return NextResponse.json({ error: "Quiz não encontrado" }, { status: 404 });
   }
+  const features = await getQuizOwnerFeatures(id);
 
   try {
     await supabase.rpc("mark_abandoned_sessions_for_owner", { p_quiz_id: id });
@@ -41,6 +43,8 @@ export async function GET(
     .select("*, quiz_answers(*)")
     .eq("quiz_id", id)
     .order("last_activity_at", { ascending: false });
+
+  if (!features.partialResponses) query = query.eq("status", "completed");
 
   if (statusFilter === "in_progress") {
     query = query.in("status", ["started", "in_progress"]);
@@ -105,11 +109,15 @@ export async function DELETE(
     return NextResponse.json({ error: "Quiz não encontrado" }, { status: 404 });
   }
 
-  const { error } = await supabase
+  const features = await getQuizOwnerFeatures(id);
+
+  let query = supabase
     .from("quiz_sessions")
     .delete()
     .eq("id", sessionId)
     .eq("quiz_id", id);
+  if (!features.partialResponses) query = query.eq("status", "completed");
+  const { error } = await query;
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

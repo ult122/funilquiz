@@ -9,6 +9,7 @@ import {
   isVercelDomainsConfigured,
   requestVercelDomain,
 } from "@/lib/domains/vercel";
+import { getQuizOwnerFeatures } from "@/lib/billing/entitlements";
 
 const optionSchema = z.object({
   id: z.string().uuid(),
@@ -84,7 +85,6 @@ export async function PATCH(
     .from("quizzes")
     .select("id, user_id")
     .eq("id", id)
-    .eq("user_id", user.id)
     .single();
 
   if (fetchErr || !existing) {
@@ -101,6 +101,13 @@ export async function PATCH(
   }
 
   const payload = parsed.data;
+  const features = await getQuizOwnerFeatures(id);
+  const settingsConfigToSave = payload.settings_config && !features.trackingPixels
+    ? {
+        ...payload.settings_config,
+        tracking: { metaPixelId: "", googleAdsConversionId: "", googleAdsConversionLabel: "" },
+      }
+    : payload.settings_config;
   if (payload.questions) {
     const flowError = validateFlowRoutes(
       payload.questions.map((question) => ({
@@ -124,8 +131,8 @@ export async function PATCH(
   if (payload.slug !== undefined) quizUpdates.slug = slugify(payload.slug);
   if (payload.theme_config !== undefined) quizUpdates.theme_config = payload.theme_config;
   if (payload.settings_config !== undefined) {
-    quizUpdates.settings_config = payload.settings_config;
-    const timeoutFromSettings = payload.settings_config.inactivityTimeoutMinutes;
+    quizUpdates.settings_config = settingsConfigToSave;
+    const timeoutFromSettings = settingsConfigToSave?.inactivityTimeoutMinutes;
     if (typeof timeoutFromSettings === "number") {
       quizUpdates.inactivity_timeout_minutes = timeoutFromSettings;
     }
@@ -138,8 +145,7 @@ export async function PATCH(
     const { error: updateErr } = await supabase
       .from("quizzes")
       .update(quizUpdates)
-      .eq("id", id)
-      .eq("user_id", user.id);
+      .eq("id", id);
 
     if (updateErr) {
       return NextResponse.json({ error: updateErr.message }, { status: 400 });

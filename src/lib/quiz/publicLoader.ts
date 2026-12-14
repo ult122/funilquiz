@@ -6,6 +6,7 @@ import {
 } from "@/lib/domains/hostnames";
 import { mergeSettingsConfig, mergeThemeConfig } from "./themes";
 import type { PublishedQuizSnapshot, QuizOption, QuizQuestion } from "./types";
+import { getQuizOwnerFeatures } from "@/lib/billing/entitlements";
 
 export async function getPublishedQuizBySlug(
   slug: string,
@@ -22,7 +23,6 @@ export async function getPublishedQuizBySlug(
         .from("quizzes")
         .select("*")
         .eq("slug", slug)
-        .eq("user_id", user.id)
         .maybeSingle();
 
       if (draftQuiz) {
@@ -129,6 +129,15 @@ export async function getPublishedQuizBySlug(
   }
 
   const raw = version.snapshot as Omit<PublishedQuizSnapshot, "versionId">;
+  const features = await getQuizOwnerFeatures(quiz.id);
+  const settings = mergeSettingsConfig(raw.settings);
+  if (!features.trackingPixels) {
+    settings.tracking = {
+      metaPixelId: "",
+      googleAdsConversionId: "",
+      googleAdsConversionLabel: "",
+    };
+  }
   return {
     isPreview: false,
     snapshot: {
@@ -136,7 +145,7 @@ export async function getPublishedQuizBySlug(
       versionId: version.id,
       versionNumber: version.version_number,
       theme: mergeThemeConfig(raw.theme),
-      settings: mergeSettingsConfig(raw.settings),
+      settings,
       publishedAt: version.published_at,
     },
   };
@@ -149,7 +158,7 @@ export async function getPublishedQuizByHostname(hostname: string) {
   if (subdomain) {
     const { data: quiz, error } = await admin
       .from("quizzes")
-      .select("slug")
+      .select("slug, id")
       .eq("subdomain", subdomain)
       .eq("status", "published")
       .maybeSingle();
@@ -163,7 +172,9 @@ export async function getPublishedQuizByHostname(hostname: string) {
       throw new Error("Não foi possível localizar o quiz deste subdomínio.");
     }
 
-    return quiz ? getPublishedQuizBySlug(quiz.slug) : null;
+    if (!quiz) return null;
+    const features = await getQuizOwnerFeatures(quiz.id);
+    return features.customDomain ? getPublishedQuizBySlug(quiz.slug) : null;
   }
 
   const { data: domain, error: domainError } = await admin
@@ -185,7 +196,7 @@ export async function getPublishedQuizByHostname(hostname: string) {
 
   const { data: quiz, error: quizError } = await admin
     .from("quizzes")
-    .select("slug")
+    .select("slug, id")
     .eq("id", domain.quiz_id)
     .eq("status", "published")
     .maybeSingle();
@@ -200,5 +211,7 @@ export async function getPublishedQuizByHostname(hostname: string) {
     throw new Error("Não foi possível carregar o quiz deste domínio.");
   }
 
-  return quiz ? getPublishedQuizBySlug(quiz.slug) : null;
+  if (!quiz) return null;
+  const features = await getQuizOwnerFeatures(quiz.id);
+  return features.customDomain ? getPublishedQuizBySlug(quiz.slug) : null;
 }

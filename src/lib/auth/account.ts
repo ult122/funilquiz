@@ -12,6 +12,7 @@ export type CurrentAccountResult =
       user: User;
       role: "customer" | "administrator";
       accountStatus: AccountStatus;
+      billingStatus: string;
       plan: string;
       fullName: string | null;
     };
@@ -31,7 +32,7 @@ export async function getCurrentAccount(): Promise<CurrentAccountResult> {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("role, account_status, plan, full_name")
+    .select("role, account_status, plan, billing_status, full_name")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -78,7 +79,8 @@ export async function getCurrentAccount(): Promise<CurrentAccountResult> {
       user.email_confirmed_at
     ),
     accountStatus: profile.account_status,
-    plan: profile.plan,
+    billingStatus: profile.billing_status,
+    plan: profile.billing_status === "authorized" ? profile.plan : "free",
     fullName:
       profile.full_name ??
       (typeof user.user_metadata?.full_name === "string"

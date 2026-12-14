@@ -32,6 +32,7 @@ import { QuestionSidebar, type EditorSelection } from "./QuestionSidebar";
 import { EditorCanvas } from "./EditorCanvas";
 import { PropertiesPanel } from "./PropertiesPanel";
 import { QuizFlowCanvas } from "./QuizFlowCanvas";
+import { CollaboratorsDialog } from "./CollaboratorsDialog";
 
 interface EditorSnapshot {
   title: string;
@@ -44,9 +45,17 @@ interface EditorSnapshot {
 export function QuizEditor({
   initialQuiz,
   initialQuestions,
+  canManageCollaborators = false,
+  canUseTracking = true,
+  canViewParticipants = true,
+  canManageDomains = true,
 }: {
   initialQuiz: QuizRecord;
   initialQuestions: QuizQuestion[];
+  canManageCollaborators?: boolean;
+  canUseTracking?: boolean;
+  canViewParticipants?: boolean;
+  canManageDomains?: boolean;
 }) {
   const initialState: EditorSnapshot = {
     title: initialQuiz.title,
@@ -78,7 +87,9 @@ export function QuizEditor({
   const [saveState, setSaveState] = React.useState<
     "saved" | "saving" | "dirty" | "error"
   >("saved");
+  const [saveError, setSaveError] = React.useState<string | null>(null);
   const [publishing, setPublishing] = React.useState(false);
+  const [collaboratorsOpen, setCollaboratorsOpen] = React.useState(false);
   const [bannerMsg, setBannerMsg] = React.useState<{
     type: "success" | "error";
     text: string;
@@ -201,6 +212,7 @@ export function QuizEditor({
   const saveDraft = React.useCallback(
     async (snapshot: EditorSnapshot): Promise<boolean> => {
       setSaveState("saving");
+      setSaveError(null);
       try {
         const res = await fetch(`/api/quizzes/${initialQuiz.id}`, {
           method: "PATCH",
@@ -216,13 +228,25 @@ export function QuizEditor({
           }),
         });
         if (!res.ok) {
+          const data = await res.json().catch(() => null);
+          const message =
+            typeof data?.error === "string"
+              ? data.error
+              : `O servidor respondeu com o status ${res.status}.`;
+          setSaveError(message);
           setSaveState("error");
+          setBannerMsg({ type: "error", text: `Não foi possível salvar o quiz: ${message}` });
           return false;
         }
         setSaveState("saved");
+        setSaveError(null);
+        setBannerMsg((current) => current?.type === "error" ? null : current);
         return true;
-      } catch {
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Falha de conexão com o servidor.";
+        setSaveError(message);
         setSaveState("error");
+        setBannerMsg({ type: "error", text: `Não foi possível salvar o quiz: ${message}` });
         return false;
       }
     },
@@ -529,7 +553,7 @@ export function QuizEditor({
             {saveState === "error" && (
               <span className="text-rose-600 inline-flex items-center gap-1">
                 <AlertCircle className="h-3.5 w-3.5" />
-                Erro ao salvar
+                <span title={saveError ?? undefined}>Erro ao salvar</span>
               </span>
             )}
           </span>
@@ -601,13 +625,26 @@ export function QuizEditor({
             </button>
           </div>
 
-          <Link
-            href={`/quizzes/${initialQuiz.id}/participants`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/55 px-4 text-xs font-medium text-[#5b5b61] transition-colors hover:bg-white"
-          >
-            <Users className="h-3.5 w-3.5" />
-            Participantes
-          </Link>
+          {canViewParticipants && (
+            <Link
+              href={`/quizzes/${initialQuiz.id}/participants`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/55 px-4 text-xs font-medium text-[#5b5b61] transition-colors hover:bg-white"
+            >
+              <Users className="h-3.5 w-3.5" />
+              Participantes
+            </Link>
+          )}
+
+          {canManageCollaborators && (
+            <button
+              type="button"
+              onClick={() => setCollaboratorsOpen(true)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/55 px-4 text-xs font-medium text-[#5b5b61] transition-colors hover:bg-white"
+            >
+              <Users className="h-3.5 w-3.5" />
+              Equipe
+            </button>
+          )}
 
           <a
             href={`/q/${present.slug}?preview=1`}
@@ -723,6 +760,8 @@ export function QuizEditor({
           <div className="h-full min-h-0 overflow-hidden p-2">
             <PropertiesPanel
               quizId={initialQuiz.id}
+              canUseTracking={canUseTracking}
+              canManageDomain={canManageDomains}
               slug={present.slug}
               onSlugChange={(slug) => commitChange((c) => ({ ...c, slug }))}
               selection={selection}
@@ -830,6 +869,8 @@ export function QuizEditor({
           <div className="h-full min-h-0 overflow-hidden p-2">
             <PropertiesPanel
               quizId={initialQuiz.id}
+              canUseTracking={canUseTracking}
+              canManageDomain={canManageDomains}
               slug={present.slug}
               onSlugChange={(slug) => commitChange((c) => ({ ...c, slug }))}
               selection={selection}
@@ -854,6 +895,12 @@ export function QuizEditor({
             />
           </div>
         </div>
+      )}
+      {collaboratorsOpen && (
+        <CollaboratorsDialog
+          quizId={initialQuiz.id}
+          onClose={() => setCollaboratorsOpen(false)}
+        />
       )}
     </div>
   );

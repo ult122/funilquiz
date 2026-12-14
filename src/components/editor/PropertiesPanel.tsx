@@ -172,6 +172,8 @@ export function PropertiesPanel({
   questions,
   theme,
   settings,
+  canUseTracking = true,
+  canManageDomain = true,
   flowMode = false,
   collapsed = false,
   onToggleCollapsed,
@@ -186,6 +188,8 @@ export function PropertiesPanel({
   questions: QuizQuestion[];
   theme: QuizThemeConfig;
   settings: QuizSettingsConfig;
+  canUseTracking?: boolean;
+  canManageDomain?: boolean;
   flowMode?: boolean;
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
@@ -231,6 +235,7 @@ export function PropertiesPanel({
     } | null;
     subdomainHostname: string | null;
     domainsConfigured: boolean;
+    featureAvailable?: boolean;
   } | null>(null);
   const [domainLoading, setDomainLoading] = React.useState(true);
   const [domainBusy, setDomainBusy] = React.useState(false);
@@ -375,7 +380,7 @@ export function PropertiesPanel({
           </button>}
       </div>
       <div
-        className="grid grid-cols-4 border-b border-white/45 bg-white/16"
+        className={`grid ${canManageDomain ? "grid-cols-4" : "grid-cols-3"} border-b border-white/45 bg-white/16`}
       >
         <button
           type="button"
@@ -413,7 +418,7 @@ export function PropertiesPanel({
           <Activity className="h-4 w-4" />
           Rastreamento
         </button>
-        <button
+        {canManageDomain && <button
           type="button"
           title="Domínio próprio"
           onClick={() => setTab("domain")}
@@ -425,7 +430,7 @@ export function PropertiesPanel({
         >
           <Globe className="h-4 w-4" />
           Domínio
-        </button>
+        </button>}
       </div>
 
       <div
@@ -434,6 +439,13 @@ export function PropertiesPanel({
         {tab === "theme" ? (
           <ThemeCustomizer quizId={quizId} theme={theme} onChange={onChangeTheme} />
         ) : tab === "tracking" ? (
+          !canUseTracking ? (
+            <div className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-xs leading-5 text-violet-950">
+              <p className="font-semibold">Rastreamento disponível nos planos pagos</p>
+              <p className="mt-1">Faça upgrade para configurar Pixel da Meta e Google Ads neste quiz.</p>
+              <a href="/planos" className="mt-3 inline-block font-semibold underline">Ver planos</a>
+            </div>
+          ) :
           <div className="space-y-4">
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -524,6 +536,7 @@ export function PropertiesPanel({
               )}
             </label>
           </div>
+          )
         ) : tab === "domain" ? (
           <div className="space-y-4">
             <div>
@@ -537,6 +550,12 @@ export function PropertiesPanel({
 
             {domainLoading ? (
               <p className="text-xs text-slate-500">Carregando endereços...</p>
+            ) : domainInfo && !domainInfo.featureAvailable ? (
+              <div className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-xs leading-5 text-violet-950">
+                <p className="font-semibold">Domínio próprio disponível nos planos pagos</p>
+                <p className="mt-1">Faça upgrade para conectar seu próprio domínio ao quiz.</p>
+                <a href="/planos" className="mt-3 inline-block font-semibold underline">Ver planos</a>
+              </div>
             ) : (
               <>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">

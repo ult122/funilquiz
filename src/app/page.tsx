@@ -56,6 +56,12 @@ function PlatformHomePage() {
             >
               Como funciona
             </a>
+            <Link
+              href="/planos"
+              className="text-[13px] font-medium text-[#6e6e73] transition-colors hover:text-[#1d1d1f]"
+            >
+              Planos
+            </Link>
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
             <Link

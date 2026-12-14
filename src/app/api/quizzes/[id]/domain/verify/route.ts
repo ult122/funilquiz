@@ -4,6 +4,7 @@ import {
   isVercelDomainsConfigured,
   requestVercelDomain,
 } from "@/lib/domains/vercel";
+import { getQuizOwnerFeatures } from "@/lib/billing/entitlements";
 
 export async function POST(
   _request: Request,
@@ -33,6 +34,11 @@ export async function POST(
   }
   if (!quiz) {
     return NextResponse.json({ error: "Quiz não encontrado" }, { status: 404 });
+  }
+
+  const features = await getQuizOwnerFeatures(id);
+  if (!features.customDomain) {
+    return NextResponse.json({ error: "Domínio próprio está disponível nos planos Pro e Business." }, { status: 403 });
   }
 
   const { data: domain, error: domainError } = await supabase

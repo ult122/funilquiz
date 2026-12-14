@@ -39,8 +39,7 @@ export async function POST(
     const { error: unpubErr } = await supabase
       .from("quizzes")
       .update({ status: "draft" })
-      .eq("id", id)
-      .eq("user_id", user.id);
+      .eq("id", id);
 
     if (unpubErr) {
       return NextResponse.json({ error: unpubErr.message }, { status: 500 });
@@ -119,8 +118,7 @@ export async function POST(
       status: "published",
       published_version_id: versionRow.id,
     })
-    .eq("id", id)
-    .eq("user_id", user.id);
+    .eq("id", id);
 
   if (pubErr) {
     return NextResponse.json({ error: pubErr.message }, { status: 500 });

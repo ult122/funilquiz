@@ -10,6 +10,7 @@ import {
   requestVercelDomain,
 } from "@/lib/domains/vercel";
 import { normalizeCustomDomain } from "@/lib/quiz/tracking";
+import { getQuizOwnerFeatures } from "@/lib/billing/entitlements";
 
 const domainSchema = z.object({
   hostname: z.string().trim().min(1).max(253),
@@ -53,6 +54,11 @@ export async function GET(
     return NextResponse.json({ error: "Quiz não encontrado" }, { status: 404 });
   }
 
+  const features = await getQuizOwnerFeatures(id);
+  if (!features.customDomain) {
+    return NextResponse.json({ domain: null, subdomainHostname: getQuizSubdomainHostname(quiz.subdomain), domainsConfigured: false, featureAvailable: false });
+  }
+
   const { data: domain, error } = await supabase
     .from("quiz_domains")
     .select("hostname, status, verification")
@@ -70,6 +76,7 @@ export async function GET(
     domain,
     subdomainHostname: getQuizSubdomainHostname(quiz.subdomain),
     domainsConfigured: isVercelDomainsConfigured(),
+    featureAvailable: true,
   });
 }
 
@@ -101,6 +108,11 @@ export async function POST(
   }
   if (!quiz) {
     return NextResponse.json({ error: "Quiz não encontrado" }, { status: 404 });
+  }
+
+  const features = await getQuizOwnerFeatures(id);
+  if (!features.customDomain) {
+    return NextResponse.json({ error: "Domínio próprio está disponível nos planos Pro e Business." }, { status: 403 });
   }
 
   const body = await request.json().catch(() => null);

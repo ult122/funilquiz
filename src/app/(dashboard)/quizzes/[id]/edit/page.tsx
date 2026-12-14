@@ -1,6 +1,7 @@
 import * as React from "react";
 import { notFound, redirect } from "next/navigation";
 import { getAuthenticatedUser, getQuizWithQuestions } from "@/lib/quiz/queries";
+import { getQuizOwnerFeatures } from "@/lib/billing/entitlements";
 import { QuizEditor } from "@/components/editor/QuizEditor";
 
 async function EditQuizContent({
@@ -18,11 +19,19 @@ async function EditQuizContent({
   if (!data) {
     notFound();
   }
+  const ownerFeatures = await getQuizOwnerFeatures(id);
+  const canManageCollaborators =
+    data.quiz.user_id === user.id &&
+    ownerFeatures.sharedEditing;
 
   return (
     <QuizEditor
       initialQuiz={data.quiz}
       initialQuestions={data.questions}
+      canManageCollaborators={canManageCollaborators}
+      canUseTracking={ownerFeatures.trackingPixels}
+      canViewParticipants={data.quiz.user_id === user.id}
+      canManageDomains={data.quiz.user_id === user.id}
     />
   );
 }

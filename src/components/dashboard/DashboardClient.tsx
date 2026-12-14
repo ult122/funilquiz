@@ -180,10 +180,15 @@ export function DashboardClient({
             Crie, publique e acompanhe todos os leads capturados pelos seus quizzes.
           </p>
         </div>
-        <Button size="lg" className="h-10 rounded-full px-5" onClick={() => setCreateOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Criar quiz
-        </Button>
+        <div className="flex items-center gap-2">
+          <Link href="/planos" className="inline-flex h-10 items-center rounded-full border border-black/[0.08] bg-white/70 px-4 text-sm font-medium text-[#505056] hover:bg-white">
+            Planos
+          </Link>
+          <Button size="lg" className="h-10 rounded-full px-5" onClick={() => setCreateOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Criar quiz
+          </Button>
+        </div>
       </div>
 
       {feedback && (

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAuthenticatedUser } from "@/lib/quiz/queries";
 import { ParticipantsClient } from "@/components/participants/ParticipantsClient";
 import type { QuizSessionRecord } from "@/lib/quiz/types";
+import { getQuizOwnerFeatures } from "@/lib/billing/entitlements";
 
 async function ParticipantsContent({
   params,
@@ -34,11 +35,14 @@ async function ParticipantsContent({
     // Segue normalmente se RPC não existir
   }
 
-  const { data: sessionRows } = await supabase
+  const features = await getQuizOwnerFeatures(id);
+  let sessionQuery = supabase
     .from("quiz_sessions")
     .select("*, quiz_answers(*)")
     .eq("quiz_id", id)
     .order("last_activity_at", { ascending: false });
+  if (!features.partialResponses) sessionQuery = sessionQuery.eq("status", "completed");
+  const { data: sessionRows } = await sessionQuery;
 
   const sessions: QuizSessionRecord[] = (sessionRows ?? []).map((s) => ({
     ...s,

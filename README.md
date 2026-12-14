@@ -86,6 +86,7 @@ Execute os arquivos em ordem no **SQL Editor** do Supabase (ou via `supabase db 
 6. `supabase/migrations/006_account_roles.sql`
 7. `supabase/migrations/007_quiz_domains.sql`
 8. `supabase/migrations/008_security_hardening.sql`
+9. `supabase/migrations/009_plans_billing_collaboration.sql`
 
 Configure `PLATFORM_ADMIN_EMAILS` no ambiente do servidor com os e-mails de
 administradores iniciais, separados por vírgula. Novos cadastros são clientes;
@@ -122,3 +123,10 @@ npm.cmd run build      # Build de produção Next.js
 As sessões inativas por mais de `inactivity_timeout_minutes` (padrão: 30 min) são marcadas automaticamente como `abandoned` via função SQL `mark_abandoned_sessions()`:
 - Sob demanda ao abrir o Dashboard ou o painel de Participantes;
 - Por chamada agendada em `POST /api/cron/mark-abandoned` com cabeçalho `Authorization: Bearer <CRON_SECRET>`.
+## Planos e cobrança
+
+- **Free:** 1 quiz e até 100 respostas iniciadas por mês; sem pixel, domínio próprio ou acesso às respostas parciais.
+- **Pro:** R$ 49,99/mês, quizzes ilimitados e até 1.000 respostas iniciadas por mês, com pixels, domínio próprio e respostas parciais.
+- **Business:** R$ 99,99/mês, recursos do Pro, respostas ilimitadas e edição compartilhada por convite de e-mail.
+
+Configure `MERCADO_PAGO_ACCESS_TOKEN` e `MERCADO_PAGO_WEBHOOK_SECRET` no ambiente do servidor. Cadastre `POST /api/billing/webhook` nas notificações da aplicação do Mercado Pago para eventos de assinaturas. Os recursos pagos são liberados após a confirmação do webhook. A cota conta sessões iniciadas durante o mês do calendário.

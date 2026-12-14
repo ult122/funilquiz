@@ -33,7 +33,6 @@ export async function POST(
     .from("quizzes")
     .select("id")
     .eq("id", id)
-    .eq("user_id", user.id)
     .single();
 
   if (!quiz) {

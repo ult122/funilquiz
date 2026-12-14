@@ -8,6 +8,7 @@ import {
 } from "@/lib/quiz/analytics";
 import type { QuestionType } from "@/lib/quiz/types";
 import { createClient } from "@/lib/supabase/server";
+import { getQuizOwnerFeatures } from "@/lib/billing/entitlements";
 import {
   getAnalyticsSince,
   parseAnalyticsPeriod,
@@ -141,6 +142,7 @@ export async function GET(
   if (!quiz) {
     return NextResponse.json({ error: "Quiz não encontrado" }, { status: 404 });
   }
+  const features = await getQuizOwnerFeatures(id);
 
   const { error: abandonedError } = await supabase.rpc(
     "mark_abandoned_sessions_for_owner",
@@ -188,6 +190,7 @@ export async function GET(
       .order("id", { ascending: true });
 
     if (since) sessionsQuery = sessionsQuery.gte("started_at", since);
+    if (!features.partialResponses) sessionsQuery = sessionsQuery.eq("status", "completed");
 
     const { data: rows, error: sessionsError } = await sessionsQuery.range(
       offset,

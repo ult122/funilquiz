@@ -126,6 +126,7 @@ export function QuizPlayer({
   const [completionError, setCompletionError] = React.useState<string | null>(
     null
   );
+  const [sessionLimitError, setSessionLimitError] = React.useState<string | null>(null);
 
   const [saveStatus, setSaveStatus] = React.useState<AutoSaveStatus>("idle");
   const [completing, setCompleting] = React.useState(false);
@@ -187,7 +188,13 @@ export function QuizPlayer({
               referrer: document.referrer || null,
             }),
           });
-          if (!res.ok) return null;
+          if (!res.ok) {
+            if (res.status === 402) {
+              const data = await res.json().catch(() => null);
+              setSessionLimitError(data?.error ?? "Este quiz atingiu o limite de respostas do plano.");
+            }
+            return null;
+          }
           const data = await res.json();
           const stored: StoredSessionData = {
             sessionId: data.sessionId,
@@ -416,6 +423,7 @@ export function QuizPlayer({
     }
     setConsentError(null);
     const token = await ensureServerSession(consentChecked);
+    if (!token && !isPreview) return;
     if (token && consentChecked && !isPreview) {
       void fetch(`/api/public/sessions/${token}`, {
         method: "PATCH",
@@ -812,6 +820,18 @@ export function QuizPlayer({
     : theme.spacing === "spacious"
       ? "space-y-6"
       : "space-y-4";
+
+  if (sessionLimitError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f5f5f7] px-4 text-[#1d1d1f]">
+        <section className="max-w-md rounded-3xl bg-white p-8 text-center shadow-sm">
+          <h1 className="text-2xl font-semibold tracking-tight">Quiz temporariamente indisponível</h1>
+          <p className="mt-3 text-sm leading-6 text-[#6e6e73]">{sessionLimitError}</p>
+          <a href="/planos" className="mt-6 inline-flex h-11 items-center justify-center rounded-full bg-[#1d1d1f] px-5 text-sm font-semibold text-white">Ver planos</a>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div
