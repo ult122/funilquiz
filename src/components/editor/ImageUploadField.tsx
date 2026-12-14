@@ -2,6 +2,11 @@
 
 import * as React from "react";
 import { Upload, Trash2, Link as LinkIcon } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { QuizMedia } from "@/components/media/QuizMedia";
+
+const MAX_VIDEO_SIZE = 20 * 1024 * 1024;
+const VIDEO_TYPES = ["video/mp4", "video/webm"];
 
 export function ImageUploadField({
   quizId,
@@ -9,12 +14,14 @@ export function ImageUploadField({
   value,
   onChange,
   placeholder = "https://... ou envie um arquivo",
+  allowVideo = false,
 }: {
   quizId: string;
   label: string;
   value: string | null | undefined;
   onChange: (url: string | null) => void;
   placeholder?: string;
+  allowVideo?: boolean;
 }) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = React.useState(false);
@@ -29,14 +36,51 @@ export function ImageUploadField({
   }
 
   async function uploadFile(file: File) {
-    if (!file.type.startsWith("image/")) {
-      setError("Selecione um arquivo de imagem.");
+    const isVideo = file.type.startsWith("video/");
+    if (isVideo && (!allowVideo || !VIDEO_TYPES.includes(file.type))) {
+      setError("Use um vídeo MP4 ou WebM nos campos de mídia compatíveis.");
+      return;
+    }
+    if (!isVideo && !file.type.startsWith("image/")) {
+      setError("Selecione uma imagem ou um vídeo MP4/WebM.");
+      return;
+    }
+    if (isVideo && file.size > MAX_VIDEO_SIZE) {
+      setError("O vídeo deve ter no máximo 20 MB.");
       return;
     }
 
     setError(null);
     setUploading(true);
     try {
+      if (isVideo) {
+        const response = await fetch(`/api/quizzes/${quizId}/upload/video`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contentType: file.type, size: file.size }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          setError(data.error ?? "Falha ao preparar o envio do vídeo.");
+          return;
+        }
+
+        const supabase = createClient();
+        const { error: uploadError } = await supabase.storage
+          .from("quiz-assets")
+          .uploadToSignedUrl(data.path, data.token, file, {
+            contentType: file.type,
+            cacheControl: "3600",
+            upsert: false,
+          });
+        if (uploadError) {
+          setError(uploadError.message);
+          return;
+        }
+        onChange(data.url);
+        return;
+      }
+
       const formData = new FormData();
       formData.append("file", file);
       const res = await fetch(`/api/quizzes/${quizId}/upload`, {
@@ -50,7 +94,7 @@ export function ImageUploadField({
       }
       onChange(data.url);
     } catch {
-      setError("Erro ao enviar imagem.");
+      setError("Erro ao enviar arquivo de mídia.");
     } finally {
       setUploading(false);
     }
@@ -66,7 +110,9 @@ export function ImageUploadField({
         if (file) void uploadFile(file);
       }}
     >
-      <p className="text-[10px] text-slate-400">Solte uma imagem aqui ou use Upload</p>
+      <p className="text-[10px] text-slate-400">
+        {allowVideo ? "Solte uma imagem ou vídeo aqui ou use Upload" : "Solte uma imagem aqui ou use Upload"}
+      </p>
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-slate-700">{label}</span>
         {value && (
@@ -83,12 +129,7 @@ export function ImageUploadField({
 
       {value && (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={value}
-            alt={label}
-            className="h-28 w-full object-cover"
-          />
+          <QuizMedia url={value} alt={label} className="h-28 w-full object-cover" />
         </div>
       )}
 
@@ -106,7 +147,7 @@ export function ImageUploadField({
         <input
           ref={inputRef}
           type="file"
-          accept="image/png,image/jpeg,image/webp,image/gif"
+          accept={allowVideo ? "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" : "image/png,image/jpeg,image/webp,image/gif"}
           className="hidden"
           onChange={handleFileChange}
         />

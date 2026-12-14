@@ -36,7 +36,7 @@ export default function PrivacyPolicyPage() {
           <li>Dados de quizzes e respostas: conteúdo que criadores inserem, respostas fornecidas pelos participantes e, conforme as perguntas, nome, e-mail, telefone, texto livre, escolhas e outras informações informadas voluntariamente.</li>
           <li>Dados técnicos e de origem: navegador informado na requisição, página de referência, parâmetros UTM, horários de início, atividade e conclusão, além do registro de consentimento quando o quiz o solicita.</li>
           <li>Dados de segurança: identificadores derivados criptograficamente de informações de rede para limitar abuso e proteger as rotas públicas. A infraestrutura de hospedagem e autenticação também pode manter registros técnicos próprios.</li>
-          <li>Arquivos: imagens que o criador envia para personalizar quizzes.</li>
+          <li>Arquivos: imagens e vídeos que o criador envia para personalizar quizzes.</li>
         </ul>
         <p className="mt-3">
           O Quiz Viral não solicita categorias específicas de dados sensíveis por padrão. Como os

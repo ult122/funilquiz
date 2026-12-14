@@ -19,6 +19,7 @@ import type { EditorSelection } from "./QuestionSidebar";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 import { BreakdownLoadingIndicator } from "@/components/player/BreakdownLoadingIndicator";
 import { getBreakdownContentOrder, getQuestionContentOrder } from "@/lib/quiz/breakdown";
+import { QuizMedia } from "@/components/media/QuizMedia";
 
 function InlineAutoTextarea({
   value,
@@ -328,9 +329,8 @@ export function EditorCanvas({
               {selection.kind === "welcome" ? (
                 <div className="text-center space-y-4">
                   {settings.welcome.imageUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={settings.welcome.imageUrl}
+                    <QuizMedia
+                      url={settings.welcome.imageUrl}
                       alt="Boas-vindas"
                       className="mx-auto max-h-48 rounded-xl object-cover"
                     />
@@ -375,9 +375,8 @@ export function EditorCanvas({
               ) : selection.kind === "ending" ? (
                 <div className="text-center space-y-4">
                   {settings.ending.imageUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={settings.ending.imageUrl}
+                    <QuizMedia
+                      url={settings.ending.imageUrl}
                       alt="Tela final"
                       className="mx-auto max-h-48 rounded-xl object-cover"
                     />
@@ -468,8 +467,7 @@ export function EditorCanvas({
                   )}
                   {getBreakdownContentOrder(selectedBreakdown).map((key) => {
                     if (key === "image") return selectedBreakdown.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img key={key} src={selectedBreakdown.imageUrl} alt={selectedBreakdown.title || "Breaking down"} className="mx-auto max-h-52 w-full rounded-xl object-cover" />
+                      <QuizMedia key={key} url={selectedBreakdown.imageUrl} alt={selectedBreakdown.title || "Breaking down"} className="mx-auto max-h-52 w-full rounded-xl object-cover" />
                     ) : null;
                     if (key === "description") return selectedBreakdown.descriptionHtml ? (
                       <div key={key} className={`w-full px-2 text-center ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(selectedBreakdown.descriptionHtml) }} />
@@ -512,8 +510,7 @@ export function EditorCanvas({
                       <textarea key={key} rows={2} value={selectedQuestion.description ?? ""} placeholder="Clique para adicionar uma descri??o..." onChange={(e) => onUpdateQuestion(selectedQuestion.id, (prev) => ({ ...prev, description: e.target.value || null }))} className={`w-full resize-none rounded-lg bg-transparent px-1 outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${theme.questionLayout === "centered" ? "text-center" : "text-left"} ${textSizes.description}`} style={{ color: theme.mutedTextColor }} />
                     );
                     if (key === "image") return selectedQuestion.media_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img key={key} src={selectedQuestion.media_url} alt={selectedQuestion.title} className="w-full max-h-52 rounded-xl object-cover" />
+                      <QuizMedia key={key} url={selectedQuestion.media_url} alt={selectedQuestion.title} className="w-full max-h-52 rounded-xl object-cover" />
                     ) : null;
                     if (key === "answers") return <React.Fragment key={key}>{questionAnswerPreview}</React.Fragment>;
                     const item = selectedQuestion.appearance_config.extraTexts?.find((extra) => `text:${extra.id}` === key);

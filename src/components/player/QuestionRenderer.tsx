@@ -11,6 +11,7 @@ import { getBorderRadiusPx, getTextSizeClasses } from "@/lib/quiz/themeStyles";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 import { getQuestionContentOrder } from "@/lib/quiz/breakdown";
 import { interpolateAnswerVariables, interpolateAnswerVariablesInHtml, type QuizAnswerVariables } from "@/lib/quiz/answerVariables";
+import { QuizMedia } from "@/components/media/QuizMedia";
 
 export function QuestionRenderer({
   question,
@@ -274,8 +275,7 @@ export function QuestionRenderer({
         ) : null;
         if (key === "image") return question.media_url ? (
           <div key={key} className="overflow-hidden rounded-xl">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={question.media_url} alt={question.title} className="w-full max-h-60 object-cover" />
+            <QuizMedia url={question.media_url} alt={question.title} className="w-full max-h-60 object-cover" />
           </div>
         ) : null;
         if (key === "answers") return <React.Fragment key={key}>{answerContent}</React.Fragment>;

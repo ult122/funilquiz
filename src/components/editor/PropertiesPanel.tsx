@@ -806,8 +806,9 @@ export function PropertiesPanel({
 
             <ImageUploadField
               quizId={quizId}
-              label="Imagem da tela inicial"
+              label="Imagem ou vídeo da tela inicial"
               value={settings.welcome.imageUrl}
+              allowVideo
               onChange={(url) =>
                 onChangeSettings({
                   ...settings,
@@ -865,8 +866,9 @@ export function PropertiesPanel({
 
             <ImageUploadField
               quizId={quizId}
-              label="Imagem da tela final"
+              label="Imagem ou vídeo da tela final"
               value={settings.ending.imageUrl}
+              allowVideo
               onChange={(url) =>
                 onChangeSettings({
                   ...settings,
@@ -1462,8 +1464,9 @@ function BreakdownProperties({
 
       <ImageUploadField
         quizId={quizId}
-        label="Imagem (opcional)"
+        label="Imagem ou vídeo (opcional)"
         value={screen.imageUrl}
+        allowVideo
         onChange={(imageUrl) => updateScreen({ imageUrl })}
       />
 
@@ -1851,8 +1854,9 @@ function QuestionProperties({
 
       <ImageUploadField
         quizId={quizId}
-        label="Imagem da pergunta (opcional)"
+        label="Imagem ou vídeo da pergunta (opcional)"
         value={question.media_url}
+        allowVideo
         onChange={(url) => onChange((prev) => ({ ...prev, media_url: url }))}
       />
       <div className="space-y-2 rounded-xl border border-slate-200 p-3">

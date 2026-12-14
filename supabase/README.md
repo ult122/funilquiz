@@ -14,11 +14,17 @@
    - `supabase/migrations/007_quiz_domains.sql`
    - `supabase/migrations/008_security_hardening.sql`
    - `supabase/migrations/009_plans_billing_collaboration.sql`
+   - `supabase/migrations/010_admin_plan_overrides.sql`
+   - `supabase/migrations/011_video_uploads.sql`
 4. Em Authentication -> URL Configuration, configure o Site URL de produção e os Redirect URLs para `/api/auth/callback` em produção e desenvolvimento local.
 
 Configure `PLATFORM_ADMIN_EMAILS` no servidor com os e-mails de administradores iniciais. Cadastros novos recebem o papel de cliente. A área `/admin` gerencia contas e funções administrativas.
 
+No painel `/admin`, administradores podem conceder um plano manual a qualquer conta e promover contas a administradoras. O plano manual altera somente os recursos liberados; não cria nem modifica cobranças do Mercado Pago. Selecione `Automático` para voltar a usar o plano determinado pela assinatura.
+
 A terceira migration concede privilégios SQL ao papel `authenticated` e a RLS restringe acesso aos dados do próprio usuário. A quarta concede privilégios ao `service_role`; use a chave desse papel apenas no servidor.
+
+O bucket público `quiz-assets` aceita imagens e vídeos MP4/WebM. Vídeos são enviados diretamente ao Supabase Storage por URL temporária e têm limite de 20 MB por arquivo.
 
 ## Planos e cobrança
 

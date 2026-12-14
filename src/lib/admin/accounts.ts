@@ -15,7 +15,7 @@ export async function getPlatformAccountsPage(page: number, pageSize = 50) {
     ids.length > 0
       ? await admin
           .from("profiles")
-          .select("id, full_name, plan, role, account_status, created_at")
+          .select("id, full_name, plan, admin_plan_override, billing_status, role, account_status, created_at")
           .in("id", ids)
       : { data: [], error: null };
   if (profilesError) {
@@ -41,7 +41,8 @@ export async function getPlatformAccountsPage(page: number, pageSize = 50) {
       id: user.id,
       email: user.email ?? "",
       fullName,
-      plan: profile?.plan ?? "free",
+      plan: profile?.admin_plan_override ?? (profile?.billing_status === "authorized" ? profile.plan : "free"),
+      planOverride: profile?.admin_plan_override ?? null,
       role: bootstrapAdmin ? "administrator" : profile?.role ?? "customer",
       accountStatus: profile?.account_status ?? "active",
       createdAt: profile?.created_at ?? user.created_at,

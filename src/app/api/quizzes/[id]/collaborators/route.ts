@@ -12,8 +12,9 @@ async function getOwnerContext(id: string) {
   const { data: quiz } = await supabase.from("quizzes").select("id, user_id").eq("id", id).maybeSingle();
   if (!quiz) return { response: NextResponse.json({ error: "Quiz não encontrado." }, { status: 404 }) };
   if (quiz.user_id !== user.id) return { response: NextResponse.json({ error: "Somente o proprietário pode gerenciar colaboradores." }, { status: 403 }) };
-  const { data: profile } = await supabase.from("profiles").select("plan, billing_status").eq("id", user.id).maybeSingle();
-  if (profile?.plan !== "business" || profile.billing_status !== "authorized") {
+  const { data: profile } = await supabase.from("profiles").select("plan, billing_status, admin_plan_override").eq("id", user.id).maybeSingle();
+  const effectivePlan = profile?.admin_plan_override ?? (profile?.billing_status === "authorized" ? profile.plan : "free");
+  if (effectivePlan !== "business") {
     return { response: NextResponse.json({ error: "Edição compartilhada está disponível no plano Business." }, { status: 403 }) };
   }
   return { supabase, user, quiz };

@@ -28,6 +28,7 @@ import { calculateQuizReport } from "@/lib/quiz/results";
 import { TrackingPixels } from "./TrackingPixels";
 import { buildAnswerVariables, interpolateAnswerVariables, interpolateAnswerVariablesInHtml } from "@/lib/quiz/answerVariables";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
+import { QuizMedia } from "@/components/media/QuizMedia";
 
 interface StoredSessionData {
   resumeToken: string;
@@ -990,9 +991,8 @@ export function QuizPlayer({
                   {settings.welcome.enabled ? (
                     <>
                       {settings.welcome.imageUrl && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={settings.welcome.imageUrl}
+                        <QuizMedia
+                          url={settings.welcome.imageUrl}
                           alt={settings.welcome.title}
                           className="mx-auto max-h-56 rounded-xl object-cover"
                         />
@@ -1122,8 +1122,7 @@ export function QuizPlayer({
                       >
                     {getBreakdownContentOrder(currentBreakdown).map((key) => {
                     if (key === "image") return currentBreakdown.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img key={key} src={currentBreakdown.imageUrl} alt={currentBreakdown.title || "Breaking down"} className="mx-auto max-h-72 w-full rounded-xl object-cover" />
+                      <QuizMedia key={key} url={currentBreakdown.imageUrl} alt={currentBreakdown.title || "Breaking down"} className="mx-auto max-h-72 w-full rounded-xl object-cover" />
                     ) : null;
                     if (key === "description") return currentBreakdown.description ? (
                       <p key={key} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>
@@ -1248,9 +1247,8 @@ export function QuizPlayer({
                   className="text-center space-y-5 py-4"
                 >
                   {settings.ending.imageUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={settings.ending.imageUrl}
+                    <QuizMedia
+                      url={settings.ending.imageUrl}
                       alt={settings.ending.title}
                       className="mx-auto max-h-56 rounded-xl object-cover"
                     />

@@ -13,7 +13,7 @@ const updateAccountSchema = z
   .object({
     role: z.enum(["customer", "administrator"]).optional(),
     accountStatus: z.enum(["active", "suspended"]).optional(),
-    plan: z.string().trim().min(1).max(40).optional(),
+    planOverride: z.enum(["free", "pro", "business"]).nullable().optional(),
   })
   .refine((value) => Object.keys(value).length > 0);
 
@@ -75,19 +75,21 @@ export async function PATCH(
   const updates: {
     role?: "customer" | "administrator";
     account_status?: "active" | "suspended";
-    plan?: string;
+    admin_plan_override?: "free" | "pro" | "business" | null;
   } = {};
   if (parsed.data.role !== undefined) updates.role = parsed.data.role;
   if (parsed.data.accountStatus !== undefined) {
     updates.account_status = parsed.data.accountStatus;
   }
-  if (parsed.data.plan !== undefined) updates.plan = parsed.data.plan;
+  if (parsed.data.planOverride !== undefined) {
+    updates.admin_plan_override = parsed.data.planOverride;
+  }
 
   const { data: profile, error } = await admin
     .from("profiles")
     .update(updates)
     .eq("id", userId)
-    .select("id, plan, role, account_status")
+    .select("id, plan, billing_status, admin_plan_override, role, account_status")
     .maybeSingle();
 
   if (error) {
@@ -106,7 +108,8 @@ export async function PATCH(
   return NextResponse.json({
     account: {
       id: profile.id,
-      plan: profile.plan,
+      plan: profile.admin_plan_override ?? (profile.billing_status === "authorized" ? profile.plan : "free"),
+      planOverride: profile.admin_plan_override,
       role: profile.role,
       accountStatus: profile.account_status,
     },

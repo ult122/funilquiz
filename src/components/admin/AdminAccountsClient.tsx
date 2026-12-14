@@ -15,7 +15,8 @@ interface AdminAccount {
   id: string;
   email: string;
   fullName: string | null;
-  plan: string;
+  plan: "free" | "pro" | "business";
+  planOverride: "free" | "pro" | "business" | null;
   role: "customer" | "administrator";
   accountStatus: "active" | "suspended";
   createdAt: string;
@@ -23,7 +24,7 @@ interface AdminAccount {
 }
 
 interface AccountDraft {
-  plan: string;
+  planOverride: "inherit" | "free" | "pro" | "business";
   role: "customer" | "administrator";
   accountStatus: "active" | "suspended";
 }
@@ -87,7 +88,7 @@ export function AdminAccountsClient({
       initialAccounts.map((account) => [
         account.id,
         {
-          plan: account.plan,
+          planOverride: account.planOverride ?? "inherit",
           role: account.role,
           accountStatus: account.accountStatus,
         },
@@ -140,7 +141,7 @@ export function AdminAccountsClient({
           result.accounts.map((account) => [
             account.id,
             {
-              plan: account.plan,
+              planOverride: account.planOverride ?? "inherit",
               role: account.role,
               accountStatus: account.accountStatus,
             },
@@ -171,9 +172,24 @@ export function AdminAccountsClient({
   async function saveAccount(account: AdminAccount) {
     const draft = drafts[account.id];
     if (!draft) return;
+    if (
+      draft.role === "administrator" &&
+      account.role !== "administrator" &&
+      !window.confirm(
+        `Conceder acesso administrativo a ${account.email}? Essa pessoa poderá gerenciar todas as contas da plataforma.`
+      )
+    ) return;
+
     setBusyId(account.id);
     setError(null);
-    const updates: Partial<AccountDraft> = { plan: draft.plan };
+    const updates: {
+      planOverride?: "free" | "pro" | "business" | null;
+      role?: "customer" | "administrator";
+      accountStatus?: "active" | "suspended";
+    } = {};
+    if (draft.planOverride !== (account.planOverride ?? "inherit")) {
+      updates.planOverride = draft.planOverride === "inherit" ? null : draft.planOverride;
+    }
     if (draft.role !== account.role) updates.role = draft.role;
     if (draft.accountStatus !== account.accountStatus) {
       updates.accountStatus = draft.accountStatus;
@@ -190,18 +206,28 @@ export function AdminAccountsClient({
         return;
       }
 
+      const updatedAccount = (data as { account: AdminAccount }).account;
       setAccounts((current) =>
         current.map((item) =>
           item.id === account.id
             ? {
                 ...item,
-                plan: draft.plan,
-                role: draft.role,
-                accountStatus: draft.accountStatus,
+                plan: updatedAccount.plan,
+                planOverride: updatedAccount.planOverride,
+                role: updatedAccount.role,
+                accountStatus: updatedAccount.accountStatus,
               }
             : item
         )
       );
+      setDrafts((current) => ({
+        ...current,
+        [account.id]: {
+          planOverride: updatedAccount.planOverride ?? "inherit",
+          role: updatedAccount.role,
+          accountStatus: updatedAccount.accountStatus,
+        },
+      }));
     } catch {
       setError("Não foi possível conectar ao painel administrativo.");
     } finally {
@@ -366,8 +392,8 @@ export function AdminAccountsClient({
             Contas de clientes
           </h1>
           <p className="mt-2 text-sm leading-6 text-[#6e6e73]">
-            Gerencie acesso, papel e rótulo do plano; consulte quizzes e
-            respostas de cada conta.
+            Conceda planos, promova administradores e gerencie o acesso; consulte
+            quizzes e respostas de cada conta.
           </p>
         </div>
         <div className="flex items-center gap-2 rounded-2xl border border-[#e5e5ea] bg-white px-4 py-2.5 text-sm text-[#6e6e73] shadow-[0_2px_8px_rgba(20,20,25,0.025)]">
@@ -400,6 +426,13 @@ export function AdminAccountsClient({
             {accounts.map((account) => {
               const draft = drafts[account.id];
               const isExpanded = expandedAccount === account.id;
+              const hasChanges = Boolean(
+                draft && (
+                  draft.planOverride !== (account.planOverride ?? "inherit") ||
+                  draft.role !== account.role ||
+                  draft.accountStatus !== account.accountStatus
+                )
+              );
 
               return (
                 <article key={account.id} className="p-4 transition-colors hover:bg-[#ffffff] sm:p-5">
@@ -451,16 +484,23 @@ export function AdminAccountsClient({
                     </label>
 
                     <label className="block text-xs font-medium text-slate-500">
-                      Plano (rótulo)
-                      <input
-                        value={draft?.plan ?? account.plan}
-                        maxLength={40}
+                      Plano concedido
+                      <select
+                        value={draft?.planOverride ?? account.planOverride ?? "inherit"}
                         disabled={busyId === account.id}
                         onChange={(event) =>
-                          updateDraft(account.id, "plan", event.target.value)
+                          updateDraft(account.id, "planOverride", event.target.value)
                         }
-                        className="mt-1 block w-full rounded-lg border border-slate-200 px-2.5 py-2 text-sm text-slate-800 disabled:bg-slate-50"
-                      />
+                        className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-800 disabled:bg-slate-50"
+                      >
+                        <option value="inherit">Automático ({account.plan})</option>
+                        <option value="free">Free (manual)</option>
+                        <option value="pro">Pro (manual)</option>
+                        <option value="business">Business (manual)</option>
+                      </select>
+                      <span className="mt-1 block text-[11px] font-normal leading-4 text-slate-400">
+                        Plano manual concede acesso sem alterar a cobrança do Mercado Pago.
+                      </span>
                     </label>
 
                     <div className="flex flex-wrap gap-2">
@@ -468,7 +508,7 @@ export function AdminAccountsClient({
                         size="sm"
                         onClick={() => void saveAccount(account)}
                         loading={busyId === account.id}
-                        disabled={!draft?.plan.trim()}
+                        disabled={!hasChanges || busyId === account.id}
                       >
                         Salvar
                       </Button>

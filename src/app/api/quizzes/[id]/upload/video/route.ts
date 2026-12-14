@@ -1,0 +1,71 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+
+const MAX_VIDEO_SIZE = 20 * 1024 * 1024;
+const requestSchema = z.object({
+  contentType: z.enum(["video/mp4", "video/webm"]),
+  size: z.number().int().positive().max(MAX_VIDEO_SIZE),
+});
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id: quizId } = await context.params;
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: "Entre na sua conta para enviar um vídeo." }, { status: 401 });
+  }
+
+  const { data: quiz } = await supabase
+    .from("quizzes")
+    .select("id, user_id")
+    .eq("id", quizId)
+    .maybeSingle();
+
+  if (!quiz) {
+    return NextResponse.json({ error: "Quiz não encontrado ou sem permissão para editar." }, { status: 404 });
+  }
+
+  const body = await request.json().catch(() => null);
+  const parsed = requestSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Envie um vídeo MP4 ou WebM de até 20 MB." },
+      { status: 400 }
+    );
+  }
+
+  const extension = parsed.data.contentType === "video/mp4" ? "mp4" : "webm";
+  const path = `${quiz.user_id}/${quizId}/${crypto.randomUUID()}.${extension}`;
+  const admin = createAdminClient();
+  const { data: signedUpload, error } = await admin.storage
+    .from("quiz-assets")
+    .createSignedUploadUrl(path, { upsert: false });
+
+  if (error || !signedUpload) {
+    console.error("Could not create signed quiz video upload URL", error);
+    return NextResponse.json(
+      { error: "Não foi possível preparar o envio do vídeo." },
+      { status: 502 }
+    );
+  }
+
+  const {
+    data: { publicUrl },
+  } = admin.storage.from("quiz-assets").getPublicUrl(path);
+
+  return NextResponse.json({
+    path: signedUpload.path,
+    token: signedUpload.token,
+    url: publicUrl,
+    contentType: parsed.data.contentType,
+    maxSize: MAX_VIDEO_SIZE,
+  });
+}

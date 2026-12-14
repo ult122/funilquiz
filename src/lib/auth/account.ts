@@ -14,6 +14,7 @@ export type CurrentAccountResult =
       accountStatus: AccountStatus;
       billingStatus: string;
       plan: string;
+      planOverride: string | null;
       fullName: string | null;
     };
 
@@ -32,7 +33,7 @@ export async function getCurrentAccount(): Promise<CurrentAccountResult> {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("role, account_status, plan, billing_status, full_name")
+    .select("role, account_status, plan, admin_plan_override, billing_status, full_name")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -40,7 +41,7 @@ export async function getCurrentAccount(): Promise<CurrentAccountResult> {
     return {
       kind: "unavailable",
       message:
-        "Não foi possível carregar o perfil da conta. Aplique a migration 006_account_roles.sql no Supabase e tente novamente.",
+        "Não foi possível carregar o perfil da conta. Aplique as migrations pendentes em supabase/migrations e tente novamente.",
     };
   }
   if (!profile) {
@@ -80,7 +81,8 @@ export async function getCurrentAccount(): Promise<CurrentAccountResult> {
     ),
     accountStatus: profile.account_status,
     billingStatus: profile.billing_status,
-    plan: profile.billing_status === "authorized" ? profile.plan : "free",
+    plan: profile.admin_plan_override ?? (profile.billing_status === "authorized" ? profile.plan : "free"),
+    planOverride: profile.admin_plan_override,
     fullName:
       profile.full_name ??
       (typeof user.user_metadata?.full_name === "string"
