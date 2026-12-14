@@ -240,9 +240,9 @@ export function EditorCanvas({
       </div>
 
       {/* Área central */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-8 flex items-center justify-center">
+      <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-4 sm:p-8">
         <div
-          className={`flex flex-col overflow-hidden border transition-all duration-200 shadow-[0_18px_48px_-24px_rgba(20,20,25,0.28)] ${
+          className={`my-auto flex flex-col overflow-hidden border transition-all duration-200 shadow-[0_18px_48px_-24px_rgba(20,20,25,0.28)] ${
             device === "mobile"
               ? "w-[min(380px,100%)] min-h-[640px] rounded-[2rem] border-[7px] border-[#2b2b30]"
               : "w-full max-w-2xl min-h-[460px] rounded-[24px] border-[#e5e5ea]"
