@@ -20,6 +20,8 @@ import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 import { BreakdownLoadingIndicator } from "@/components/player/BreakdownLoadingIndicator";
 import { getBreakdownContentOrder, getQuestionContentOrder } from "@/lib/quiz/breakdown";
 import { QuizMedia } from "@/components/media/QuizMedia";
+import { QuizContentColumns } from "@/components/media/QuizContentColumns";
+import { getEndingContentOrder, getWelcomeContentOrder } from "@/lib/quiz/contentColumns";
 
 function InlineAutoTextarea({
   value,
@@ -311,27 +313,13 @@ export function EditorCanvas({
             >
               {selection.kind === "welcome" ? (
                 <div className="text-center space-y-4">
-                  {settings.welcome.imageUrl && (
-                    <QuizMedia
-                      url={settings.welcome.imageUrl}
-                      alt="Boas-vindas"
-                      className="mx-auto max-h-48 rounded-xl object-cover"
-                    />
-                  )}
-                  <InlineAutoTextarea
-                    value={settings.welcome.title}
-                    onChange={(title) => onUpdateWelcome({ title })}
-                    className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`}
-                  />
-                  <textarea
-                    rows={2}
-                    value={settings.welcome.description}
-                    onChange={(e) =>
-                      onUpdateWelcome({ description: e.target.value })
-                    }
-                    className={`w-full resize-none rounded-lg bg-transparent px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.description}`}
-                    style={{ color: theme.mutedTextColor }}
-                  />
+                  {getWelcomeContentOrder(settings.welcome).map((key) => {
+                    if (key === "image") return settings.welcome.imageUrl ? <QuizMedia key={key} url={settings.welcome.imageUrl} alt="Boas-vindas" className="mx-auto max-h-48 rounded-xl object-cover" /> : null;
+                    if (key === "title") return <InlineAutoTextarea key={key} value={settings.welcome.title} onChange={(title) => onUpdateWelcome({ title })} className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`} />;
+                    if (key === "description") return <textarea key={key} rows={2} value={settings.welcome.description} onChange={(event) => onUpdateWelcome({ description: event.target.value })} className={`w-full resize-none rounded-lg bg-transparent px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.description}`} style={{ color: theme.mutedTextColor }} />;
+                    const block = settings.welcome.columnBlocks?.find((item) => `columns:${item.id}` === key);
+                    return block ? <QuizContentColumns key={key} block={block} mutedTextColor={theme.mutedTextColor} textClassName={textSizes.description} /> : null;
+                  })}
                   {settings.welcome.showQuestionCount && (
                     <p
                       className="text-xs font-medium"
@@ -357,27 +345,13 @@ export function EditorCanvas({
                 </div>
               ) : selection.kind === "ending" ? (
                 <div className="text-center space-y-4">
-                  {settings.ending.imageUrl && (
-                    <QuizMedia
-                      url={settings.ending.imageUrl}
-                      alt="Tela final"
-                      className="mx-auto max-h-48 rounded-xl object-cover"
-                    />
-                  )}
-                  <InlineAutoTextarea
-                    value={settings.ending.title}
-                    onChange={(title) => onUpdateEnding({ title })}
-                    className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`}
-                  />
-                  <textarea
-                    rows={2}
-                    value={settings.ending.description}
-                    onChange={(e) =>
-                      onUpdateEnding({ description: e.target.value })
-                    }
-                    className={`w-full resize-none rounded-lg bg-transparent px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.description}`}
-                    style={{ color: theme.mutedTextColor }}
-                  />
+                  {getEndingContentOrder(settings.ending).map((key) => {
+                    if (key === "image") return settings.ending.imageUrl ? <QuizMedia key={key} url={settings.ending.imageUrl} alt="Tela final" className="mx-auto max-h-48 rounded-xl object-cover" /> : null;
+                    if (key === "title") return <InlineAutoTextarea key={key} value={settings.ending.title} onChange={(title) => onUpdateEnding({ title })} className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`} />;
+                    if (key === "description") return <textarea key={key} rows={2} value={settings.ending.description} onChange={(event) => onUpdateEnding({ description: event.target.value })} className={`w-full resize-none rounded-lg bg-transparent px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.description}`} style={{ color: theme.mutedTextColor }} />;
+                    const block = settings.ending.columnBlocks?.find((item) => `columns:${item.id}` === key);
+                    return block ? <QuizContentColumns key={key} block={block} mutedTextColor={theme.mutedTextColor} textClassName={textSizes.description} /> : null;
+                  })}
                   {settings.ending.showButton && (
                     <div className="pt-2">
                       <span
@@ -449,6 +423,10 @@ export function EditorCanvas({
                     <BreakdownLoadingIndicator color={theme.buttonColor} progress={0} />
                   )}
                   {getBreakdownContentOrder(selectedBreakdown).map((key) => {
+                    if (key.startsWith("columns:")) {
+                      const block = selectedBreakdown.columnBlocks?.find((item) => `columns:${item.id}` === key);
+                      return block ? <QuizContentColumns key={key} block={block} mutedTextColor={theme.mutedTextColor} textClassName={textSizes.description} /> : null;
+                    }
                     if (key === "image") return selectedBreakdown.imageUrl ? (
                       <QuizMedia key={key} url={selectedBreakdown.imageUrl} alt={selectedBreakdown.title || "Breaking down"} className="mx-auto max-h-52 w-full rounded-xl object-cover" />
                     ) : null;

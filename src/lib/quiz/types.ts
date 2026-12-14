@@ -65,6 +65,8 @@ export interface WelcomeScreenConfig {
   imageUrl: string | null;
   showQuestionCount: boolean;
   hideContentCard?: boolean;
+  contentOrder?: string[];
+  columnBlocks?: QuizColumnLayoutBlock[];
 }
 
 export interface EndingScreenConfig {
@@ -77,6 +79,14 @@ export interface EndingScreenConfig {
   redirectDelaySeconds: number;
   showButton: boolean;
   hideContentCard?: boolean;
+  contentOrder?: string[];
+  columnBlocks?: QuizColumnLayoutBlock[];
+}
+
+export interface QuizColumnLayoutBlock {
+  id: string;
+  columns: 2 | 3;
+  items: { id: string; type: "text" | "image"; text: string; imageUrl: string | null }[];
 }
 
 export interface QuizReportCategory {
@@ -109,6 +119,7 @@ export interface QuizBreakdownScreen {
   imagePosition?: "above" | "below";
   contentOrder?: string[];
   extraTexts?: { id: string; text: string; html?: string }[];
+  columnBlocks?: QuizColumnLayoutBlock[];
   hideContentCard?: boolean;
   afterQuestionId: string | null;
   flowPosition?: { x: number; y: number };

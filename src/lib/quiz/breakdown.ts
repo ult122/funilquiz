@@ -5,6 +5,7 @@ export function getBreakdownContentOrder(screen: QuizBreakdownScreen): string[] 
     "image",
     "description",
     ...(screen.extraTexts ?? []).map((item) => `text:${item.id}`),
+    ...(screen.columnBlocks ?? []).map((item) => `columns:${item.id}`),
   ]);
   const fallback = screen.imagePosition === "below"
     ? ["description", "image"]

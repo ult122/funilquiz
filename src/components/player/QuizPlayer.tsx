@@ -29,6 +29,8 @@ import { TrackingPixels } from "./TrackingPixels";
 import { buildAnswerVariables, interpolateAnswerVariables, interpolateAnswerVariablesInHtml } from "@/lib/quiz/answerVariables";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 import { QuizMedia } from "@/components/media/QuizMedia";
+import { QuizContentColumns } from "@/components/media/QuizContentColumns";
+import { getEndingContentOrder, getWelcomeContentOrder } from "@/lib/quiz/contentColumns";
 
 interface StoredSessionData {
   resumeToken: string;
@@ -980,24 +982,13 @@ export function QuizPlayer({
                 >
                   {settings.welcome.enabled ? (
                     <>
-                      {settings.welcome.imageUrl && (
-                        <QuizMedia
-                          url={settings.welcome.imageUrl}
-                          alt={settings.welcome.title}
-                          className="mx-auto max-h-56 rounded-xl object-cover"
-                        />
-                      )}
-                      <h1
-                        className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`}
-                      >
-                        {interpolateAnswerVariables(settings.welcome.title, answerVariables)}
-                      </h1>
-                      <p
-                        className={textSizes.description}
-                        style={{ color: theme.mutedTextColor }}
-                      >
-                        {interpolateAnswerVariables(settings.welcome.description, answerVariables)}
-                      </p>
+                      {getWelcomeContentOrder(settings.welcome).map((key) => {
+                        if (key === "image") return settings.welcome.imageUrl ? <QuizMedia key={key} url={settings.welcome.imageUrl} alt={settings.welcome.title} className="mx-auto max-h-56 rounded-xl object-cover" /> : null;
+                        if (key === "title") return <h1 key={key} className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`}>{interpolateAnswerVariables(settings.welcome.title, answerVariables)}</h1>;
+                        if (key === "description") return <p key={key} className={textSizes.description} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(settings.welcome.description, answerVariables)}</p>;
+                        const block = settings.welcome.columnBlocks?.find((item) => `columns:${item.id}` === key);
+                        return block ? <QuizContentColumns key={key} block={block} mutedTextColor={theme.mutedTextColor} textClassName={textSizes.description} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} /> : null;
+                      })}
                       {settings.welcome.showQuestionCount && (
                         <p
                           className="text-xs font-medium"
@@ -1111,6 +1102,10 @@ export function QuizPlayer({
                         className="space-y-5"
                       >
                     {getBreakdownContentOrder(currentBreakdown).map((key) => {
+                    if (key.startsWith("columns:")) {
+                      const block = currentBreakdown.columnBlocks?.find((item) => `columns:${item.id}` === key);
+                      return block ? <QuizContentColumns key={key} block={block} mutedTextColor={theme.mutedTextColor} textClassName={textSizes.description} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} /> : null;
+                    }
                     if (key === "image") return currentBreakdown.imageUrl ? (
                       <QuizMedia key={key} url={currentBreakdown.imageUrl} alt={currentBreakdown.title || "Breaking down"} className="mx-auto max-h-72 w-full rounded-xl object-cover" />
                     ) : null;
@@ -1236,22 +1231,13 @@ export function QuizPlayer({
                   transition={{ duration: 0.25 }}
                   className="text-center space-y-5 py-4"
                 >
-                  {settings.ending.imageUrl && (
-                    <QuizMedia
-                      url={settings.ending.imageUrl}
-                      alt={settings.ending.title}
-                      className="mx-auto max-h-56 rounded-xl object-cover"
-                    />
-                  )}
-                  <h2 className={`font-bold ${textSizes.title}`}>
-                    {interpolateAnswerVariables(settings.ending.title, answerVariables)}
-                  </h2>
-                  <p
-                    className={textSizes.description}
-                    style={{ color: theme.mutedTextColor }}
-                  >
-                    {interpolateAnswerVariables(settings.ending.description, answerVariables)}
-                  </p>
+                  {getEndingContentOrder(settings.ending).map((key) => {
+                    if (key === "image") return settings.ending.imageUrl ? <QuizMedia key={key} url={settings.ending.imageUrl} alt={settings.ending.title} className="mx-auto max-h-56 rounded-xl object-cover" /> : null;
+                    if (key === "title") return <h2 key={key} className={`font-bold ${textSizes.title}`}>{interpolateAnswerVariables(settings.ending.title, answerVariables)}</h2>;
+                    if (key === "description") return <p key={key} className={textSizes.description} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(settings.ending.description, answerVariables)}</p>;
+                    const block = settings.ending.columnBlocks?.find((item) => `columns:${item.id}` === key);
+                    return block ? <QuizContentColumns key={key} block={block} mutedTextColor={theme.mutedTextColor} textClassName={textSizes.description} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} /> : null;
+                  })}
 
                   {settings.report.enabled && reportResult && (
                     <section

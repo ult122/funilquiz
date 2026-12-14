@@ -28,11 +28,13 @@ import {
 } from "@/lib/quiz/types";
 import type { EditorSelection } from "./QuestionSidebar";
 import { ImageUploadField } from "./ImageUploadField";
+import { ColumnBlocksEditor } from "./ColumnBlocksEditor";
 import { ThemeCustomizer } from "./ThemeCustomizer";
 import { Button } from "@/components/ui/Button";
 import { wouldCreateFlowCycle } from "@/lib/quiz/flow";
 import { RichTextEditor } from "./RichTextEditor";
 import { getBreakdownContentOrder, getQuestionContentOrder } from "@/lib/quiz/breakdown";
+import { getEndingContentOrder, getWelcomeContentOrder } from "@/lib/quiz/contentColumns";
 import {
   normalizeGoogleAdsConversionId,
   normalizeGoogleAdsConversionLabel,
@@ -816,6 +818,16 @@ export function PropertiesPanel({
                 })
               }
             />
+            <ColumnBlocksEditor
+              quizId={quizId}
+              blocks={settings.welcome.columnBlocks ?? []}
+              order={getWelcomeContentOrder(settings.welcome)}
+              baseItems={[{ key: "image", label: "Imagem" }, { key: "title", label: "Título" }, { key: "description", label: "Descrição" }]}
+              onChange={(columnBlocks, contentOrder) => onChangeSettings({
+                ...settings,
+                welcome: { ...settings.welcome, columnBlocks, contentOrder },
+              })}
+            />
           </div>
         ) : selection.kind === "ending" ? (
           <div className="space-y-4">
@@ -875,6 +887,16 @@ export function PropertiesPanel({
                   ending: { ...settings.ending, imageUrl: url },
                 })
               }
+            />
+            <ColumnBlocksEditor
+              quizId={quizId}
+              blocks={settings.ending.columnBlocks ?? []}
+              order={getEndingContentOrder(settings.ending)}
+              baseItems={[{ key: "image", label: "Imagem" }, { key: "title", label: "Título" }, { key: "description", label: "Descrição" }]}
+              onChange={(columnBlocks, contentOrder) => onChangeSettings({
+                ...settings,
+                ending: { ...settings.ending, columnBlocks, contentOrder },
+              })}
             />
 
             <div className="pt-3 border-t border-slate-100 space-y-3">
@@ -1485,6 +1507,8 @@ function BreakdownProperties({
             ? "Imagem"
             : key === "description"
               ? "Texto principal"
+              : key.startsWith("columns:")
+                ? `Bloco em colunas ${(screen.columnBlocks ?? []).findIndex((item) => `columns:${item.id}` === key) + 1}`
               : `Texto extra ${((screen.extraTexts ?? []).findIndex((item) => `text:${item.id}` === key)) + 1}`;
           const extraId = key.startsWith("text:") ? key.slice(5) : null;
           const extraText = extraId ? screen.extraTexts?.find((item) => item.id === extraId) : null;
@@ -1512,6 +1536,15 @@ function BreakdownProperties({
           );
         })}
       </div>
+
+      <ColumnBlocksEditor
+        quizId={quizId}
+        blocks={screen.columnBlocks ?? []}
+        order={getBreakdownContentOrder(screen)}
+        baseItems={[]}
+        showOrder={false}
+        onChange={(columnBlocks, contentOrder) => updateScreen({ columnBlocks, contentOrder })}
+      />
 
       <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
         <input
