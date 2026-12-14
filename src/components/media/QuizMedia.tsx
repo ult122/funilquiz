@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { parseQuizMedia } from "@/lib/quiz/media";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
+import { parseQuizMedia, parseQuizMediaAsset } from "@/lib/quiz/media";
 
 export function isVideoMediaUrl(url: string) {
   return /\.(mp4|webm)(?:$|[?#])/i.test(url);
@@ -17,42 +17,58 @@ export function QuizMedia({
   alt: string;
   className?: string;
 }) {
-  const carousel = parseQuizMedia(url);
-  const [index, setIndex] = React.useState(0);
-  React.useEffect(() => setIndex(0), [url]);
+  const carousel = React.useMemo(() => parseQuizMedia(url), [url]);
+  const asset = parseQuizMediaAsset(url);
+  const mediaUrl = asset?.url ?? url;
+  const direction = carousel?.direction ?? asset?.direction ?? "horizontal";
+  const mediaStyle: React.CSSProperties | undefined = direction === "vertical"
+    ? { aspectRatio: "9 / 16", objectFit: "contain", maxWidth: "20rem", marginInline: "auto" }
+    : undefined;
+  const [slide, setSlide] = React.useState({ url, index: 0 });
+  const index = slide.url === url ? slide.index : 0;
   React.useEffect(() => {
     if (!carousel || carousel.mode !== "automatic") return;
-    const timer = window.setInterval(() => setIndex((current) => (current + 1) % carousel.images.length), carousel.intervalSeconds * 1000);
+    const timer = window.setInterval(() => setSlide((current) => ({
+      url,
+      index: ((current.url === url ? current.index : 0) + 1) % carousel.images.length,
+    })), carousel.intervalSeconds * 1000);
     return () => window.clearInterval(timer);
-  }, [carousel?.mode, carousel?.intervalSeconds, carousel?.images.length]);
+  }, [carousel, url]);
 
   if (carousel) {
-    const change = (delta: number) => setIndex((current) => (current + delta + carousel.images.length) % carousel.images.length);
+    const change = (delta: number) => setSlide((current) => ({
+      url,
+      index: ((current.url === url ? current.index : 0) + delta + carousel.images.length) % carousel.images.length,
+    }));
+    const PreviousIcon = carousel.direction === "vertical" ? ChevronUp : ChevronLeft;
+    const NextIcon = carousel.direction === "vertical" ? ChevronDown : ChevronRight;
     return (
       <div className="relative overflow-hidden">
-        <img src={carousel.images[index]} alt={`${alt} ${index + 1} de ${carousel.images.length}`} className={className} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={carousel.images[index]} alt={`${alt} ${index + 1} de ${carousel.images.length}`} className={className} style={mediaStyle} />
         <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-2 py-1 text-xs text-white" aria-live="polite">{index + 1} / {carousel.images.length}</span>
         {carousel.mode === "manual" && <>
-          <button type="button" aria-label="Imagem anterior" onClick={() => change(-1)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/55 p-1.5 text-white"><ChevronLeft className="h-5 w-5" /></button>
-          <button type="button" aria-label="Próxima imagem" onClick={() => change(1)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/55 p-1.5 text-white"><ChevronRight className="h-5 w-5" /></button>
+          <button type="button" aria-label="Imagem anterior" onClick={() => change(-1)} className={`absolute ${carousel.direction === "vertical" ? "left-1/2 top-2 -translate-x-1/2" : "left-2 top-1/2 -translate-y-1/2"} rounded-full bg-black/55 p-2 text-white`}><PreviousIcon className="h-5 w-5" /></button>
+          <button type="button" aria-label="Próxima imagem" onClick={() => change(1)} className={`absolute ${carousel.direction === "vertical" ? "bottom-2 left-1/2 -translate-x-1/2" : "right-2 top-1/2 -translate-y-1/2"} rounded-full bg-black/55 p-2 text-white`}><NextIcon className="h-5 w-5" /></button>
         </>}
       </div>
     );
   }
 
-  if (isVideoMediaUrl(url)) {
+  if (isVideoMediaUrl(mediaUrl)) {
     return (
       <video
-        src={url}
+        src={mediaUrl}
         aria-label={alt}
         controls
         playsInline
         preload="metadata"
         className={className}
+        style={mediaStyle}
       />
     );
   }
 
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={url} alt={alt} className={className} />;
+  return <img src={mediaUrl} alt={alt} className={className} style={mediaStyle} />;
 }

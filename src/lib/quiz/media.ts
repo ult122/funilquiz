@@ -3,14 +3,22 @@ export type QuizImageCarousel = {
   images: string[];
   mode: "manual" | "automatic";
   intervalSeconds: number;
+  direction: "horizontal" | "vertical";
 };
 
-const PREFIX = "quiz-carousel:";
+export type QuizMediaAsset = {
+  kind: "asset";
+  url: string;
+  direction: "horizontal" | "vertical";
+};
+
+const CAROUSEL_PREFIX = "quiz-carousel:";
+const ASSET_PREFIX = "quiz-asset:";
 
 export function parseQuizMedia(value: string): QuizImageCarousel | null {
-  if (!value.startsWith(PREFIX)) return null;
+  if (!value.startsWith(CAROUSEL_PREFIX)) return null;
   try {
-    const parsed = JSON.parse(value.slice(PREFIX.length)) as Partial<QuizImageCarousel>;
+    const parsed = JSON.parse(value.slice(CAROUSEL_PREFIX.length)) as Partial<QuizImageCarousel>;
     if (parsed.kind !== "carousel" || !Array.isArray(parsed.images) || parsed.images.length < 1 || parsed.images.length > 10) return null;
     if (!parsed.images.every((image) => typeof image === "string")) return null;
     return {
@@ -18,6 +26,7 @@ export function parseQuizMedia(value: string): QuizImageCarousel | null {
       images: parsed.images,
       mode: parsed.mode === "automatic" ? "automatic" : "manual",
       intervalSeconds: Math.min(120, Math.max(1, Number(parsed.intervalSeconds) || 5)),
+      direction: parsed.direction === "vertical" ? "vertical" : "horizontal",
     };
   } catch {
     return null;
@@ -25,5 +34,20 @@ export function parseQuizMedia(value: string): QuizImageCarousel | null {
 }
 
 export function serializeQuizMedia(carousel: QuizImageCarousel) {
-  return `${PREFIX}${JSON.stringify(carousel)}`;
+  return `${CAROUSEL_PREFIX}${JSON.stringify(carousel)}`;
+}
+
+export function parseQuizMediaAsset(value: string): QuizMediaAsset | null {
+  if (!value.startsWith(ASSET_PREFIX)) return null;
+  try {
+    const parsed = JSON.parse(value.slice(ASSET_PREFIX.length)) as Partial<QuizMediaAsset>;
+    if (parsed.kind !== "asset" || typeof parsed.url !== "string" || !parsed.url) return null;
+    return { kind: "asset", url: parsed.url, direction: parsed.direction === "vertical" ? "vertical" : "horizontal" };
+  } catch {
+    return null;
+  }
+}
+
+export function serializeQuizMediaAsset(url: string, direction: "horizontal" | "vertical") {
+  return direction === "horizontal" ? url : `${ASSET_PREFIX}${JSON.stringify({ kind: "asset", url, direction })}`;
 }

@@ -27,7 +27,6 @@ export function ColumnBlocksEditor({
     const block: QuizColumnLayoutBlock = {
       id,
       columns: 2,
-      direction: "horizontal",
       items: [0, 1].map(() => ({ id: crypto.randomUUID(), type: "text" as const, text: "", imageUrl: null })),
     };
     onChange([...blocks, block], [...order, `columns:${id}`]);
@@ -87,20 +86,13 @@ export function ColumnBlocksEditor({
             <option value={2}>2 colunas</option><option value={3}>3 colunas</option>
           </select>
         </label>
-        <label className="block text-xs font-medium text-slate-700">Disposição das colunas
-          <select value={block.direction ?? "horizontal"} onChange={(event) => updateBlock(block.id, { direction: event.target.value as "horizontal" | "vertical" })} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-            <option value="horizontal">Horizontal, lado a lado</option><option value="vertical">Vertical, empilhadas</option>
-          </select>
-        </label>
         <div className={`grid grid-cols-1 gap-2 ${block.columns === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
           {block.items.slice(0, block.columns).map((item, index) => <div key={item.id} className="min-w-0 space-y-2 rounded-lg border border-slate-200 bg-white p-2.5">
             <p className="text-[11px] font-semibold text-slate-700">Coluna {index + 1}</p>
-            <label className="block text-[11px] text-slate-600">Conteúdo
-              <select value={item.type} onChange={(event) => updateBlock(block.id, { items: block.items.map((current) => current.id === item.id ? { ...current, type: event.target.value as "text" | "image" } : current) })} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs">
-                <option value="text">Texto</option><option value="image">Imagem</option>
-              </select>
+            <label className="block text-[11px] font-medium text-slate-600">Texto
+              <textarea rows={3} value={item.text} onChange={(event) => updateBlock(block.id, { items: block.items.map((current) => current.id === item.id ? { ...current, text: event.target.value } : current) })} placeholder="Escreva nesta coluna (opcional)" className="mt-1 w-full resize-y rounded-lg border border-slate-200 px-2.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
             </label>
-            {item.type === "text" ? <textarea rows={4} value={item.text} onChange={(event) => updateBlock(block.id, { items: block.items.map((current) => current.id === item.id ? { ...current, text: event.target.value } : current) })} placeholder="Escreva nesta coluna" className="w-full resize-y rounded-lg border border-slate-200 px-2.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" /> : <ImageUploadField quizId={quizId} label={`Imagem da coluna ${index + 1}`} value={item.imageUrl} allowVideo={false} onChange={(imageUrl) => updateBlock(block.id, { items: block.items.map((current) => current.id === item.id ? { ...current, imageUrl } : current) })} />}
+            <ImageUploadField quizId={quizId} label={`Imagem ou vídeo da coluna ${index + 1}`} value={item.imageUrl} allowVideo onChange={(imageUrl) => updateBlock(block.id, { items: block.items.map((current) => current.id === item.id ? { ...current, imageUrl } : current) })} />
           </div>)}
         </div>
       </div>)}
