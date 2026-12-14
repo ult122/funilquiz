@@ -536,7 +536,6 @@ export function PropertiesPanel({
               )}
             </label>
           </div>
-          )
         ) : tab === "domain" ? (
           <div className="space-y-4">
             <div>
