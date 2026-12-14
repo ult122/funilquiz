@@ -86,7 +86,7 @@ export function ColumnBlocksEditor({
             <option value={2}>2 colunas</option><option value={3}>3 colunas</option>
           </select>
         </label>
-        <div className={`grid grid-cols-1 gap-2 ${block.columns === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+        <div className="grid grid-cols-1 gap-3">
           {block.items.slice(0, block.columns).map((item, index) => <div key={item.id} className="min-w-0 space-y-2 rounded-lg border border-slate-200 bg-white p-2.5">
             <p className="text-[11px] font-semibold text-slate-700">Coluna {index + 1}</p>
             <label className="block text-[11px] font-medium text-slate-600">Texto
