@@ -34,6 +34,8 @@ export function ImageUploadField({
   const [playMode, setPlayMode] = React.useState<"manual" | "automatic">("manual");
   const [intervalSeconds, setIntervalSeconds] = React.useState(5);
   const [localDirection, setLocalDirection] = React.useState<"horizontal" | "vertical">("horizontal");
+  const [localWidth, setLocalWidth] = React.useState<number | null>(null);
+  const [localHeight, setLocalHeight] = React.useState<number | null>(null);
   const [imageLink, setImageLink] = React.useState("");
   const parsedCarousel = value ? parseQuizMedia(value) : null;
   const parsedAsset = value ? parseQuizMediaAsset(value) : null;
@@ -42,13 +44,15 @@ export function ImageUploadField({
   const activePlayMode = parsedCarousel?.mode ?? playMode;
   const activeIntervalSeconds = parsedCarousel?.intervalSeconds ?? intervalSeconds;
   const activeDirection = parsedCarousel?.direction ?? parsedAsset?.direction ?? localDirection;
+  const activeWidth = parsedCarousel ? parsedCarousel.width ?? null : parsedAsset ? parsedAsset.width ?? null : localWidth;
+  const activeHeight = parsedCarousel ? parsedCarousel.height ?? null : parsedAsset ? parsedAsset.height ?? null : localHeight;
 
   function commitImages(next: string[], mode = playMode, seconds = intervalSeconds) {
     imagesRef.current = next;
     setLocalImages(next);
     onChange(next.length === 0 ? null : next.length === 1 && !carouselMode
-      ? serializeQuizMediaAsset(next[0], activeDirection)
-      : serializeQuizMedia({ kind: "carousel", images: next, mode, intervalSeconds: seconds, direction: activeDirection }));
+      ? serializeQuizMediaAsset(next[0], activeDirection, activeWidth, activeHeight)
+      : serializeQuizMedia({ kind: "carousel", images: next, mode, intervalSeconds: seconds, direction: activeDirection, width: activeWidth, height: activeHeight }));
   }
 
   function moveImage(index: number, delta: number) {
@@ -129,7 +133,7 @@ export function ImageUploadField({
           return;
         }
         if (addToCarousel) commitImages([...currentImages, data.url]);
-        else onChange(serializeQuizMediaAsset(data.url, activeDirection));
+        else onChange(serializeQuizMediaAsset(data.url, activeDirection, activeWidth, activeHeight));
         return;
       }
 
@@ -145,7 +149,7 @@ export function ImageUploadField({
         return;
       }
       if (addToCarousel) commitImages([...currentImages, data.url]);
-      else onChange(serializeQuizMediaAsset(data.url, activeDirection));
+      else onChange(serializeQuizMediaAsset(data.url, activeDirection, activeWidth, activeHeight));
     } catch {
       setError("Erro ao enviar arquivo de mídia.");
     } finally {
@@ -191,9 +195,9 @@ export function ImageUploadField({
             const initial = value && !parsedCarousel ? [parsedAsset?.url ?? value] : images;
             setLocalImages(initial);
             imagesRef.current = initial;
-            onChange(initial.length > 0 ? serializeQuizMedia({ kind: "carousel", images: initial, mode: activePlayMode, intervalSeconds: activeIntervalSeconds, direction: activeDirection }) : null);
+            onChange(initial.length > 0 ? serializeQuizMedia({ kind: "carousel", images: initial, mode: activePlayMode, intervalSeconds: activeIntervalSeconds, direction: activeDirection, width: activeWidth, height: activeHeight }) : null);
           } else {
-            onChange(images[0] ? serializeQuizMediaAsset(images[0], activeDirection) : null);
+            onChange(images[0] ? serializeQuizMediaAsset(images[0], activeDirection, activeWidth, activeHeight) : null);
           }
         }} className="rounded accent-blue-600" />
         Usar carrossel (até 10 imagens)
@@ -205,13 +209,38 @@ export function ImageUploadField({
           const direction = event.target.value as "horizontal" | "vertical";
           setLocalDirection(direction);
           if (parsedCarousel) onChange(serializeQuizMedia({ ...parsedCarousel, direction }));
-          else if (parsedAsset) onChange(serializeQuizMediaAsset(parsedAsset.url, direction));
-          else if (value) onChange(serializeQuizMediaAsset(value, direction));
+          else if (parsedAsset) onChange(serializeQuizMediaAsset(parsedAsset.url, direction, activeWidth, activeHeight));
+          else if (value) onChange(serializeQuizMediaAsset(value, direction, activeWidth, activeHeight));
         }} className="min-h-9 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
           <option value="horizontal">Horizontal</option>
           <option value="vertical">Vertical</option>
         </select>
       </label>
+
+      <fieldset className="space-y-2 rounded-lg border border-slate-200 p-2.5">
+        <legend className="px-1 text-xs font-medium text-slate-700">Tamanho da mídia</legend>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="min-w-0 text-[11px] text-slate-600">Largura (px)
+            <input type="number" min={40} max={1600} step={10} value={activeWidth ?? ""} placeholder="Auto" onChange={(event) => {
+              const width = event.target.value === "" ? null : Math.min(1600, Math.max(40, Number(event.target.value) || 40));
+              setLocalWidth(width);
+              if (parsedCarousel) onChange(serializeQuizMedia({ ...parsedCarousel, width }));
+              else if (parsedAsset) onChange(serializeQuizMediaAsset(parsedAsset.url, activeDirection, width, activeHeight));
+              else if (value) onChange(serializeQuizMediaAsset(value, activeDirection, width, activeHeight));
+            }} className="mt-1 min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
+          </label>
+          <label className="min-w-0 text-[11px] text-slate-600">Altura (px)
+            <input type="number" min={40} max={1600} step={10} value={activeHeight ?? ""} placeholder="Auto" onChange={(event) => {
+              const height = event.target.value === "" ? null : Math.min(1600, Math.max(40, Number(event.target.value) || 40));
+              setLocalHeight(height);
+              if (parsedCarousel) onChange(serializeQuizMedia({ ...parsedCarousel, height }));
+              else if (parsedAsset) onChange(serializeQuizMediaAsset(parsedAsset.url, activeDirection, activeWidth, height));
+              else if (value) onChange(serializeQuizMediaAsset(value, activeDirection, activeWidth, height));
+            }} className="mt-1 min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
+          </label>
+        </div>
+        <p className="text-[10px] leading-4 text-slate-500">Deixe em branco para usar o tamanho automático.</p>
+      </fieldset>
 
       {carouselMode && <div className="space-y-2 rounded-lg bg-slate-50 p-2">
         {images.map((image, index) => <div key={`${image}-${index}`} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2">
@@ -228,11 +257,11 @@ export function ImageUploadField({
           <button type="button" disabled={!imageLink.trim() || images.length >= 10} onClick={() => { commitImages([...images, imageLink.trim()]); setImageLink(""); }} className="rounded bg-white px-2 py-1 text-xs disabled:opacity-40">Adicionar URL</button>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-slate-200 bg-white p-3 text-xs">
-          <label className="flex items-center gap-1"><input type="radio" checked={activePlayMode === "manual"} onChange={() => { setPlayMode("manual"); if (images.length > 0) onChange(serializeQuizMedia({ kind: "carousel", images, mode: "manual", intervalSeconds: activeIntervalSeconds, direction: activeDirection })); }} /> Manual</label>
-          <label className="flex items-center gap-1"><input type="radio" checked={activePlayMode === "automatic"} onChange={() => { setPlayMode("automatic"); if (images.length > 0) onChange(serializeQuizMedia({ kind: "carousel", images, mode: "automatic", intervalSeconds: activeIntervalSeconds, direction: activeDirection })); }} /> Automático</label>
+          <label className="flex items-center gap-1"><input type="radio" checked={activePlayMode === "manual"} onChange={() => { setPlayMode("manual"); if (images.length > 0) onChange(serializeQuizMedia({ kind: "carousel", images, mode: "manual", intervalSeconds: activeIntervalSeconds, direction: activeDirection, width: activeWidth, height: activeHeight })); }} /> Manual</label>
+          <label className="flex items-center gap-1"><input type="radio" checked={activePlayMode === "automatic"} onChange={() => { setPlayMode("automatic"); if (images.length > 0) onChange(serializeQuizMedia({ kind: "carousel", images, mode: "automatic", intervalSeconds: activeIntervalSeconds, direction: activeDirection, width: activeWidth, height: activeHeight })); }} /> Automático</label>
           {activePlayMode === "automatic" && <div className="flex w-full items-center gap-2 pt-1">
             <label htmlFor={intervalId} className="shrink-0 text-slate-700">A cada</label>
-            <input id={intervalId} type="number" min={1} max={120} value={activeIntervalSeconds} onChange={(event) => { const seconds = Math.min(120, Math.max(1, Number(event.target.value) || 1)); setIntervalSeconds(seconds); if (images.length > 0) onChange(serializeQuizMedia({ kind: "carousel", images, mode: "automatic", intervalSeconds: seconds, direction: activeDirection })); }} className="w-20 rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
+            <input id={intervalId} type="number" min={1} max={120} value={activeIntervalSeconds} onChange={(event) => { const seconds = Math.min(120, Math.max(1, Number(event.target.value) || 1)); setIntervalSeconds(seconds); if (images.length > 0) onChange(serializeQuizMedia({ kind: "carousel", images, mode: "automatic", intervalSeconds: seconds, direction: activeDirection, width: activeWidth, height: activeHeight })); }} className="w-20 rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
             <IntervalHelp />
           </div>}
         </div>
@@ -252,7 +281,7 @@ export function ImageUploadField({
             value={parsedAsset?.url ?? value ?? ""}
             onChange={(e) => {
               const nextUrl = e.target.value.trim();
-              onChange(nextUrl ? serializeQuizMediaAsset(nextUrl, activeDirection) : null);
+              onChange(nextUrl ? serializeQuizMediaAsset(nextUrl, activeDirection, activeWidth, activeHeight) : null);
             }}
             placeholder={placeholder}
             className="w-full rounded-lg border border-slate-200 pl-8 pr-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-blue-500"

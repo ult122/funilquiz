@@ -12,17 +12,29 @@ export function QuizMedia({
   url,
   alt,
   className,
+  autoPlay = false,
 }: {
   url: string;
   alt: string;
   className?: string;
+  autoPlay?: boolean;
 }) {
   const carousel = React.useMemo(() => parseQuizMedia(url), [url]);
   const asset = parseQuizMediaAsset(url);
   const mediaUrl = asset?.url ?? url;
   const direction = carousel?.direction ?? asset?.direction ?? "horizontal";
-  const mediaStyle: React.CSSProperties | undefined = direction === "vertical"
-    ? { aspectRatio: "9 / 16", objectFit: "contain", maxWidth: "20rem", marginInline: "auto" }
+  const width = carousel?.width ?? asset?.width ?? null;
+  const height = carousel?.height ?? asset?.height ?? null;
+  const hasCustomSize = width !== null || height !== null;
+  const mediaStyle: React.CSSProperties | undefined = direction === "vertical" || hasCustomSize
+    ? {
+        ...(direction === "vertical" && !hasCustomSize ? { aspectRatio: "9 / 16", maxWidth: "20rem", marginInline: "auto" } : {}),
+        ...(width !== null ? { width: `${width}px` } : height !== null ? { width: "auto" } : {}),
+        ...(height !== null ? { height: `${height}px` } : width !== null ? { height: "auto" } : {}),
+        objectFit: direction === "vertical" ? "contain" : "cover",
+        maxWidth: "100%",
+        maxHeight: hasCustomSize ? "90vh" : undefined,
+      }
     : undefined;
   const [slide, setSlide] = React.useState({ url, index: 0 });
   const index = slide.url === url ? slide.index : 0;
@@ -61,8 +73,10 @@ export function QuizMedia({
         src={mediaUrl}
         aria-label={alt}
         controls
+        autoPlay={autoPlay}
+        muted={autoPlay}
         playsInline
-        preload="metadata"
+        preload={autoPlay ? "auto" : "metadata"}
         className={className}
         style={mediaStyle}
       />

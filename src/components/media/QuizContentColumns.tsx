@@ -6,11 +6,13 @@ export function QuizContentColumns({
   mutedTextColor,
   textClassName = "text-sm leading-6",
   transformText = (text) => text,
+  autoPlayVideos = false,
 }: {
   block: QuizColumnLayoutBlock;
   mutedTextColor: string;
   textClassName?: string;
   transformText?: (text: string) => string;
+  autoPlayVideos?: boolean;
 }) {
   const gridColumns = block.columns === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2";
   return (
@@ -20,7 +22,7 @@ export function QuizContentColumns({
           {item.text && <p className={`whitespace-pre-wrap ${textClassName}`} style={{ color: mutedTextColor }}>
             {transformText(item.text)}
           </p>}
-          {item.imageUrl && <QuizMedia url={item.imageUrl} alt="Imagem do conteúdo" className="mt-2 h-full max-h-64 min-h-24 w-full rounded-xl object-cover" />}
+          {item.imageUrl && <QuizMedia url={item.imageUrl} alt="Imagem do conteúdo" className="mt-2 h-full max-h-64 min-h-24 w-full rounded-xl object-cover" autoPlay={autoPlayVideos} />}
         </div>
       ))}
     </div>

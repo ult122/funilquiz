@@ -270,7 +270,7 @@ export function QuestionRenderer({
         ) : null;
         if (key === "image") return question.media_url ? (
           <div key={key} className="overflow-hidden rounded-xl">
-            <QuizMedia url={question.media_url} alt={question.title} className="w-full max-h-60 object-cover" />
+            <QuizMedia url={question.media_url} alt={question.title} className="w-full max-h-60 object-cover" autoPlay />
           </div>
         ) : null;
         if (key === "answers") return <React.Fragment key={key}>{answerContent}</React.Fragment>;
