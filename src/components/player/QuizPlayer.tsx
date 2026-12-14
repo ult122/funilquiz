@@ -908,7 +908,7 @@ export function QuizPlayer({
         </div>
       )}
 
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
+      <main className="flex-1 flex items-center justify-center px-4 py-8 sm:px-6 sm:py-10">
         <div className="w-full max-w-2xl">
           {theme.logoUrl && (
             <div className="mb-5 flex justify-center">
@@ -961,7 +961,7 @@ export function QuizPlayer({
           )}
 
           <div
-            className={`w-full ${hideCurrentContentCard ? contentGapClass : `shadow-md ${spacingClass}`}`}
+            className={`w-full ${hideCurrentContentCard ? `${contentGapClass} py-4 sm:py-6` : `shadow-md ${spacingClass}`}`}
             style={{
               backgroundColor: hideCurrentContentCard ? "transparent" : theme.surfaceColor,
               borderRadius: hideCurrentContentCard ? 0 : cardRadius,

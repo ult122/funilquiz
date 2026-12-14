@@ -34,7 +34,7 @@ export function QuizMedia({
         ...(hasCustomSize ? { marginInline: "auto" } : {}),
         objectFit: direction === "vertical" ? "contain" : "cover",
         maxWidth: "100%",
-        maxHeight: hasCustomSize ? "90vh" : undefined,
+        maxHeight: hasCustomSize ? "min(55vh, 28rem)" : undefined,
       }
     : undefined;
   const [slide, setSlide] = React.useState({ url, index: 0 });

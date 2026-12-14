@@ -237,12 +237,12 @@ export function ImageUploadField({
         {sizeControlsOpen && <div id={sizeControlsId} className="space-y-4 border-t border-slate-200 p-3">
           <div className="text-xs text-slate-700">
             <div className="mb-1 flex items-center justify-between gap-2"><label htmlFor={widthRangeId}>Largura</label><span className="font-medium tabular-nums text-slate-900">{activeWidth === null ? "Automática" : `${activeWidth} px`}</span></div>
-            <input id={widthRangeId} type="range" min={120} max={1600} step={10} value={activeWidth ?? 600} aria-label="Largura da mídia" onChange={(event) => updateDimensions(Number(event.target.value), activeHeight)} className="h-8 w-full cursor-pointer accent-blue-600" />
+            <input id={widthRangeId} type="range" min={120} max={1600} step={10} value={activeWidth ?? 600} aria-label="Largura da mídia" onChange={(event) => updateDimensions(Number(event.target.value), activeHeight)} className="h-8 w-full cursor-pointer" style={{ accentColor: "var(--accent)" }} />
             <button type="button" disabled={activeWidth === null} onClick={() => updateDimensions(null, activeHeight)} className="text-[11px] text-blue-700 underline underline-offset-2 disabled:text-slate-400 disabled:no-underline">Usar largura automática</button>
           </div>
           <div className="text-xs text-slate-700">
             <div className="mb-1 flex items-center justify-between gap-2"><label htmlFor={heightRangeId}>Altura</label><span className="font-medium tabular-nums text-slate-900">{activeHeight === null ? "Automática" : `${activeHeight} px`}</span></div>
-            <input id={heightRangeId} type="range" min={80} max={1200} step={10} value={activeHeight ?? 360} aria-label="Altura da mídia" onChange={(event) => updateDimensions(activeWidth, Number(event.target.value))} className="h-8 w-full cursor-pointer accent-blue-600" />
+            <input id={heightRangeId} type="range" min={80} max={1200} step={10} value={activeHeight ?? 360} aria-label="Altura da mídia" onChange={(event) => updateDimensions(activeWidth, Number(event.target.value))} className="h-8 w-full cursor-pointer" style={{ accentColor: "var(--accent)" }} />
             <button type="button" disabled={activeHeight === null} onClick={() => updateDimensions(activeWidth, null)} className="text-[11px] text-blue-700 underline underline-offset-2 disabled:text-slate-400 disabled:no-underline">Usar altura automática</button>
           </div>
           <p className="text-[10px] leading-4 text-slate-500">A mídia permanece centralizada e se adapta à largura disponível no quiz.</p>
