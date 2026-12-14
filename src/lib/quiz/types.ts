@@ -86,6 +86,7 @@ export interface EndingScreenConfig {
 export interface QuizColumnLayoutBlock {
   id: string;
   columns: 2 | 3;
+  direction?: "horizontal" | "vertical";
   items: { id: string; type: "text" | "image"; text: string; imageUrl: string | null }[];
 }
 

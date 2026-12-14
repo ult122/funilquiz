@@ -12,7 +12,7 @@ export function QuizContentColumns({
   textClassName?: string;
   transformText?: (text: string) => string;
 }) {
-  const gridColumns = block.columns === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2";
+  const gridColumns = block.direction === "vertical" ? "grid-cols-1" : block.columns === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2";
   return (
     <div className={`grid grid-cols-1 ${gridColumns} gap-3`}>
       {block.items.slice(0, block.columns).map((item) => (

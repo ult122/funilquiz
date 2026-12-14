@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Upload, Trash2, Link as LinkIcon, ArrowUp, ArrowDown } from "lucide-react";
+import { Upload, Trash2, Link as LinkIcon, ArrowUp, ArrowDown, CircleHelp } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { QuizMedia } from "@/components/media/QuizMedia";
 import { parseQuizMedia, serializeQuizMedia } from "@/lib/quiz/media";
@@ -25,6 +25,7 @@ export function ImageUploadField({
   allowVideo?: boolean;
 }) {
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const intervalId = React.useId();
   const [uploading, setUploading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [carouselEnabled, setCarouselEnabled] = React.useState(false);
@@ -58,13 +59,25 @@ export function ImageUploadField({
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     if (files.length === 0) return;
-    for (const file of files) await uploadFile(file, carouselMode || files.length > 1);
+    await uploadFiles(files);
     if (inputRef.current) inputRef.current.value = "";
+  }
+
+  async function uploadFiles(files: File[]) {
+    const addToCarousel = carouselMode || files.length > 1;
+    const initialImages = carouselMode ? images : [];
+    if (addToCarousel && files.length > 10 - initialImages.length) {
+      setError(`Selecione no máximo ${Math.max(0, 10 - initialImages.length)} imagem(ns) para completar o carrossel.`);
+      return;
+    }
+    imagesRef.current = initialImages;
+    for (const file of files) await uploadFile(file, addToCarousel);
   }
 
   async function uploadFile(file: File, addToCarousel = false) {
     const isVideo = file.type.startsWith("video/");
-    if (addToCarousel && imagesRef.current.length >= 10) {
+    const currentImages = imagesRef.current;
+    if (addToCarousel && currentImages.length >= 10) {
       setError("O carrossel pode ter no máximo 10 imagens.");
       return;
     }
@@ -112,7 +125,7 @@ export function ImageUploadField({
           setError(uploadError.message);
           return;
         }
-        if (addToCarousel) commitImages([...imagesRef.current, data.url]);
+        if (addToCarousel) commitImages([...currentImages, data.url]);
         else onChange(data.url);
         return;
       }
@@ -128,7 +141,7 @@ export function ImageUploadField({
         setError(data.error ?? "Falha ao enviar imagem");
         return;
       }
-      if (addToCarousel) commitImages([...imagesRef.current, data.url]);
+      if (addToCarousel) commitImages([...currentImages, data.url]);
       else onChange(data.url);
     } catch {
       setError("Erro ao enviar arquivo de mídia.");
@@ -144,11 +157,14 @@ export function ImageUploadField({
       onDrop={(event) => {
         event.preventDefault();
         const files = Array.from(event.dataTransfer.files);
-        if (files.length) void (async () => { for (const file of files) await uploadFile(file, carouselMode || files.length > 1); })();
+        if (files.length) void uploadFiles(files);
       }}
     >
       <p className="text-[10px] text-slate-400">
         {allowVideo ? "Solte uma imagem ou vídeo aqui ou use Upload" : "Solte uma imagem aqui ou use Upload"}
+      </p>
+      <p className="text-[11px] leading-4 text-slate-500">
+        {carouselMode ? "Selecione várias imagens de uma vez; o carrossel aceita até 10." : "Você também pode selecionar várias imagens de uma vez para criar um carrossel."}
       </p>
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-slate-700">{label}</span>
@@ -197,7 +213,11 @@ export function ImageUploadField({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-slate-200 bg-white p-3 text-xs">
           <label className="flex items-center gap-1"><input type="radio" checked={activePlayMode === "manual"} onChange={() => { setPlayMode("manual"); if (images.length > 0) onChange(serializeQuizMedia({ kind: "carousel", images, mode: "manual", intervalSeconds: activeIntervalSeconds })); }} /> Manual</label>
           <label className="flex items-center gap-1"><input type="radio" checked={activePlayMode === "automatic"} onChange={() => { setPlayMode("automatic"); if (images.length > 0) onChange(serializeQuizMedia({ kind: "carousel", images, mode: "automatic", intervalSeconds: activeIntervalSeconds })); }} /> Automático</label>
-          {activePlayMode === "automatic" && <><span>a cada</span><input type="number" min={1} max={120} value={activeIntervalSeconds} onChange={(event) => { const seconds = Math.min(120, Math.max(1, Number(event.target.value) || 1)); setIntervalSeconds(seconds); if (images.length > 0) onChange(serializeQuizMedia({ kind: "carousel", images, mode: "automatic", intervalSeconds: seconds })); }} className="w-14 rounded border border-slate-200 px-1 py-0.5" /><span>segundos</span></>}
+          {activePlayMode === "automatic" && <div className="flex w-full items-center gap-2 pt-1">
+            <label htmlFor={intervalId} className="shrink-0 text-slate-700">A cada</label>
+            <input id={intervalId} type="number" min={1} max={120} value={activeIntervalSeconds} onChange={(event) => { const seconds = Math.min(120, Math.max(1, Number(event.target.value) || 1)); setIntervalSeconds(seconds); if (images.length > 0) onChange(serializeQuizMedia({ kind: "carousel", images, mode: "automatic", intervalSeconds: seconds })); }} className="w-20 rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
+            <IntervalHelp />
+          </div>}
         </div>
       </div>}
 
@@ -222,7 +242,7 @@ export function ImageUploadField({
           ref={inputRef}
           type="file"
           accept={allowVideo ? "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" : "image/png,image/jpeg,image/webp,image/gif"}
-          multiple={carouselMode}
+          multiple
           className="hidden"
           onChange={handleFileChange}
         />
@@ -239,5 +259,43 @@ export function ImageUploadField({
 
       {error && <p className="text-xs text-rose-600">{error}</p>}
     </div>
+  );
+}
+
+function IntervalHelp() {
+  const [open, setOpen] = React.useState(false);
+  const buttonRef = React.useRef<HTMLButtonElement>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (!buttonRef.current?.contains(target) && !panelRef.current?.contains(target)) setOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
+  return (
+    <>
+      <button ref={buttonRef} type="button" aria-label="Ajuda sobre o intervalo automático" aria-expanded={open} onClick={() => setOpen((current) => !current)} className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-300">
+        <CircleHelp className="h-5 w-5" />
+      </button>
+      {open && <div ref={panelRef} role="dialog" aria-label="Sobre o intervalo do carrossel" className="fixed bottom-3 right-3 z-[1000] max-h-[min(18rem,calc(100dvh-1.5rem))] w-[min(18rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 text-left text-sm leading-5 text-slate-700 shadow-xl">
+        <p className="font-semibold text-slate-900">Intervalo automático</p>
+        <p className="mt-1">O número define quantos segundos cada imagem fica visível antes da próxima. Escolha um valor entre 1 e 120.</p>
+      </div>}
+    </>
   );
 }

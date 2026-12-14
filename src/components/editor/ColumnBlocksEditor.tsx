@@ -27,6 +27,7 @@ export function ColumnBlocksEditor({
     const block: QuizColumnLayoutBlock = {
       id,
       columns: 2,
+      direction: "horizontal",
       items: [0, 1].map(() => ({ id: crypto.randomUUID(), type: "text" as const, text: "", imageUrl: null })),
     };
     onChange([...blocks, block], [...order, `columns:${id}`]);
@@ -57,7 +58,7 @@ export function ColumnBlocksEditor({
       <div className="flex items-start justify-between gap-3">
         <div>
           <h4 className="flex items-center gap-1.5 text-xs font-semibold text-slate-800"><Columns3 className="h-4 w-4" /> Blocos em colunas</h4>
-          <p className="mt-1 text-[11px] leading-4 text-slate-500">Cada bloco ocupa somente a sua própria linha. No celular, as colunas ficam empilhadas.</p>
+          <p className="mt-1 text-[11px] leading-4 text-slate-500">Cada bloco ocupa somente a sua própria linha. Escolha colunas lado a lado ou empilhadas.</p>
         </div>
         <button type="button" onClick={addBlock} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-2.5 text-xs font-medium text-white hover:bg-slate-700"><Plus className="h-3.5 w-3.5" /> Adicionar</button>
       </div>
@@ -84,6 +85,11 @@ export function ColumnBlocksEditor({
             updateBlock(block.id, { columns, items });
           }} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
             <option value={2}>2 colunas</option><option value={3}>3 colunas</option>
+          </select>
+        </label>
+        <label className="block text-xs font-medium text-slate-700">Disposição das colunas
+          <select value={block.direction ?? "horizontal"} onChange={(event) => updateBlock(block.id, { direction: event.target.value as "horizontal" | "vertical" })} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+            <option value="horizontal">Horizontal, lado a lado</option><option value="vertical">Vertical, empilhadas</option>
           </select>
         </label>
         <div className={`grid grid-cols-1 gap-2 ${block.columns === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
