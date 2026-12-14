@@ -152,14 +152,7 @@ export function EditorCanvas({
                                 : "transparent",
                             }}
                           >
-                            {opt.image_url && (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={opt.image_url}
-                                alt={opt.label}
-                                className="h-12 w-12 rounded-lg object-cover shrink-0"
-                              />
-                            )}
+                            {opt.image_url && <QuizMedia url={opt.image_url} alt={opt.label} className="h-12 w-12 rounded-lg object-cover shrink-0" />}
                             <span className="flex-1 font-medium">{opt.label}</span>
                             {isPicked && (
                               <Check
@@ -261,12 +254,7 @@ export function EditorCanvas({
           {/* Capa */}
           {theme.coverImageUrl && (
             <div className="h-32 w-full overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={theme.coverImageUrl}
-                alt="Capa do quiz"
-                className="h-full w-full object-cover"
-              />
+              <QuizMedia url={theme.coverImageUrl} alt="Capa do quiz" className="h-full w-full object-cover" />
             </div>
           )}
 
@@ -307,12 +295,7 @@ export function EditorCanvas({
             {/* Logo */}
             {theme.logoUrl && (
               <div className="mb-4 flex justify-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={theme.logoUrl}
-                  alt="Logo"
-                  className="h-10 w-auto object-contain"
-                />
+                <QuizMedia url={theme.logoUrl} alt="Logo" className="h-10 w-auto object-contain" />
               </div>
             )}
 

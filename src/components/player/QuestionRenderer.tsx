@@ -87,12 +87,7 @@ export function QuestionRenderer({
                 }}
               >
                 {opt.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={opt.image_url}
-                    alt={opt.label}
-                    className="h-14 w-14 rounded-lg object-cover shrink-0"
-                  />
+                  <QuizMedia url={opt.image_url} alt={opt.label} className="h-14 w-14 rounded-lg object-cover shrink-0" />
                 ) : (
                   <span
                     className="flex h-7 w-7 items-center justify-center rounded-md text-xs font-bold shrink-0 transition-colors"

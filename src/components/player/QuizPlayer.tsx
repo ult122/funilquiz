@@ -866,12 +866,7 @@ export function QuizPlayer({
       {/* Capa superior opcional */}
       {theme.coverImageUrl && (
         <div className="h-32 sm:h-44 w-full overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={theme.coverImageUrl}
-            alt={snapshot.title}
-            className="h-full w-full object-cover"
-          />
+          <QuizMedia url={theme.coverImageUrl} alt={snapshot.title} className="h-full w-full object-cover" />
         </div>
       )}
 
@@ -915,12 +910,7 @@ export function QuizPlayer({
         <div className="w-full max-w-2xl">
           {theme.logoUrl && (
             <div className="mb-5 flex justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={theme.logoUrl}
-                alt="Logo"
-                className="h-11 w-auto object-contain"
-              />
+              <QuizMedia url={theme.logoUrl} alt="Logo" className="h-11 w-auto object-contain" />
             </div>
           )}
 
