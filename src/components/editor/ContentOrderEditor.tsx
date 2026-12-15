@@ -36,7 +36,7 @@ export function ContentOrderEditor({
   images.forEach((item, index) => labels.set(`extra-image:${item.id}`, `Imagem ${index + 1}`));
 
   function addElement(type: "text" | "image") {
-    if (type === "image" && primaryMedia?.hidden) {
+    if (type === "image" && primaryMedia && !order.includes("image")) {
       primaryMedia.onVisibilityChange(false);
       setChooserOpen(false);
       return;
@@ -100,7 +100,7 @@ export function ContentOrderEditor({
               {(textId || imageId || (key === "image" && primaryMedia)) && <button type="button" aria-label={`Remover ${label}`} onClick={() => remove(key)} className="rounded p-1 text-rose-500 hover:bg-white"><Trash2 className="h-3.5 w-3.5" /></button>}
             </div>
           </div>
-          {text && <RichTextEditor label={label} showLabel={false} value={text.html ?? text.text} placeholder="Digite o texto aqui..." minHeight="min-h-16" onChange={(html, plainText) => onChange({ order, texts: texts.map((item) => item.id === textId ? { ...item, text: plainText, html } : item), images })} />}
+          {text && <RichTextEditor label={label} showLabel={false} hideCollapsedPreview value={text.html ?? text.text} placeholder="Digite o texto aqui..." minHeight="min-h-16" onChange={(html, plainText) => onChange({ order, texts: texts.map((item) => item.id === textId ? { ...item, text: plainText, html } : item), images })} />}
           {key === "image" && primaryMedia && <ImageUploadField quizId={quizId} label={label} value={primaryMedia.value} allowVideo collapsible showLabel={false} onChange={primaryMedia.onChange} />}
           {image && <ImageUploadField quizId={quizId} label={label} value={image.imageUrl} allowVideo collapsible showLabel={false} onChange={(imageUrl) => onChange({ order, texts, images: images.map((item) => item.id === imageId ? { ...item, imageUrl } : item) })} />}
         </div>;

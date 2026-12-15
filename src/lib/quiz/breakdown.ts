@@ -2,7 +2,7 @@ import type { QuizBreakdownScreen, QuizQuestion } from "./types";
 
 export function getBreakdownContentOrder(screen: QuizBreakdownScreen): string[] {
   const available = new Set([
-    ...(!screen.hidePrimaryMedia ? ["image"] : []),
+    ...(!screen.hidePrimaryMedia && (screen.imageUrl || screen.hidePrimaryMedia === false) ? ["image"] : []),
     "title",
     "description",
     ...(screen.extraTexts ?? []).map((item) => `text:${item.id}`),
@@ -12,7 +12,7 @@ export function getBreakdownContentOrder(screen: QuizBreakdownScreen): string[] 
   const fallback = screen.imagePosition === "below"
     ? ["title", "description", "image"]
     : ["image", "title", "description"];
-  const order = screen.contentOrder?.filter((key) => available.has(key)) ?? fallback;
+  const order = (screen.contentOrder ?? fallback).filter((key) => available.has(key));
   const ordered = [...order];
 
   // Older saved orders did not include the title. Keep it beside the main
@@ -41,8 +41,9 @@ export function getQuestionContentOrder(question: QuizQuestion): string[] {
     : mediaPosition === "between"
       ? ["title", "description", "image", ...extras, ...extraImages, "answers"]
       : ["title", "description", ...extras, ...extraImages, "answers", "image"];
-  const available = new Set(["title", "description", ...(question.appearance_config.hidePrimaryMedia ? [] : ["image"]), "answers", ...extras, ...extraImages]);
-  const order = question.appearance_config.contentOrder?.filter((key) => available.has(key)) ?? fallback;
+  const showPrimaryMedia = question.appearance_config.hidePrimaryMedia ?? Boolean(question.media_url);
+  const available = new Set(["title", "description", ...(showPrimaryMedia ? ["image"] : []), "answers", ...extras, ...extraImages]);
+  const order = (question.appearance_config.contentOrder ?? fallback).filter((key) => available.has(key));
   const ordered = [...order];
 
   for (const key of available) {

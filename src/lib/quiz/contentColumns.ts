@@ -1,11 +1,13 @@
 import type { EndingScreenConfig, WelcomeScreenConfig } from "./types";
 
 export function getWelcomeContentOrder(screen: WelcomeScreenConfig) {
-  return getOrder(screen.contentOrder, screen.columnBlocks, ["image", "title", "description"], screen.extraTexts, screen.extraImages, screen.hidePrimaryMedia);
+  const hidePrimaryMedia = screen.hidePrimaryMedia ?? !screen.imageUrl;
+  return getOrder(screen.contentOrder, screen.columnBlocks, ["image", "title", "description"], screen.extraTexts, screen.extraImages, hidePrimaryMedia);
 }
 
 export function getEndingContentOrder(screen: EndingScreenConfig) {
-  return getOrder(screen.contentOrder, screen.columnBlocks, ["image", "title", "description"], screen.extraTexts, screen.extraImages, screen.hidePrimaryMedia);
+  const hidePrimaryMedia = screen.hidePrimaryMedia ?? !screen.imageUrl;
+  return getOrder(screen.contentOrder, screen.columnBlocks, ["image", "title", "description"], screen.extraTexts, screen.extraImages, hidePrimaryMedia);
 }
 
 function getOrder(current: string[] | undefined, blocks: { id: string }[] | undefined, fallback: string[], texts: { id: string }[] = [], images: { id: string }[] = [], hidePrimaryMedia = false) {

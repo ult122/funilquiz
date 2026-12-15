@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Bold, Italic, Underline, Palette, CaseSensitive, RotateCcw, ChevronDown, ChevronUp, AlignHorizontalSpaceAround, AlignVerticalSpaceAround, X, CircleHelp } from "lucide-react";
+import { Bold, Italic, Underline, Palette, CaseSensitive, RotateCcw, ChevronDown, ChevronUp, AlignHorizontalSpaceAround, AlignVerticalSpaceAround, AlignLeft, AlignCenter, AlignRight, AlignJustify, IndentDecrease, IndentIncrease, X, CircleHelp } from "lucide-react";
 import { escapeHtmlText } from "@/lib/quiz/answerVariables";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 
@@ -37,6 +37,7 @@ export function RichTextEditor({
   minHeight = "min-h-10",
   defaultCollapsed = false,
   showLabel = true,
+  hideCollapsedPreview = false,
 }: {
   label: string;
   value: string;
@@ -45,6 +46,7 @@ export function RichTextEditor({
   minHeight?: string;
   defaultCollapsed?: boolean;
   showLabel?: boolean;
+  hideCollapsedPreview?: boolean;
 }) {
   const panelId = React.useId();
   const spacingPanelId = React.useId();
@@ -63,6 +65,7 @@ export function RichTextEditor({
   const [fontSize, setFontSize] = React.useState("");
   const [letterSpacing, setLetterSpacing] = React.useState(0);
   const [lineHeight, setLineHeight] = React.useState(1.5);
+  const [textAlignment, setTextAlignment] = React.useState<"left" | "center" | "right" | "justify">("left");
   const [activeFormatting, setActiveFormatting] = React.useState({ bold: false, italic: false, underline: false });
   const [collapsed, setCollapsed] = React.useState(defaultCollapsed);
   const [colorPopoverOpen, setColorPopoverOpen] = React.useState(false);
@@ -304,6 +307,60 @@ export function RichTextEditor({
     else if (allActive) removeUnderlineFromSelection();
     else wrapSelectionWithStyle({ textDecoration: "underline" });
     updateFormattingState();
+  }
+
+  function getFormattingBlocks(editor: HTMLElement, range: Range) {
+    const blocks = new Set<HTMLElement>();
+    const segments = getSelectedTextSegments(editor, range);
+    const nodes = segments.length ? segments.map(({ node }) => node) : [range.startContainer];
+    for (const node of nodes) {
+      const element = node instanceof HTMLElement ? node : node.parentElement;
+      const block = element?.closest<HTMLElement>("div, p, li, [data-rich-layout='block'], [data-rich-spacing='line']");
+      if (block && block !== editor && editor.contains(block)) blocks.add(block);
+    }
+
+    if (blocks.size === 0) {
+      let wrapper = Array.from(editor.children).find((child): child is HTMLSpanElement =>
+        child instanceof HTMLSpanElement && child.dataset.richLayout === "block"
+      );
+      if (!wrapper || wrapper.parentElement !== editor) {
+        wrapper = document.createElement("span");
+        wrapper.dataset.richLayout = "block";
+        wrapper.style.display = "block";
+        while (editor.firstChild) wrapper.appendChild(editor.firstChild);
+        editor.appendChild(wrapper);
+      }
+      blocks.add(wrapper);
+    }
+    return blocks;
+  }
+
+  function applyTextAlignment(alignment: "left" | "center" | "right" | "justify") {
+    if (!restoreSelection()) return;
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection?.rangeCount) return;
+    for (const block of getFormattingBlocks(editor, selection.getRangeAt(0))) {
+      block.dataset.richLayout = "block";
+      block.style.display = "block";
+      block.style.textAlign = alignment;
+    }
+    setTextAlignment(alignment);
+    commit();
+  }
+
+  function changeIndent(delta: -1 | 1) {
+    if (!restoreSelection()) return;
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection?.rangeCount) return;
+    for (const block of getFormattingBlocks(editor, selection.getRangeAt(0))) {
+      block.dataset.richLayout = "block";
+      block.style.display = "block";
+      const current = Number.parseFloat(window.getComputedStyle(block).marginLeft) || 0;
+      block.style.marginLeft = `${Math.min(240, Math.max(0, current + delta * 24))}px`;
+    }
+    commit();
   }
 
   function getSelectedTextSegments(editor: HTMLElement, range: Range) {
@@ -578,6 +635,7 @@ export function RichTextEditor({
     editor.innerHTML = escapeHtmlText(plainText).replace(/\r?\n/g, "<br>");
     setFontFamily("");
     setFontSize("");
+    setTextAlignment("left");
     setLetterSpacing(0);
     setLineHeight(1.5);
     editor.focus();
@@ -666,9 +724,11 @@ export function RichTextEditor({
         </button>
       </div>
       {collapsed ? (
-        <div id={panelId} className="rounded-xl border border-[#e5e5ea] bg-[#f5f5f7] px-3 py-2.5 text-xs text-[#6e6e73]">
-          <p className="line-clamp-2">{previewText || placeholder || "Sem texto"}</p>
-        </div>
+        hideCollapsedPreview ? null : (
+          <div id={panelId} className="rounded-xl border border-[#e5e5ea] bg-[#f5f5f7] px-3 py-2.5 text-xs text-[#6e6e73]">
+            <p className="line-clamp-2">{previewText || placeholder || "Sem texto"}</p>
+          </div>
+        )
       ) : (
       <div id={panelId} className="rounded-2xl border border-[#e5e5ea] bg-white shadow-sm transition-shadow focus-within:border-[#007aff]/45 focus-within:shadow-[0_0_0_4px_rgba(0,122,255,0.08)]">
         <div className="flex flex-col gap-1 rounded-t-2xl border-b border-[#e5e5ea] bg-[#f5f5f7] p-2" aria-label="Ferramentas de formatação">
@@ -825,6 +885,35 @@ export function RichTextEditor({
               document.body
             )}
           </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-1 border-t border-[#e5e5ea] pt-1">
+            <span className="mr-1 text-[10px] font-medium text-slate-500">Alinhar</span>
+            {([
+              ["left", "Alinhar à esquerda", AlignLeft],
+              ["center", "Centralizar", AlignCenter],
+              ["right", "Alinhar à direita", AlignRight],
+              ["justify", "Justificar", AlignJustify],
+            ] as const).map(([alignment, label, Icon]) => (
+              <button
+                key={alignment}
+                type="button"
+                aria-label={label}
+                aria-pressed={textAlignment === alignment}
+                title={label}
+                className={`${buttonClass} ${textAlignment === alignment ? "bg-white text-slate-900 shadow-sm" : ""}`}
+                onMouseDown={(event) => { event.preventDefault(); rememberSelection(); }}
+                onClick={() => applyTextAlignment(alignment)}
+              >
+                <Icon className="h-4 w-4" />
+              </button>
+            ))}
+            <span className="mx-1 h-5 border-l border-[#e5e5ea]" aria-hidden="true" />
+            <button type="button" aria-label="Diminuir recuo" title="Diminuir recuo" className={buttonClass} onMouseDown={(event) => { event.preventDefault(); rememberSelection(); }} onClick={() => changeIndent(-1)}>
+              <IndentDecrease className="h-4 w-4" />
+            </button>
+            <button type="button" aria-label="Aumentar recuo" title="Aumentar recuo" className={buttonClass} onMouseDown={(event) => { event.preventDefault(); rememberSelection(); }} onClick={() => changeIndent(1)}>
+              <IndentIncrease className="h-4 w-4" />
+            </button>
           </div>
         </div>
         <div

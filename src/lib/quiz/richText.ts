@@ -24,6 +24,11 @@ function normalizeTextBlocks(value: string) {
       const style = attributes.match(/\bstyle\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
       return `<span${safeInlineStyle(`${style};display:block`)} data-rich-spacing="line">`;
     }
+    if (!closing && (/\bdata-rich-layout\s*=\s*["']block["']/i.test(attributes) || /(?:^|;)\s*(?:text-align|margin-left)\s*:/i.test(attributes.match(/\bstyle\s*=\s*["']([^"']*)["']/i)?.[1] ?? ""))) {
+      preservedBlocks.push(name);
+      const style = attributes.match(/\bstyle\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
+      return `<span${safeInlineStyle(`${style};display:block`)} data-rich-layout="block">`;
+    }
     return closing ? "" : "<br>";
   });
 }
@@ -60,6 +65,11 @@ function safeInlineStyle(style: string): string {
     } else if (property === "line-height" && /^(?:\d+(?:\.\d+)?)$/i.test(value)) {
       const spacing = Number.parseFloat(value);
       if (spacing >= 0 && spacing <= 3) safe.push(`line-height:${value}`);
+    } else if (property === "text-align" && /^(?:left|center|right|justify)$/i.test(value)) {
+      safe.push(`text-align:${value.toLowerCase()}`);
+    } else if (property === "margin-left" && /^(?:\d+(?:\.\d+)?)px$/i.test(value)) {
+      const indent = Number.parseFloat(value);
+      if (indent >= 0 && indent <= 240) safe.push(`margin-left:${value}`);
     } else if (property === "display" && value === "block") {
       safe.push("display:block");
     } else if (property === "border" && new RegExp(`^1px solid ${SAFE_COLOR}$`, "i").test(value)) {
@@ -123,7 +133,8 @@ export function sanitizeQuestionTitleHtml(value: string): string {
         if (tag === "span") {
           const style = attributes.match(/\bstyle\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
           const spacing = attributes.match(/\bdata-rich-spacing\s*=\s*["'](letter|line)["']/i)?.[1]?.toLowerCase();
-          output.push(`<span${safeInlineStyle(style)}${spacing ? ` data-rich-spacing="${spacing}"` : ""}>`);
+          const layout = attributes.match(/\bdata-rich-layout\s*=\s*["'](block)["']/i)?.[1]?.toLowerCase();
+          output.push(`<span${safeInlineStyle(style)}${spacing ? ` data-rich-spacing="${spacing}"` : ""}${layout ? ` data-rich-layout="${layout}"` : ""}>`);
         } else if (tag === "ul") {
           output.push('<ul style="list-style-type:disc;padding-left:0.75rem">');
         } else if (tag === "ol") {
