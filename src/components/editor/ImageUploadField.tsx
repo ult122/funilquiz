@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Upload, Trash2, Link as LinkIcon, ArrowUp, ArrowDown, CircleHelp, ChevronDown, SlidersHorizontal } from "lucide-react";
+import { Upload, Trash2, ArrowUp, ArrowDown, CircleHelp, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { QuizMedia } from "@/components/media/QuizMedia";
 import { parseQuizMedia, parseQuizMediaAsset, serializeQuizMedia, serializeQuizMediaAsset } from "@/lib/quiz/media";
@@ -40,7 +40,6 @@ export function ImageUploadField({
   const [localWidth, setLocalWidth] = React.useState<number | null>(null);
   const [localHeight, setLocalHeight] = React.useState<number | null>(null);
   const [sizeControlsOpen, setSizeControlsOpen] = React.useState(false);
-  const [imageLink, setImageLink] = React.useState("");
   const parsedCarousel = value ? parseQuizMedia(value) : null;
   const parsedAsset = value ? parseQuizMediaAsset(value) : null;
   const carouselMode = Boolean(parsedCarousel) || carouselEnabled;
@@ -259,10 +258,6 @@ export function ImageUploadField({
             <button type="button" aria-label={`Remover imagem ${index + 1}`} onClick={() => commitImages(images.filter((_, imageIndex) => imageIndex !== index))} className="min-h-10 min-w-10 rounded p-2 text-rose-600 hover:bg-rose-50"><Trash2 className="h-4 w-4" /></button>
           </div>
         </div>)}
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input type="url" value={imageLink} onChange={(event) => setImageLink(event.target.value)} placeholder="https://..." className="min-w-0 flex-1 rounded border border-slate-200 px-2 py-1 text-xs" />
-          <button type="button" disabled={!imageLink.trim() || images.length >= 10} onClick={() => { commitImages([...images, imageLink.trim()]); setImageLink(""); }} className="rounded bg-white px-2 py-1 text-xs disabled:opacity-40">Adicionar URL</button>
-        </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-slate-200 bg-white p-3 text-xs">
           <label className="flex items-center gap-1"><input type="radio" checked={activePlayMode === "manual"} onChange={() => { setPlayMode("manual"); if (images.length > 0) onChange(serializeQuizMedia({ kind: "carousel", images, mode: "manual", intervalSeconds: activeIntervalSeconds, direction: activeDirection, width: activeWidth, height: activeHeight })); }} /> Manual</label>
           <label className="flex items-center gap-1"><input type="radio" checked={activePlayMode === "automatic"} onChange={() => { setPlayMode("automatic"); if (images.length > 0) onChange(serializeQuizMedia({ kind: "carousel", images, mode: "automatic", intervalSeconds: activeIntervalSeconds, direction: activeDirection, width: activeWidth, height: activeHeight })); }} /> Automático</label>

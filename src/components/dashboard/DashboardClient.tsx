@@ -38,9 +38,11 @@ function formatDate(iso: string) {
 export function DashboardClient({
   initialKpis,
   initialQuizzes,
+  view = "quizzes",
 }: {
   initialKpis: DashboardKPIs;
   initialQuizzes: QuizListItem[];
+  view?: "quizzes" | "analytics";
 }) {
   const router = useRouter();
   const [quizzes, setQuizzes] = React.useState<QuizListItem[]>(initialQuizzes);
@@ -174,7 +176,7 @@ export function DashboardClient({
             ESPAÇO DE CRIAÇÃO
           </p>
           <h1 className="text-[30px] font-semibold tracking-[-0.065em] text-[#1d1d1f] sm:text-[38px]">
-            Dashboard
+            {view === "analytics" ? "Dashboard" : "Meu Quiz"}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#6e6e73] sm:text-[15px]">
             Crie, publique e acompanhe todos os leads capturados pelos seus quizzes.
@@ -197,11 +199,9 @@ export function DashboardClient({
         </div>
       )}
 
-      <div className="mb-7">
-        <QuizAnalyticsPanel quizzes={quizzes} />
-      </div>
+      {view === "analytics" && <div className="mb-7"><QuizAnalyticsPanel quizzes={quizzes} /></div>}
 
-      <section className="mb-7 space-y-3">
+      {view === "analytics" && <section className="mb-7 space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="text-lg font-semibold tracking-tight text-[#1d1d1f]">
@@ -237,10 +237,10 @@ export function DashboardClient({
             );
           })}
         </div>
-      </section>
+      </section>}
 
       {/* Lista de Quizzes */}
-      <section className="space-y-3">
+      {view === "quizzes" && <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold tracking-tight text-[#1d1d1f]">
@@ -397,7 +397,7 @@ export function DashboardClient({
             })}
           </div>
         )}
-      </section>
+      </section>}
 
       <CreateQuizModal open={createOpen} onClose={() => setCreateOpen(false)} />
 

@@ -23,8 +23,8 @@ export function DashboardHeader({
   const [signingOut, setSigningOut] = React.useState(false);
   const userInitial =
     (userName || userEmail).trim().charAt(0).toUpperCase() || "Q";
-  const dashboardActive =
-    pathname === "/dashboard" || pathname.startsWith("/quizzes/");
+  const quizActive = pathname === "/dashboard" || pathname.startsWith("/quizzes/");
+  const dashboardActive = pathname === "/analytics";
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -46,14 +46,25 @@ export function DashboardHeader({
           <nav className="hidden items-center gap-1 rounded-full border border-black/[0.045] bg-black/[0.025] p-1 sm:flex">
             <Link
               href="/dashboard"
-              aria-current={dashboardActive ? "page" : undefined}
+              aria-current={quizActive ? "page" : undefined}
               className={`rounded-xl px-3.5 py-2 text-[13px] font-medium transition-colors ${
-                dashboardActive
+                quizActive
                   ? "bg-white text-[#1d1d1f] shadow-[0_2px_8px_rgba(20,20,25,0.08)]"
                     : "text-[#6e6e73] hover:text-[#1d1d1f]"
               }`}
             >
-              Meus Quizzes
+              Meu Quiz
+            </Link>
+            <Link
+              href="/analytics"
+              aria-current={dashboardActive ? "page" : undefined}
+              className={`rounded-xl px-3.5 py-2 text-[13px] font-medium transition-colors ${
+                dashboardActive
+                  ? "bg-white text-[#1d1d1f] shadow-[0_2px_8px_rgba(20,20,25,0.08)]"
+                  : "text-[#6e6e73] hover:text-[#1d1d1f]"
+              }`}
+            >
+              Dashboard
             </Link>
             {accountRole === "administrator" && (
               <Link
