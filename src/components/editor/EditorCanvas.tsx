@@ -327,6 +327,14 @@ export function EditorCanvas({
                     ) : (
                       <textarea key={key} rows={2} value={settings.welcome.description} onChange={(event) => onUpdateWelcome({ description: event.target.value, descriptionHtml: undefined })} className={`w-full resize-none rounded-lg bg-transparent px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.description}`} style={{ color: theme.mutedTextColor }} />
                     );
+                    if (key.startsWith("extra-image:")) {
+                      const item = settings.welcome.extraImages?.find((extra) => `extra-image:${extra.id}` === key);
+                      return item?.imageUrl ? <QuizMedia key={key} url={item.imageUrl} alt="Imagem adicional" className="mx-auto max-h-48 rounded-xl object-cover" /> : null;
+                    }
+                    if (key.startsWith("text:")) {
+                      const item = settings.welcome.extraTexts?.find((extra) => `text:${extra.id}` === key);
+                      return item?.html ? <div key={key} className={`px-2 ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(item.html) }} /> : item ? <p key={key} className={`whitespace-pre-line px-2 ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{item.text}</p> : null;
+                    }
                     const block = settings.welcome.columnBlocks?.find((item) => `columns:${item.id}` === key);
                     return block ? <QuizContentColumns key={key} block={block} mutedTextColor={theme.mutedTextColor} textClassName={textSizes.description} /> : null;
                   })}
@@ -359,6 +367,14 @@ export function EditorCanvas({
                     if (key === "image") return settings.ending.imageUrl ? <QuizMedia key={key} url={settings.ending.imageUrl} alt="Tela final" className="mx-auto max-h-48 rounded-xl object-cover" /> : null;
                     if (key === "title") return <InlineAutoTextarea key={key} value={settings.ending.title} onChange={(title) => onUpdateEnding({ title })} className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`} />;
                     if (key === "description") return <textarea key={key} rows={2} value={settings.ending.description} onChange={(event) => onUpdateEnding({ description: event.target.value })} className={`w-full resize-none rounded-lg bg-transparent px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.description}`} style={{ color: theme.mutedTextColor }} />;
+                    if (key.startsWith("extra-image:")) {
+                      const item = settings.ending.extraImages?.find((extra) => `extra-image:${extra.id}` === key);
+                      return item?.imageUrl ? <QuizMedia key={key} url={item.imageUrl} alt="Imagem adicional" className="mx-auto max-h-48 rounded-xl object-cover" /> : null;
+                    }
+                    if (key.startsWith("text:")) {
+                      const item = settings.ending.extraTexts?.find((extra) => `text:${extra.id}` === key);
+                      return item?.html ? <div key={key} className={`px-2 ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(item.html) }} /> : item ? <p key={key} className={`whitespace-pre-line px-2 ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{item.text}</p> : null;
+                    }
                     const block = settings.ending.columnBlocks?.find((item) => `columns:${item.id}` === key);
                     return block ? <QuizContentColumns key={key} block={block} mutedTextColor={theme.mutedTextColor} textClassName={textSizes.description} /> : null;
                   })}
@@ -445,6 +461,10 @@ export function EditorCanvas({
                     ) : (
                       <textarea key={key} rows={4} value={selectedBreakdown.description} placeholder="Escreva aqui o texto principal..." onChange={(event) => onUpdateBreakdown(selectedBreakdown.id, (screen) => ({ ...screen, description: event.target.value }))} className={`w-full resize-none rounded-lg bg-transparent px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.description}`} style={{ color: theme.mutedTextColor }} />
                     );
+                    if (key.startsWith("extra-image:")) {
+                      const item = selectedBreakdown.extraImages?.find((extra) => `extra-image:${extra.id}` === key);
+                      return item?.imageUrl ? <QuizMedia key={key} url={item.imageUrl} alt="Imagem adicional" className="mx-auto max-h-52 w-full rounded-xl object-cover" /> : null;
+                    }
                     const item = selectedBreakdown.extraTexts?.find((extra) => `text:${extra.id}` === key);
                     if (!item) return null;
                     return item.html ? (
@@ -484,6 +504,10 @@ export function EditorCanvas({
                       <QuizMedia key={key} url={selectedQuestion.media_url} alt={selectedQuestion.title} className="w-full max-h-52 rounded-xl object-cover" />
                     ) : null;
                     if (key === "answers") return <React.Fragment key={key}>{questionAnswerPreview}</React.Fragment>;
+                    if (key.startsWith("extra-image:")) {
+                      const image = selectedQuestion.appearance_config.extraImages?.find((extra) => `extra-image:${extra.id}` === key);
+                      return image?.imageUrl ? <QuizMedia key={key} url={image.imageUrl} alt="Imagem adicional" className="w-full max-h-52 rounded-xl object-cover" /> : null;
+                    }
                     const item = selectedQuestion.appearance_config.extraTexts?.find((extra) => `text:${extra.id}` === key);
                     if (!item) return null;
                     return item.html ? (

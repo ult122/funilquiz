@@ -68,6 +68,8 @@ export interface WelcomeScreenConfig {
   showQuestionCount: boolean;
   hideContentCard?: boolean;
   contentOrder?: string[];
+  extraTexts?: { id: string; text: string; html?: string }[];
+  extraImages?: { id: string; imageUrl: string | null }[];
   columnBlocks?: QuizColumnLayoutBlock[];
 }
 
@@ -82,6 +84,8 @@ export interface EndingScreenConfig {
   showButton: boolean;
   hideContentCard?: boolean;
   contentOrder?: string[];
+  extraTexts?: { id: string; text: string; html?: string }[];
+  extraImages?: { id: string; imageUrl: string | null }[];
   columnBlocks?: QuizColumnLayoutBlock[];
 }
 
@@ -121,6 +125,7 @@ export interface QuizBreakdownScreen {
   imagePosition?: "above" | "below";
   contentOrder?: string[];
   extraTexts?: { id: string; text: string; html?: string }[];
+  extraImages?: { id: string; imageUrl: string | null }[];
   columnBlocks?: QuizColumnLayoutBlock[];
   hideContentCard?: boolean;
   afterQuestionId: string | null;
@@ -185,6 +190,7 @@ export interface QuestionAppearanceConfig {
   mediaPosition?: "above" | "between" | "below";
   contentOrder?: string[];
   extraTexts?: { id: string; text: string; html?: string }[];
+  extraImages?: { id: string; imageUrl: string | null }[];
   hideContentCard?: boolean;
   titleHtml?: string;
   descriptionHtml?: string;

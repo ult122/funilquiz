@@ -994,6 +994,15 @@ export function QuizPlayer({
                         ) : (
                           <p key={key} className={textSizes.description} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(settings.welcome.description, answerVariables)}</p>
                         );
+                        if (key.startsWith("extra-image:")) {
+                          const item = settings.welcome.extraImages?.find((extra) => `extra-image:${extra.id}` === key);
+                          return item?.imageUrl ? <QuizMedia key={key} url={item.imageUrl} alt="Imagem adicional" className="mx-auto max-h-56 rounded-xl object-cover" autoPlay /> : null;
+                        }
+                        if (key.startsWith("text:")) {
+                          const item = settings.welcome.extraTexts?.find((extra) => `text:${extra.id}` === key);
+                          if (!item?.text) return null;
+                          return item.html ? <div key={key} className={textSizes.description} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(item.html, answerVariables)) }} /> : <p key={key} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(item.text, answerVariables)}</p>;
+                        }
                         const block = settings.welcome.columnBlocks?.find((item) => `columns:${item.id}` === key);
                         return block ? <QuizContentColumns key={key} block={block} mutedTextColor={theme.mutedTextColor} textClassName={textSizes.description} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} autoPlayVideos /> : null;
                       })}
@@ -1124,6 +1133,10 @@ export function QuizPlayer({
                         ) : interpolateAnswerVariables(currentBreakdown.description, answerVariables)}
                       </p>
                     ) : null;
+                    if (key.startsWith("extra-image:")) {
+                      const image = currentBreakdown.extraImages?.find((extra) => `extra-image:${extra.id}` === key);
+                      return image?.imageUrl ? <QuizMedia key={key} url={image.imageUrl} alt="Imagem adicional" className="mx-auto max-h-72 w-full rounded-xl object-cover" autoPlay /> : null;
+                    }
                     const item = currentBreakdown.extraTexts?.find((extra) => `text:${extra.id}` === key);
                     if (!item?.text) return null;
                     return item.html ? (
@@ -1243,6 +1256,15 @@ export function QuizPlayer({
                     if (key === "image") return settings.ending.imageUrl ? <QuizMedia key={key} url={settings.ending.imageUrl} alt={settings.ending.title} className="mx-auto max-h-56 rounded-xl object-cover" autoPlay /> : null;
                     if (key === "title") return <h2 key={key} className={`font-bold ${textSizes.title}`}>{interpolateAnswerVariables(settings.ending.title, answerVariables)}</h2>;
                     if (key === "description") return <p key={key} className={textSizes.description} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(settings.ending.description, answerVariables)}</p>;
+                    if (key.startsWith("extra-image:")) {
+                      const item = settings.ending.extraImages?.find((extra) => `extra-image:${extra.id}` === key);
+                      return item?.imageUrl ? <QuizMedia key={key} url={item.imageUrl} alt="Imagem adicional" className="mx-auto max-h-56 rounded-xl object-cover" autoPlay /> : null;
+                    }
+                    if (key.startsWith("text:")) {
+                      const item = settings.ending.extraTexts?.find((extra) => `text:${extra.id}` === key);
+                      if (!item?.text) return null;
+                      return item.html ? <div key={key} className={textSizes.description} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(item.html, answerVariables)) }} /> : <p key={key} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(item.text, answerVariables)}</p>;
+                    }
                     const block = settings.ending.columnBlocks?.find((item) => `columns:${item.id}` === key);
                     return block ? <QuizContentColumns key={key} block={block} mutedTextColor={theme.mutedTextColor} textClassName={textSizes.description} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} autoPlayVideos /> : null;
                   })}

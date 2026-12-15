@@ -8,8 +8,6 @@ import {
   ChevronRight,
   Plus,
   Trash2,
-  ArrowUp,
-  ArrowDown,
   Palette,
   Sliders,
   Activity,
@@ -29,6 +27,7 @@ import {
 import type { EditorSelection } from "./QuestionSidebar";
 import { ImageUploadField } from "./ImageUploadField";
 import { ColumnBlocksEditor } from "./ColumnBlocksEditor";
+import { ContentOrderEditor } from "./ContentOrderEditor";
 import { ThemeCustomizer } from "./ThemeCustomizer";
 import { Button } from "@/components/ui/Button";
 import { wouldCreateFlowCycle } from "@/lib/quiz/flow";
@@ -809,11 +808,20 @@ export function PropertiesPanel({
                 })
               }
             />
+            <ContentOrderEditor
+              quizId={quizId}
+              order={getWelcomeContentOrder(settings.welcome)}
+              baseItems={[{ key: "image", label: "Imagem da tela inicial" }, { key: "title", label: "Título" }, { key: "description", label: "Descrição" }, ...(settings.welcome.columnBlocks ?? []).map((block, index) => ({ key: `columns:${block.id}`, label: `Bloco em colunas ${index + 1}` }))]}
+              texts={settings.welcome.extraTexts ?? []}
+              images={settings.welcome.extraImages ?? []}
+              onChange={({ order, texts, images }) => onChangeSettings({ ...settings, welcome: { ...settings.welcome, contentOrder: order, extraTexts: texts, extraImages: images } })}
+            />
             <ColumnBlocksEditor
               quizId={quizId}
               blocks={settings.welcome.columnBlocks ?? []}
               order={getWelcomeContentOrder(settings.welcome)}
               baseItems={[{ key: "image", label: "Imagem" }, { key: "title", label: "Título" }, { key: "description", label: "Descrição" }]}
+              showOrder={false}
               onChange={(columnBlocks, contentOrder) => onChangeSettings({
                 ...settings,
                 welcome: { ...settings.welcome, columnBlocks, contentOrder },
@@ -879,11 +887,20 @@ export function PropertiesPanel({
                 })
               }
             />
+            <ContentOrderEditor
+              quizId={quizId}
+              order={getEndingContentOrder(settings.ending)}
+              baseItems={[{ key: "image", label: "Imagem da tela final" }, { key: "title", label: "Título" }, { key: "description", label: "Descrição" }, ...(settings.ending.columnBlocks ?? []).map((block, index) => ({ key: `columns:${block.id}`, label: `Bloco em colunas ${index + 1}` }))]}
+              texts={settings.ending.extraTexts ?? []}
+              images={settings.ending.extraImages ?? []}
+              onChange={({ order, texts, images }) => onChangeSettings({ ...settings, ending: { ...settings.ending, contentOrder: order, extraTexts: texts, extraImages: images } })}
+            />
             <ColumnBlocksEditor
               quizId={quizId}
               blocks={settings.ending.columnBlocks ?? []}
               order={getEndingContentOrder(settings.ending)}
               baseItems={[{ key: "image", label: "Imagem" }, { key: "title", label: "Título" }, { key: "description", label: "Descrição" }]}
+              showOrder={false}
               onChange={(columnBlocks, contentOrder) => onChangeSettings({
                 ...settings,
                 ending: { ...settings.ending, columnBlocks, contentOrder },
@@ -1419,23 +1436,6 @@ function BreakdownProperties({
     });
   }
 
-  function moveContent(key: string, direction: -1 | 1) {
-    const order = getBreakdownContentOrder(screen);
-    const index = order.indexOf(key);
-    const target = index + direction;
-    if (index < 0 || target < 0 || target >= order.length) return;
-    [order[index], order[target]] = [order[target], order[index]];
-    updateScreen({ contentOrder: order });
-  }
-
-  function addExtraText() {
-    const id = crypto.randomUUID();
-    updateScreen({
-      extraTexts: [...(screen.extraTexts ?? []), { id, text: "" }],
-      contentOrder: [...getBreakdownContentOrder(screen), `text:${id}`],
-    });
-  }
-
   return (
     <div className="space-y-4">
       <HideContentCardControl
@@ -1483,50 +1483,14 @@ function BreakdownProperties({
         onChange={(imageUrl) => updateScreen({ imageUrl })}
       />
 
-      <div className="space-y-2 rounded-xl border border-slate-200 p-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs font-medium text-slate-700">Ordem do conteúdo</span>
-            <HelpHint text="Reordene a imagem e adicione caixas de texto onde quiser." />
-          </div>
-          <button type="button" onClick={addExtraText} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-2 text-[11px] font-medium text-white hover:bg-slate-700">
-            <Plus className="h-3.5 w-3.5" /> Caixa de texto
-          </button>
-        </div>
-        {getBreakdownContentOrder(screen).map((key, index, order) => {
-          const label = key === "image"
-            ? "Imagem"
-            : key === "description"
-              ? "Texto principal"
-              : key.startsWith("columns:")
-                ? `Bloco em colunas ${(screen.columnBlocks ?? []).findIndex((item) => `columns:${item.id}` === key) + 1}`
-              : `Texto extra ${((screen.extraTexts ?? []).findIndex((item) => `text:${item.id}` === key)) + 1}`;
-          const extraId = key.startsWith("text:") ? key.slice(5) : null;
-          const extraText = extraId ? screen.extraTexts?.find((item) => item.id === extraId) : null;
-          return (
-            <div key={key} className="rounded-lg bg-slate-50 p-2">
-              <div className="mb-1 flex items-center justify-between">
-                <span className="text-[11px] font-medium text-slate-600">{label}</span>
-                <div className="flex gap-1">
-                  <button type="button" aria-label={`Mover ${label} para cima`} disabled={index === 0} onClick={() => moveContent(key, -1)} className="rounded p-1 text-slate-500 hover:bg-white disabled:opacity-30"><ArrowUp className="h-3.5 w-3.5" /></button>
-                  <button type="button" aria-label={`Mover ${label} para baixo`} disabled={index === order.length - 1} onClick={() => moveContent(key, 1)} className="rounded p-1 text-slate-500 hover:bg-white disabled:opacity-30"><ArrowDown className="h-3.5 w-3.5" /></button>
-                  {extraId && <button type="button" aria-label={`Remover ${label}`} onClick={() => updateScreen({ extraTexts: (screen.extraTexts ?? []).filter((item) => item.id !== extraId), contentOrder: order.filter((item) => item !== key) })} className="rounded p-1 text-rose-500 hover:bg-white"><Trash2 className="h-3.5 w-3.5" /></button>}
-                </div>
-              </div>
-              {extraText && (
-                <RichTextEditor
-                  key={`breakdown-extra-${screen.id}-${extraText.id}`}
-                  label={label}
-                  value={extraText.html ?? extraText.text}
-                  placeholder="Digite o texto aqui..."
-                  minHeight="min-h-16"
-                  onChange={(html, text) => updateScreen({ extraTexts: (screen.extraTexts ?? []).map((item) => item.id === extraId ? { ...item, text, html } : item) })}
-                />
-              )}
-            </div>
-          );
-        })}
-      </div>
+      <ContentOrderEditor
+        quizId={quizId}
+        order={getBreakdownContentOrder(screen)}
+        baseItems={[{ key: "image", label: "Imagem principal" }, { key: "description", label: "Texto principal" }, ...(screen.columnBlocks ?? []).map((block, index) => ({ key: `columns:${block.id}`, label: `Bloco em colunas ${index + 1}` }))]}
+        texts={screen.extraTexts ?? []}
+        images={screen.extraImages ?? []}
+        onChange={({ order, texts, images }) => updateScreen({ contentOrder: order, extraTexts: texts, extraImages: images })}
+      />
 
       <ColumnBlocksEditor
         quizId={quizId}
@@ -1630,30 +1594,6 @@ function QuestionProperties({
 }) {
   const meta = QUESTION_TYPE_META[question.type];
   const [showFloatingHelp, setShowFloatingHelp] = React.useState(false);
-
-  function moveQuestionContent(key: string, direction: -1 | 1) {
-    const order = getQuestionContentOrder(question);
-    const index = order.indexOf(key);
-    const target = index + direction;
-    if (index < 0 || target < 0 || target >= order.length) return;
-    [order[index], order[target]] = [order[target], order[index]];
-    onChange((prev) => ({
-      ...prev,
-      appearance_config: { ...prev.appearance_config, contentOrder: order },
-    }));
-  }
-
-  function addQuestionText() {
-    const id = crypto.randomUUID();
-    onChange((prev) => ({
-      ...prev,
-      appearance_config: {
-        ...prev.appearance_config,
-        extraTexts: [...(prev.appearance_config.extraTexts ?? []), { id, text: "" }],
-        contentOrder: [...getQuestionContentOrder(prev), `text:${id}`],
-      },
-    }));
-  }
 
   function handleTypeChange(nextType: QuestionType) {
     const nextMeta = QUESTION_TYPE_META[nextType];
@@ -1883,44 +1823,14 @@ function QuestionProperties({
         allowVideo
         onChange={(url) => onChange((prev) => ({ ...prev, media_url: url }))}
       />
-      <div className="space-y-2 rounded-xl border border-slate-200 p-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs font-medium text-slate-700">Ordem do conteúdo</span>
-            <HelpHint text="Reordene a imagem e adicione caixas de texto onde quiser. Você também pode mover o título, a descrição e as alternativas." />
-          </div>
-          <button type="button" onClick={addQuestionText} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-2 text-[11px] font-medium text-white hover:bg-slate-700">
-            <Plus className="h-3.5 w-3.5" /> Caixa de texto
-          </button>
-        </div>
-        {getQuestionContentOrder(question).map((key, index, order) => {
-          const extraId = key.startsWith("text:") ? key.slice(5) : null;
-          const extraText = extraId ? question.appearance_config.extraTexts?.find((item) => item.id === extraId) : null;
-          const label = key === "image" ? "Imagem" : key === "title" ? "Título" : key === "description" ? "Descrição" : key === "answers" ? "Alternativas / resposta" : `Texto extra ${(question.appearance_config.extraTexts ?? []).findIndex((item) => `text:${item.id}` === key) + 1}`;
-          return (
-            <div key={key} className="rounded-lg bg-slate-50 p-2">
-              <div className="mb-1 flex items-center justify-between">
-                <span className="text-[11px] font-medium text-slate-600">{label}</span>
-                <div className="flex gap-1">
-                  <button type="button" aria-label={`Mover ${label} para cima`} disabled={index === 0} onClick={() => moveQuestionContent(key, -1)} className="rounded p-1 text-slate-500 hover:bg-white disabled:opacity-30"><ArrowUp className="h-3.5 w-3.5" /></button>
-                  <button type="button" aria-label={`Mover ${label} para baixo`} disabled={index === order.length - 1} onClick={() => moveQuestionContent(key, 1)} className="rounded p-1 text-slate-500 hover:bg-white disabled:opacity-30"><ArrowDown className="h-3.5 w-3.5" /></button>
-                  {extraId && <button type="button" aria-label={`Remover ${label}`} onClick={() => onChange((prev) => ({ ...prev, appearance_config: { ...prev.appearance_config, extraTexts: (prev.appearance_config.extraTexts ?? []).filter((item) => item.id !== extraId), contentOrder: order.filter((item) => item !== key) } }))} className="rounded p-1 text-rose-500 hover:bg-white"><Trash2 className="h-3.5 w-3.5" /></button>}
-                </div>
-              </div>
-              {extraText && (
-                <RichTextEditor
-                  key={`question-extra-${question.id}-${extraText.id}`}
-                  label={label}
-                  value={extraText.html ?? extraText.text}
-                  placeholder="Digite o texto aqui..."
-                  minHeight="min-h-16"
-                  onChange={(html, text) => onChange((prev) => ({ ...prev, appearance_config: { ...prev.appearance_config, extraTexts: (prev.appearance_config.extraTexts ?? []).map((item) => item.id === extraId ? { ...item, text, html } : item) } }))}
-                />
-              )}
-            </div>
-          );
-        })}
-      </div>
+      <ContentOrderEditor
+        quizId={quizId}
+        order={getQuestionContentOrder(question)}
+        baseItems={[{ key: "image", label: "Imagem da pergunta" }, { key: "title", label: "Título" }, { key: "description", label: "Descrição" }, { key: "answers", label: "Alternativas / resposta" }]}
+        texts={question.appearance_config.extraTexts ?? []}
+        images={question.appearance_config.extraImages ?? []}
+        onChange={({ order, texts, images }) => onChange((prev) => ({ ...prev, appearance_config: { ...prev.appearance_config, contentOrder: order, extraTexts: texts, extraImages: images } }))}
+      />
 
       {/* Alternativas */}
       {meta.hasOptions && (

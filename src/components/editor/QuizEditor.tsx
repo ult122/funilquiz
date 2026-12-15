@@ -398,6 +398,9 @@ export function QuizEditor({
     const extraTextIds = new Map(
       (source.extraTexts ?? []).map((item) => [item.id, crypto.randomUUID()])
     );
+    const extraImageIds = new Map(
+      (source.extraImages ?? []).map((item) => [item.id, crypto.randomUUID()])
+    );
     const columnBlockIds = new Map(
       (source.columnBlocks ?? []).map((block) => [block.id, crypto.randomUUID()])
     );
@@ -409,6 +412,10 @@ export function QuizEditor({
         ...item,
         id: extraTextIds.get(item.id)!,
       })),
+      extraImages: source.extraImages?.map((item) => ({
+        ...item,
+        id: extraImageIds.get(item.id)!,
+      })),
       columnBlocks: source.columnBlocks?.map((block) => ({
         ...block,
         id: columnBlockIds.get(block.id)!,
@@ -418,6 +425,10 @@ export function QuizEditor({
         if (key.startsWith("text:")) {
           const nextId = extraTextIds.get(key.slice(5));
           return nextId ? `text:${nextId}` : key;
+        }
+        if (key.startsWith("extra-image:")) {
+          const nextId = extraImageIds.get(key.slice(12));
+          return nextId ? `extra-image:${nextId}` : key;
         }
         if (key.startsWith("columns:")) {
           const nextId = columnBlockIds.get(key.slice(8));

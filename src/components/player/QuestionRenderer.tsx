@@ -274,6 +274,10 @@ export function QuestionRenderer({
           </div>
         ) : null;
         if (key === "answers") return <React.Fragment key={key}>{answerContent}</React.Fragment>;
+        if (key.startsWith("extra-image:")) {
+          const image = question.appearance_config.extraImages?.find((extra) => `extra-image:${extra.id}` === key);
+          return image?.imageUrl ? <div key={key} className="overflow-hidden rounded-xl"><QuizMedia url={image.imageUrl} alt="Imagem adicional" className="w-full max-h-60 object-cover" autoPlay /></div> : null;
+        }
         const item = question.appearance_config.extraTexts?.find((extra) => `text:${extra.id}` === key);
         if (!item?.text) return null;
         return item.html ? (
