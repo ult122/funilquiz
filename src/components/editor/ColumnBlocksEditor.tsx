@@ -92,7 +92,7 @@ export function ColumnBlocksEditor({
             <label className="block text-[11px] font-medium text-slate-600">Texto
               <textarea rows={3} value={item.text} onChange={(event) => updateBlock(block.id, { items: block.items.map((current) => current.id === item.id ? { ...current, text: event.target.value } : current) })} placeholder="Escreva nesta coluna (opcional)" className="mt-1 w-full resize-y rounded-lg border border-slate-200 px-2.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
             </label>
-            <ImageUploadField quizId={quizId} label={`Imagem ou vídeo da coluna ${index + 1}`} value={item.imageUrl} allowVideo onChange={(imageUrl) => updateBlock(block.id, { items: block.items.map((current) => current.id === item.id ? { ...current, imageUrl } : current) })} />
+            <ImageUploadField quizId={quizId} label={`Imagem ou vídeo da coluna ${index + 1}`} value={item.imageUrl} allowVideo collapsible onChange={(imageUrl) => updateBlock(block.id, { items: block.items.map((current) => current.id === item.id ? { ...current, imageUrl } : current) })} />
           </div>)}
         </div>
       </div>)}

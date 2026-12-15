@@ -2,7 +2,7 @@ import type { QuizBreakdownScreen, QuizQuestion } from "./types";
 
 export function getBreakdownContentOrder(screen: QuizBreakdownScreen): string[] {
   const available = new Set([
-    "image",
+    ...(!screen.hidePrimaryMedia ? ["image"] : []),
     "title",
     "description",
     ...(screen.extraTexts ?? []).map((item) => `text:${item.id}`),
@@ -41,7 +41,7 @@ export function getQuestionContentOrder(question: QuizQuestion): string[] {
     : mediaPosition === "between"
       ? ["title", "description", "image", ...extras, ...extraImages, "answers"]
       : ["title", "description", ...extras, ...extraImages, "answers", "image"];
-  const available = new Set(["title", "description", "image", "answers", ...extras, ...extraImages]);
+  const available = new Set(["title", "description", ...(question.appearance_config.hidePrimaryMedia ? [] : ["image"]), "answers", ...extras, ...extraImages]);
   const order = question.appearance_config.contentOrder?.filter((key) => available.has(key)) ?? fallback;
   const ordered = [...order];
 

@@ -67,6 +67,7 @@ export interface WelcomeScreenConfig {
   imageUrl: string | null;
   showQuestionCount: boolean;
   hideContentCard?: boolean;
+  hidePrimaryMedia?: boolean;
   contentOrder?: string[];
   extraTexts?: { id: string; text: string; html?: string }[];
   extraImages?: { id: string; imageUrl: string | null }[];
@@ -83,6 +84,7 @@ export interface EndingScreenConfig {
   redirectDelaySeconds: number;
   showButton: boolean;
   hideContentCard?: boolean;
+  hidePrimaryMedia?: boolean;
   contentOrder?: string[];
   extraTexts?: { id: string; text: string; html?: string }[];
   extraImages?: { id: string; imageUrl: string | null }[];
@@ -123,6 +125,7 @@ export interface QuizBreakdownScreen {
   showProgressBar?: boolean;
   loadingDurationSeconds?: number;
   imagePosition?: "above" | "below";
+  hidePrimaryMedia?: boolean;
   contentOrder?: string[];
   extraTexts?: { id: string; text: string; html?: string }[];
   extraImages?: { id: string; imageUrl: string | null }[];
@@ -189,6 +192,7 @@ export interface QuestionAppearanceConfig {
   imagePosition?: "top" | "left" | "right";
   mediaPosition?: "above" | "between" | "below";
   contentOrder?: string[];
+  hidePrimaryMedia?: boolean;
   extraTexts?: { id: string; text: string; html?: string }[];
   extraImages?: { id: string; imageUrl: string | null }[];
   hideContentCard?: boolean;

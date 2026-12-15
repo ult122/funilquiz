@@ -805,6 +805,8 @@ export function PropertiesPanel({
               primaryMedia={{
                 value: settings.welcome.imageUrl,
                 onChange: (url) => onChangeSettings({ ...settings, welcome: { ...settings.welcome, imageUrl: url } }),
+                hidden: settings.welcome.hidePrimaryMedia ?? false,
+                onVisibilityChange: (hidden) => onChangeSettings({ ...settings, welcome: { ...settings.welcome, hidePrimaryMedia: hidden } }),
               }}
               onChange={({ order, texts, images }) => onChangeSettings({ ...settings, welcome: { ...settings.welcome, contentOrder: order, extraTexts: texts, extraImages: images } })}
             />
@@ -876,6 +878,8 @@ export function PropertiesPanel({
               primaryMedia={{
                 value: settings.ending.imageUrl,
                 onChange: (url) => onChangeSettings({ ...settings, ending: { ...settings.ending, imageUrl: url } }),
+                hidden: settings.ending.hidePrimaryMedia ?? false,
+                onVisibilityChange: (hidden) => onChangeSettings({ ...settings, ending: { ...settings.ending, hidePrimaryMedia: hidden } }),
               }}
               onChange={({ order, texts, images }) => onChangeSettings({ ...settings, ending: { ...settings.ending, contentOrder: order, extraTexts: texts, extraImages: images } })}
             />
@@ -1465,7 +1469,12 @@ function BreakdownProperties({
         baseItems={[{ key: "image", label: "Imagem principal" }, { key: "title", label: "Título" }, { key: "description", label: "Texto principal" }, ...(screen.columnBlocks ?? []).map((block, index) => ({ key: `columns:${block.id}`, label: `Bloco em colunas ${index + 1}` }))]}
         texts={screen.extraTexts ?? []}
         images={screen.extraImages ?? []}
-        primaryMedia={{ value: screen.imageUrl, onChange: (imageUrl) => updateScreen({ imageUrl }) }}
+        primaryMedia={{
+          value: screen.imageUrl,
+          onChange: (imageUrl) => updateScreen({ imageUrl }),
+          hidden: screen.hidePrimaryMedia ?? false,
+          onVisibilityChange: (hidePrimaryMedia) => updateScreen({ hidePrimaryMedia }),
+        }}
         onChange={({ order, texts, images }) => updateScreen({ contentOrder: order, extraTexts: texts, extraImages: images })}
       />
 
@@ -1799,7 +1808,12 @@ function QuestionProperties({
         baseItems={[{ key: "image", label: "Imagem ou vídeo da pergunta" }, { key: "title", label: "Título" }, { key: "description", label: "Descrição" }, { key: "answers", label: "Alternativas / resposta" }]}
         texts={question.appearance_config.extraTexts ?? []}
         images={question.appearance_config.extraImages ?? []}
-        primaryMedia={{ value: question.media_url, onChange: (url) => onChange((prev) => ({ ...prev, media_url: url })) }}
+        primaryMedia={{
+          value: question.media_url,
+          onChange: (url) => onChange((prev) => ({ ...prev, media_url: url })),
+          hidden: question.appearance_config.hidePrimaryMedia ?? false,
+          onVisibilityChange: (hidePrimaryMedia) => onChange((prev) => ({ ...prev, appearance_config: { ...prev.appearance_config, hidePrimaryMedia } })),
+        }}
         onChange={({ order, texts, images }) => onChange((prev) => ({ ...prev, appearance_config: { ...prev.appearance_config, contentOrder: order, extraTexts: texts, extraImages: images } }))}
       />
 

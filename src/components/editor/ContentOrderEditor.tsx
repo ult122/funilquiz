@@ -22,7 +22,12 @@ export function ContentOrderEditor({
   baseItems: { key: string; label: string }[];
   texts: ExtraText[];
   images: ExtraImage[];
-  primaryMedia?: { value: string | null | undefined; onChange: (url: string | null) => void };
+  primaryMedia?: {
+    value: string | null | undefined;
+    hidden: boolean;
+    onChange: (url: string | null) => void;
+    onVisibilityChange: (hidden: boolean) => void;
+  };
   onChange: (next: { order: string[]; texts: ExtraText[]; images: ExtraImage[] }) => void;
 }) {
   const [chooserOpen, setChooserOpen] = React.useState(false);
@@ -48,6 +53,10 @@ export function ContentOrderEditor({
   }
 
   function remove(key: string) {
+    if (key === "image" && primaryMedia) {
+      primaryMedia.onVisibilityChange(true);
+      return;
+    }
     const textId = key.startsWith("text:") ? key.slice(5) : null;
     const imageId = key.startsWith("extra-image:") ? key.slice(12) : null;
     onChange({
@@ -65,9 +74,10 @@ export function ContentOrderEditor({
           <button type="button" aria-expanded={chooserOpen} onClick={() => setChooserOpen((open) => !open)} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-2 text-[11px] font-medium text-white hover:bg-slate-700">
             <Plus className="h-3.5 w-3.5" /> Adicionar elemento
           </button>
-          {chooserOpen && <div role="group" aria-label="Tipo de elemento" className="absolute right-0 top-11 z-30 w-40 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+          {chooserOpen && <div role="group" aria-label="Tipo de elemento" className="absolute right-0 top-11 z-30 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
             <button type="button" onClick={() => addElement("text")} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-100"><Type className="h-4 w-4" /> Campo de texto</button>
             <button type="button" onClick={() => addElement("image")} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-100"><ImagePlus className="h-4 w-4" /> Imagem ou vídeo</button>
+            {primaryMedia?.hidden && <button type="button" onClick={() => { primaryMedia.onVisibilityChange(false); setChooserOpen(false); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-100"><ImagePlus className="h-4 w-4" /> Imagem principal</button>}
           </div>}
         </div>
       </div>
@@ -83,7 +93,7 @@ export function ContentOrderEditor({
             <div className="flex gap-1">
               <button type="button" aria-label={`Mover ${label} para cima`} disabled={index === 0} onClick={() => move(key, -1)} className="rounded p-1 text-slate-500 hover:bg-white disabled:opacity-30"><ArrowUp className="h-3.5 w-3.5" /></button>
               <button type="button" aria-label={`Mover ${label} para baixo`} disabled={index === order.length - 1} onClick={() => move(key, 1)} className="rounded p-1 text-slate-500 hover:bg-white disabled:opacity-30"><ArrowDown className="h-3.5 w-3.5" /></button>
-              {(textId || imageId) && <button type="button" aria-label={`Remover ${label}`} onClick={() => remove(key)} className="rounded p-1 text-rose-500 hover:bg-white"><Trash2 className="h-3.5 w-3.5" /></button>}
+              {(textId || imageId || (key === "image" && primaryMedia)) && <button type="button" aria-label={`Remover ${label}`} onClick={() => remove(key)} className="rounded p-1 text-rose-500 hover:bg-white"><Trash2 className="h-3.5 w-3.5" /></button>}
             </div>
           </div>
           {text && <RichTextEditor label={label} value={text.html ?? text.text} placeholder="Digite o texto aqui..." minHeight="min-h-16" onChange={(html, plainText) => onChange({ order, texts: texts.map((item) => item.id === textId ? { ...item, text: plainText, html } : item), images })} />}
