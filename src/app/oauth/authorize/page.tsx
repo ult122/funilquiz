@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { BrandLogo } from "@/components/branding/BrandLogo";
 import { createClient } from "@/lib/supabase/server";
@@ -10,7 +11,19 @@ function first(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-export default async function McpAuthorizePage({ searchParams }: { searchParams: Promise<Search> }) {
+function AuthorizeFallback() {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[#f5f5f7] px-4 py-10">
+      <section className="w-full max-w-md animate-pulse rounded-3xl border border-[#e5e5ea] bg-white p-6 shadow-sm sm:p-8">
+        <div className="h-6 w-36 rounded bg-slate-100" />
+        <div className="mt-7 h-8 w-56 rounded bg-slate-100" />
+        <div className="mt-3 h-16 rounded-xl bg-slate-50" />
+      </section>
+    </main>
+  );
+}
+
+async function McpAuthorizeContent({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
   const clientId = first(params.client_id) ?? "";
   const redirectUri = first(params.redirect_uri) ?? "";
@@ -71,5 +84,13 @@ export default async function McpAuthorizePage({ searchParams }: { searchParams:
         )}
       </section>
     </main>
+  );
+}
+
+export default function McpAuthorizePage({ searchParams }: { searchParams: Promise<Search> }) {
+  return (
+    <Suspense fallback={<AuthorizeFallback />}>
+      <McpAuthorizeContent searchParams={searchParams} />
+    </Suspense>
   );
 }
