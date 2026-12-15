@@ -207,6 +207,38 @@ export function RichTextEditor({
     rememberSelection();
   }
 
+  function getSelectedTextSegments(editor: HTMLElement, range: Range) {
+    const segments: { node: Text; start: number; end: number }[] = [];
+    const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+    let current = walker.nextNode();
+    while (current) {
+      const node = current as Text;
+      const nodeRange = document.createRange();
+      nodeRange.selectNodeContents(node);
+      if (range.intersectsNode(node)) {
+        const startsBeforeNode = range.compareBoundaryPoints(Range.START_TO_START, nodeRange) <= 0;
+        const endsAfterNode = range.compareBoundaryPoints(Range.END_TO_END, nodeRange) >= 0;
+        const start = startsBeforeNode ? 0 : range.startContainer === node ? range.startOffset : 0;
+        const end = endsAfterNode ? node.length : range.endContainer === node ? range.endOffset : node.length;
+        if (end > start) segments.push({ node, start, end });
+      }
+      current = walker.nextNode();
+    }
+    return segments;
+  }
+
+  function selectTextSegments(segments: Text[]) {
+    if (!segments.length) return;
+    const selection = window.getSelection();
+    if (!selection) return;
+    const range = document.createRange();
+    range.setStart(segments[0], 0);
+    range.setEnd(segments[segments.length - 1], segments[segments.length - 1].length);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    savedRangeRef.current = range.cloneRange();
+  }
+
   function wrapSelectionWithStyle(styles: {
     color?: string;
     fontFamily?: string;
@@ -220,15 +252,19 @@ export function RichTextEditor({
     const selection = window.getSelection();
     if (!selection?.rangeCount || selection.isCollapsed) return false;
     const range = selection.getRangeAt(0);
-    const wrapper = document.createElement("span");
-    Object.assign(wrapper.style, styles);
-    wrapper.appendChild(range.extractContents());
-    range.insertNode(wrapper);
-    selection.removeAllRanges();
-    const nextRange = document.createRange();
-    nextRange.selectNodeContents(wrapper);
-    selection.addRange(nextRange);
-    savedRangeRef.current = nextRange.cloneRange();
+    const segments = getSelectedTextSegments(editorRef.current!, range);
+    if (!segments.length) return false;
+    const selectedNodes = new Map<Text, Text>();
+    for (const segment of [...segments].reverse()) {
+      segment.node.splitText(segment.end);
+      const selected = segment.start > 0 ? segment.node.splitText(segment.start) : segment.node;
+      const wrapper = document.createElement("span");
+      Object.assign(wrapper.style, styles);
+      selected.parentNode?.insertBefore(wrapper, selected);
+      wrapper.appendChild(selected);
+      selectedNodes.set(segment.node, selected);
+    }
+    selectTextSegments(segments.map((segment) => selectedNodes.get(segment.node)!).filter(Boolean));
     commit();
     return true;
   }
@@ -278,26 +314,40 @@ export function RichTextEditor({
     selection.addRange(savedRange);
     const range = savedRange;
     if (range.collapsed) return false;
-    const startNode = range.startContainer;
-    const anchor = startNode.nodeType === Node.ELEMENT_NODE
-      ? startNode as HTMLElement
-      : startNode.parentElement;
-    const existing = anchor?.closest<HTMLElement>(`[data-rich-spacing="${kind}"]`);
-    if (existing && editor.contains(existing)) {
-      existing.style[property] = value;
-      return true;
-    }
+    const segments = getSelectedTextSegments(editor, range);
+    if (!segments.length) return false;
+    const selectedNodes = new Map<Text, Text>();
+    const updatedWrappers = new Set<HTMLElement>();
+    for (const segment of [...segments].reverse()) {
+      const parent = segment.node.parentElement;
+      const existing = parent?.closest<HTMLElement>(`[data-rich-spacing="${kind}"]`);
+      if (existing && editor.contains(existing) && !updatedWrappers.has(existing)) {
+        const wrapperRange = document.createRange();
+        wrapperRange.selectNodeContents(existing);
+        const coversWrapper =
+          range.compareBoundaryPoints(Range.START_TO_START, wrapperRange) <= 0 &&
+          range.compareBoundaryPoints(Range.END_TO_END, wrapperRange) >= 0;
+        if (coversWrapper) {
+          existing.style[property] = value;
+          updatedWrappers.add(existing);
+          selectedNodes.set(segment.node, segment.node);
+          continue;
+        }
+      } else if (existing && updatedWrappers.has(existing)) {
+        selectedNodes.set(segment.node, segment.node);
+        continue;
+      }
 
-    const wrapper = document.createElement("span");
-    wrapper.dataset.richSpacing = kind;
-    wrapper.style[property] = value;
-    wrapper.appendChild(range.extractContents());
-    range.insertNode(wrapper);
-    selection.removeAllRanges();
-    const nextRange = document.createRange();
-    nextRange.selectNodeContents(wrapper);
-    selection.addRange(nextRange);
-    savedRangeRef.current = nextRange.cloneRange();
+      segment.node.splitText(segment.end);
+      const selected = segment.start > 0 ? segment.node.splitText(segment.start) : segment.node;
+      const wrapper = document.createElement("span");
+      wrapper.dataset.richSpacing = kind;
+      wrapper.style[property] = value;
+      selected.parentNode?.insertBefore(wrapper, selected);
+      wrapper.appendChild(selected);
+      selectedNodes.set(segment.node, selected);
+    }
+    selectTextSegments(segments.map((segment) => selectedNodes.get(segment.node)!).filter(Boolean));
     commit();
     return true;
   }
