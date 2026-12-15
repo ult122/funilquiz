@@ -16,6 +16,7 @@ export function ImageUploadField({
   onChange,
   allowVideo = false,
   collapsible = false,
+  showLabel = true,
 }: {
   quizId: string;
   label: string;
@@ -23,6 +24,7 @@ export function ImageUploadField({
   onChange: (url: string | null) => void;
   allowVideo?: boolean;
   collapsible?: boolean;
+  showLabel?: boolean;
 }) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const intervalId = React.useId();
@@ -181,8 +183,8 @@ export function ImageUploadField({
         if (files.length) void uploadFiles(files);
       }}
     >
-      <div className="flex min-h-10 items-center gap-2">
-        <span className="min-w-0 flex-1 text-xs font-medium text-slate-700">{label}</span>
+      <div className={`flex items-center gap-2 ${showLabel ? "min-h-10" : ""}`}>
+        {showLabel && <span className="min-w-0 flex-1 text-xs font-medium text-slate-700">{label}</span>}
         {collapsible && collapsed && value && (
           <span className="block h-8 w-10 shrink-0 overflow-hidden rounded-md bg-slate-200">
             {collapsedPreviewIsVideo ? (
@@ -193,7 +195,7 @@ export function ImageUploadField({
             )}
           </span>
         )}
-        {value && (
+        {value && (!collapsible || !collapsed) && (
           <button
             type="button"
             onClick={() => { onChange(null); setCollapsed(false); }}

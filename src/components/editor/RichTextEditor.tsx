@@ -36,6 +36,7 @@ export function RichTextEditor({
   placeholder,
   minHeight = "min-h-10",
   defaultCollapsed = false,
+  showLabel = true,
 }: {
   label: string;
   value: string;
@@ -43,6 +44,7 @@ export function RichTextEditor({
   placeholder?: string;
   minHeight?: string;
   defaultCollapsed?: boolean;
+  showLabel?: boolean;
 }) {
   const panelId = React.useId();
   const spacingPanelId = React.useId();
@@ -617,7 +619,7 @@ export function RichTextEditor({
     <div className="min-w-0">
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
-          <label className="block text-sm font-medium text-slate-800">{label}</label>
+          {showLabel && <label className="block text-sm font-medium text-slate-800">{label}</label>}
           {label === "Título da pergunta" && (
             <span className="inline-flex">
               <button
