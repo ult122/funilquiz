@@ -119,7 +119,9 @@ export function EditorCanvas({
                     <div
                       className={`grid gap-2.5 ${
                         selectedQuestion.type === "image_choice"
-                          ? "grid-cols-2"
+                          ? device === "mobile"
+                            ? "grid-cols-1"
+                            : "grid-cols-2"
                           : "grid-cols-1"
                       }`}
                     >
@@ -154,7 +156,7 @@ export function EditorCanvas({
                                 : "transparent",
                             }}
                           >
-                            {opt.image_url && <QuizMedia url={opt.image_url} alt={opt.label} className="h-12 w-12 rounded-lg object-cover shrink-0" />}
+                            {opt.image_url && <QuizMedia url={opt.image_url} alt={opt.label} className="h-14 w-14 rounded-lg object-cover shrink-0" />}
                             <span className="flex-1 font-medium">{opt.label}</span>
                             {isPicked && (
                               <Check
@@ -293,7 +295,7 @@ export function EditorCanvas({
             </div>
           )}
 
-          <div className="flex-1 flex flex-col justify-center p-5 sm:p-8">
+          <div className={`flex-1 flex flex-col justify-center ${device === "mobile" ? "p-5" : "p-5 sm:p-8"}`}>
             {/* Logo */}
             {theme.logoUrl && (
               <div className="mb-4 flex justify-center">
