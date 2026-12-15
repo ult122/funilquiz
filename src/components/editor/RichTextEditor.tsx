@@ -7,12 +7,26 @@ import { escapeHtmlText } from "@/lib/quiz/answerVariables";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 
 const FONT_OPTIONS = [
-  "Arial", "Arial Black", "Comic Sans MS", "Courier New", "Georgia",
-  "Garamond", "Impact", "Palatino", "Tahoma", "Times New Roman",
-  "Trebuchet MS", "Verdana", "system-ui", "serif", "sans-serif", "monospace",
+  "Arial", "Calibri", "Cambria", "Candara", "Comic Sans MS", "Consolas",
+  "Courier New", "Georgia", "Helvetica", "Lucida Sans Unicode", "Palatino",
+  "Segoe UI", "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana",
+  "serif", "sans-serif", "monospace",
 ];
 const SIZE_OPTIONS = [
   "12px", "14px", "16px", "18px", "20px", "24px", "28px", "32px", "40px", "48px",
+];
+const DEFAULT_TEXT_COLOR = "#1f2937";
+const TEXT_COLOR_PRESETS = [
+  { name: "Preto", value: "#111827" },
+  { name: "Cinza", value: "#6b7280" },
+  { name: "Branco", value: "#ffffff" },
+  { name: "Vermelho", value: "#dc2626" },
+  { name: "Laranja", value: "#ea580c" },
+  { name: "Amarelo", value: "#ca8a04" },
+  { name: "Verde", value: "#16a34a" },
+  { name: "Azul", value: "#2563eb" },
+  { name: "Roxo", value: "#7c3aed" },
+  { name: "Rosa", value: "#db2777" },
 ];
 
 export function RichTextEditor({
@@ -46,6 +60,7 @@ export function RichTextEditor({
   const [letterSpacing, setLetterSpacing] = React.useState(0);
   const [lineHeight, setLineHeight] = React.useState(1.5);
   const [collapsed, setCollapsed] = React.useState(defaultCollapsed);
+  const [colorPopoverOpen, setColorPopoverOpen] = React.useState(false);
   const [helpOpen, setHelpOpen] = React.useState(false);
   const [helpPopoverStyle, setHelpPopoverStyle] = React.useState<React.CSSProperties>({ left: 12, top: 12, width: 288 });
   const [spacingPopoverOpen, setSpacingPopoverOpen] = React.useState(false);
@@ -295,6 +310,11 @@ export function RichTextEditor({
       .filter((target): target is HTMLSpanElement => target instanceof HTMLSpanElement);
   }
 
+  function applyPresetColor(color: string) {
+    applyPickerColor(color);
+    colorPickerActiveRef.current = false;
+  }
+
   function updateSpacingStyle(
     kind: "letter" | "line",
     property: "letterSpacing" | "lineHeight",
@@ -511,10 +531,39 @@ export function RichTextEditor({
             <option value="" disabled>Tamanho</option>
             {SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size.replace("px", " px")}</option>)}
           </select>
-          <label className="flex h-9 items-center gap-1 rounded-xl border border-[#e5e5ea] bg-white px-2 shadow-sm hover:bg-slate-50" title="Cor do texto">
-            <Palette className="h-4 w-4 text-slate-600" />
-            <input type="color" aria-label="Cor do texto" defaultValue="#1f2937" className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0" onPointerDown={startColorPicker} onBlur={() => { colorPickerActiveRef.current = false; }} onChange={(event) => applyPickerColor(event.target.value)} />
-          </label>
+          <div className="relative">
+            <button
+              type="button"
+              className="flex h-9 items-center gap-1 rounded-xl border border-[#e5e5ea] bg-white px-2 shadow-sm hover:bg-slate-50"
+              title="Cor do texto"
+              aria-label="Cor do texto"
+              aria-expanded={colorPopoverOpen}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => setColorPopoverOpen((open) => !open)}
+            >
+              <Palette className="h-4 w-4 text-slate-600" />
+              <span className="h-3 w-3 rounded-full border border-black/15" style={{ backgroundColor: DEFAULT_TEXT_COLOR }} />
+            </button>
+            {colorPopoverOpen && (
+              <div role="dialog" aria-label="Escolher cor do texto" className="absolute left-0 top-11 z-30 w-56 rounded-xl border border-[#e5e5ea] bg-white p-3 shadow-[0_8px_24px_rgba(0,0,0,0.16)]">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[#1d1d1f]">Cor do texto</span>
+                  <button type="button" aria-label="Fechar cores" className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" onClick={() => setColorPopoverOpen(false)}><X className="h-3.5 w-3.5" /></button>
+                </div>
+                <label className="mb-3 flex cursor-pointer items-center justify-between rounded-lg border border-[#e5e5ea] px-2.5 py-2 text-[11px] font-medium text-slate-600 hover:bg-slate-50">
+                  Personalizar cor
+                  <input type="color" aria-label="Personalizar cor do texto" defaultValue={DEFAULT_TEXT_COLOR} className="h-7 w-8 cursor-pointer rounded border-0 bg-transparent p-0" onPointerDown={startColorPicker} onBlur={() => { colorPickerActiveRef.current = false; }} onChange={(event) => applyPickerColor(event.target.value)} />
+                </label>
+                <p className="mb-2 text-[10px] font-medium text-slate-500">Cores padrão</p>
+                <div className="grid grid-cols-5 gap-2">
+                  {TEXT_COLOR_PRESETS.map(({ name, value }) => (
+                    <button key={value} type="button" aria-label={`Usar cor ${name}`} title={name} className="h-7 w-7 rounded-full border border-black/10 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007aff]/50" style={{ backgroundColor: value }} onMouseDown={(event) => event.preventDefault()} onClick={() => applyPresetColor(value)} />
+                  ))}
+                </div>
+                <button type="button" className="mt-3 w-full rounded-lg border border-[#e5e5ea] px-2.5 py-2 text-[11px] font-medium text-slate-600 hover:bg-slate-50" onMouseDown={(event) => event.preventDefault()} onClick={() => applyPresetColor(DEFAULT_TEXT_COLOR)}>Redefinir cor</button>
+              </div>
+            )}
+          </div>
           <div className="relative">
             <button
               ref={spacingTriggerRef}

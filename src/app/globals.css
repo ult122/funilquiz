@@ -37,15 +37,6 @@ body {
   background: #dce5f2;
 }
 
-.rich-text-editor__surface,
-.rich-text-editor__surface * {
-  color: #1d1d1f !important;
-  font-family: inherit !important;
-  font-size: 14px !important;
-  letter-spacing: normal !important;
-  line-height: 1.5 !important;
-}
-
 button,
 a {
   -webkit-tap-highlight-color: transparent;

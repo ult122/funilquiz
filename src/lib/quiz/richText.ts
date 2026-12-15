@@ -1,7 +1,8 @@
 const FONT_FAMILIES = [
-  "Arial", "Arial Black", "Comic Sans MS", "Courier New", "Georgia",
-  "Garamond", "Impact", "Palatino", "Tahoma", "Times New Roman",
-  "Trebuchet MS", "Verdana", "system-ui", "serif", "sans-serif", "monospace",
+  "Arial", "Calibri", "Cambria", "Candara", "Comic Sans MS", "Consolas",
+  "Courier New", "Georgia", "Helvetica", "Lucida Sans Unicode", "Palatino",
+  "Segoe UI", "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana",
+  "serif", "sans-serif", "monospace",
 ];
 const LEGACY_FONT_SIZES: Record<string, string> = {
   "1": "10px", "2": "12px", "3": "14px", "4": "16px",
