@@ -196,8 +196,11 @@ function BreakdownSidebarItem({
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#edf1f0] text-[#536b66]">
           <Info className="h-3.5 w-3.5" />
         </span>
-        <span className="min-w-0">
-          <span className="block text-xs font-semibold text-[#424248]">
+        <span className="min-w-0 flex-1">
+          <span
+            title={screen.title || "Breaking down"}
+            className="block line-clamp-2 break-words text-xs font-semibold leading-4 text-[#424248]"
+          >
             {screen.title || "Breaking down"}
           </span>
           <span className="block text-[10px] text-[#6e6e73]">

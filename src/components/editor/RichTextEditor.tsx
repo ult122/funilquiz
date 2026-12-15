@@ -80,10 +80,19 @@ export function RichTextEditor({
     const selection = window.getSelection();
     if (!editor || !selection?.rangeCount || selection.isCollapsed || !editor.contains(selection.anchorNode)) {
       setActiveFormatting({ bold: false, italic: false, underline: false });
+      setFontFamily("");
       return;
     }
     const segments = getSelectedTextSegments(editor, selection.getRangeAt(0));
-    if (!segments.length) return;
+    if (!segments.length) {
+      setFontFamily("");
+      return;
+    }
+    const selectedFonts = segments.map(({ node }) =>
+      window.getComputedStyle(node.parentElement ?? editor).fontFamily.trim()
+    );
+    const firstFont = selectedFonts[0];
+    setFontFamily(firstFont && selectedFonts.every((font) => font.toLowerCase() === firstFont.toLowerCase()) ? firstFont : "");
     setActiveFormatting({
       bold: segments.every(({ node }) => Number.parseInt(window.getComputedStyle(node.parentElement ?? editor).fontWeight, 10) >= 600),
       italic: segments.every(({ node }) => window.getComputedStyle(node.parentElement ?? editor).fontStyle === "italic"),
@@ -671,6 +680,9 @@ export function RichTextEditor({
               <CaseSensitive className="h-4 w-4 shrink-0 text-slate-500" />
               <select value={fontFamily} aria-label="Fonte" className="min-w-0 flex-1 bg-transparent text-[11px] text-slate-700 outline-none" onMouseDown={rememberSelection} onChange={(event) => applyFontFamily(event.target.value)}>
                 <option value="" disabled>Fonte</option>
+                {fontFamily && !FONT_OPTIONS.some((font) => font.toLowerCase() === fontFamily.toLowerCase()) && (
+                  <option value={fontFamily}>{fontFamily.split(",")[0].replace(/["']/g, "").trim()}</option>
+                )}
                 {FONT_OPTIONS.map((font) => <option key={font} value={font}>{font}</option>)}
               </select>
             </label>
