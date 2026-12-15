@@ -272,7 +272,8 @@ export function RichTextEditor({
     });
     if (command === "bold") wrapSelectionWithStyle({ fontWeight: allActive ? "normal" : "bold" });
     else if (command === "italic") wrapSelectionWithStyle({ fontStyle: allActive ? "normal" : "italic" });
-    else wrapSelectionWithStyle({ textDecoration: allActive ? "none" : "underline" });
+    else if (allActive) removeUnderlineFromSelection();
+    else wrapSelectionWithStyle({ textDecoration: "underline" });
   }
 
   function getSelectedTextSegments(editor: HTMLElement, range: Range) {
@@ -338,6 +339,53 @@ export function RichTextEditor({
     selectTextSegments(segments.map((segment) => selectedNodes.get(segment.node)!).filter(Boolean));
     commit();
     return true;
+  }
+
+  function removeUnderlineFromSelection() {
+    if (!restoreSelection()) return;
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection?.rangeCount || selection.isCollapsed) return;
+    const segments = getSelectedTextSegments(editor, selection.getRangeAt(0));
+    if (!segments.length) return;
+    const selectedNodes = new Map<Text, Text>();
+    for (const segment of [...segments].reverse()) {
+      segment.node.splitText(segment.end);
+      const selected = segment.start > 0 ? segment.node.splitText(segment.start) : segment.node;
+      selectedNodes.set(segment.node, selected);
+    }
+
+    for (const selected of selectedNodes.values()) {
+      let underline: HTMLElement | null = selected.parentElement;
+      while (underline && underline !== editor && underline.tagName !== "U" && !(underline instanceof HTMLSpanElement && underline.style.textDecorationLine.includes("underline"))) {
+        underline = underline.parentElement;
+      }
+      if (!underline || underline === editor || !underline.parentElement) continue;
+
+      const wrappers: HTMLElement[] = [];
+      let ancestor = selected.parentElement;
+      while (ancestor && ancestor !== underline) {
+        wrappers.unshift(ancestor);
+        ancestor = ancestor.parentElement;
+      }
+      const lifted = document.createElement("span");
+      if (underline.tagName !== "U") {
+        for (const attribute of Array.from(underline.attributes)) lifted.setAttribute(attribute.name, attribute.value);
+      }
+      lifted.style.textDecoration = "none";
+      let current: HTMLElement = lifted;
+      for (const wrapper of wrappers) {
+        const clone = wrapper.cloneNode(false) as HTMLElement;
+        current.appendChild(clone);
+        current = clone;
+      }
+      current.appendChild(selected);
+      underline.parentElement.insertBefore(lifted, underline.nextSibling);
+      if (!underline.textContent) underline.remove();
+    }
+
+    selectTextSegments(segments.map((segment) => selectedNodes.get(segment.node)!).filter(Boolean));
+    commit();
   }
 
   function startColorPicker() {
