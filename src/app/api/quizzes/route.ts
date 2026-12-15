@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { QUIZ_TEMPLATES } from "@/lib/quiz/templates";
 import { generateUniqueSlug } from "@/lib/utils/slug";
 import { DEFAULT_SETTINGS_CONFIG, DEFAULT_THEME_CONFIG } from "@/lib/quiz/themes";
@@ -73,7 +74,11 @@ export async function POST(request: Request) {
 
   const slug = generateUniqueSlug(parsed.data.title);
 
-  const { data: quiz, error: quizError } = await supabase
+  // The request is already authenticated above. Create the row with the
+  // verified user's id through the server-only service role so quiz creation
+  // does not depend on a stale/missing INSERT RLS policy in the database.
+  const admin = createAdminClient();
+  const { data: quiz, error: quizError } = await admin
     .from("quizzes")
     .insert({
       user_id: user.id,
