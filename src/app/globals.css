@@ -37,6 +37,10 @@ body {
   background: #dce5f2;
 }
 
+.rich-text-editor__surface {
+  color: #1d1d1f;
+}
+
 button,
 a {
   -webkit-tap-highlight-color: transparent;

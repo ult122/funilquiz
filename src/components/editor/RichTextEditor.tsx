@@ -49,6 +49,8 @@ export function RichTextEditor({
   const editorRef = React.useRef<HTMLDivElement>(null);
   const spacingPopoverRef = React.useRef<HTMLDivElement>(null);
   const spacingTriggerRef = React.useRef<HTMLButtonElement>(null);
+  const colorPopoverRef = React.useRef<HTMLDivElement>(null);
+  const colorTriggerRef = React.useRef<HTMLButtonElement>(null);
   const helpTriggerRef = React.useRef<HTMLButtonElement>(null);
   const helpPopoverRef = React.useRef<HTMLSpanElement>(null);
   const helpTimerRef = React.useRef<number | null>(null);
@@ -61,6 +63,7 @@ export function RichTextEditor({
   const [lineHeight, setLineHeight] = React.useState(1.5);
   const [collapsed, setCollapsed] = React.useState(defaultCollapsed);
   const [colorPopoverOpen, setColorPopoverOpen] = React.useState(false);
+  const [colorPopoverStyle, setColorPopoverStyle] = React.useState<React.CSSProperties>({ left: 12, top: 12, width: 224 });
   const [helpOpen, setHelpOpen] = React.useState(false);
   const [helpPopoverStyle, setHelpPopoverStyle] = React.useState<React.CSSProperties>({ left: 12, top: 12, width: 288 });
   const [spacingPopoverOpen, setSpacingPopoverOpen] = React.useState(false);
@@ -182,6 +185,45 @@ export function RichTextEditor({
     if (helpTimerRef.current !== null) window.clearTimeout(helpTimerRef.current);
     helpTimerRef.current = null;
   }
+
+  React.useLayoutEffect(() => {
+    if (!colorPopoverOpen) return;
+    function positionColorPopover() {
+      const trigger = colorTriggerRef.current;
+      const popover = colorPopoverRef.current;
+      if (!trigger || !popover) return;
+      const rect = trigger.getBoundingClientRect();
+      const padding = 12;
+      const width = Math.min(224, window.innerWidth - padding * 2);
+      const height = Math.min(popover.scrollHeight, window.innerHeight - padding * 2);
+      const left = Math.max(padding, Math.min(rect.left, window.innerWidth - width - padding));
+      const below = rect.bottom + 8;
+      const top = below + height <= window.innerHeight - padding
+        ? below
+        : Math.max(padding, Math.min(rect.top - height - 8, window.innerHeight - height - padding));
+      setColorPopoverStyle({ left, top, width });
+    }
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as Node;
+      if (!colorPopoverRef.current?.contains(target) && !colorTriggerRef.current?.contains(target)) {
+        setColorPopoverOpen(false);
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setColorPopoverOpen(false);
+    }
+    positionColorPopover();
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", positionColorPopover);
+    window.addEventListener("scroll", positionColorPopover, true);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", positionColorPopover);
+      window.removeEventListener("scroll", positionColorPopover, true);
+    };
+  }, [colorPopoverOpen]);
 
   React.useLayoutEffect(() => {
     if (!spacingPopoverOpen) return;
@@ -533,6 +575,7 @@ export function RichTextEditor({
           </select>
           <div className="relative">
             <button
+              ref={colorTriggerRef}
               type="button"
               className="flex h-9 items-center gap-1 rounded-xl border border-[#e5e5ea] bg-white px-2 shadow-sm hover:bg-slate-50"
               title="Cor do texto"
@@ -545,7 +588,7 @@ export function RichTextEditor({
               <span className="h-3 w-3 rounded-full border border-black/15" style={{ backgroundColor: DEFAULT_TEXT_COLOR }} />
             </button>
             {colorPopoverOpen && (
-              <div role="dialog" aria-label="Escolher cor do texto" className="absolute left-0 top-11 z-30 w-56 rounded-xl border border-[#e5e5ea] bg-white p-3 shadow-[0_8px_24px_rgba(0,0,0,0.16)]">
+              <div ref={colorPopoverRef} role="dialog" aria-label="Escolher cor do texto" style={colorPopoverStyle} className="fixed z-[100] max-h-[calc(100vh-24px)] overflow-y-auto rounded-xl border border-[#e5e5ea] bg-white p-3 shadow-[0_8px_24px_rgba(0,0,0,0.16)]">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#1d1d1f]">Cor do texto</span>
                   <button type="button" aria-label="Fechar cores" className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" onClick={() => setColorPopoverOpen(false)}><X className="h-3.5 w-3.5" /></button>
