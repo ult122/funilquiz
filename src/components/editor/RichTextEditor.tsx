@@ -61,6 +61,7 @@ export function RichTextEditor({
   const [fontSize, setFontSize] = React.useState("");
   const [letterSpacing, setLetterSpacing] = React.useState(0);
   const [lineHeight, setLineHeight] = React.useState(1.5);
+  const [activeFormatting, setActiveFormatting] = React.useState({ bold: false, italic: false, underline: false });
   const [collapsed, setCollapsed] = React.useState(defaultCollapsed);
   const [colorPopoverOpen, setColorPopoverOpen] = React.useState(false);
   const [colorPopoverStyle, setColorPopoverStyle] = React.useState<React.CSSProperties>({ left: 12, top: 12, width: 224 });
@@ -74,6 +75,22 @@ export function RichTextEditor({
   });
   const spacingControlFocusedRef = React.useRef(false);
 
+  const updateFormattingState = React.useCallback(() => {
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection?.rangeCount || selection.isCollapsed || !editor.contains(selection.anchorNode)) {
+      setActiveFormatting({ bold: false, italic: false, underline: false });
+      return;
+    }
+    const segments = getSelectedTextSegments(editor, selection.getRangeAt(0));
+    if (!segments.length) return;
+    setActiveFormatting({
+      bold: segments.every(({ node }) => Number.parseInt(window.getComputedStyle(node.parentElement ?? editor).fontWeight, 10) >= 600),
+      italic: segments.every(({ node }) => window.getComputedStyle(node.parentElement ?? editor).fontStyle === "italic"),
+      underline: segments.every(({ node }) => window.getComputedStyle(node.parentElement ?? editor).textDecorationLine.includes("underline")),
+    });
+  }, []);
+
   const rememberSelection = React.useCallback(() => {
     // Native color pickers can report pointer activity against the editor while
     // the user is dragging through the palette. Keep the original text range.
@@ -82,7 +99,8 @@ export function RichTextEditor({
     if (selection?.rangeCount && editorRef.current?.contains(selection.anchorNode)) {
       savedRangeRef.current = selection.getRangeAt(0).cloneRange();
     }
-  }, []);
+    updateFormattingState();
+  }, [updateFormattingState]);
 
   const restoreSelection = React.useCallback(() => {
     const editor = editorRef.current;
@@ -274,6 +292,7 @@ export function RichTextEditor({
     else if (command === "italic") wrapSelectionWithStyle({ fontStyle: allActive ? "normal" : "italic" });
     else if (allActive) removeUnderlineFromSelection();
     else wrapSelectionWithStyle({ textDecoration: "underline" });
+    updateFormattingState();
   }
 
   function getSelectedTextSegments(editor: HTMLElement, range: Range) {
@@ -563,7 +582,7 @@ export function RichTextEditor({
     const range = selection.getRangeAt(0);
     range.deleteContents();
     const wrapper = document.createElement("span");
-    wrapper.style.fontWeight = "normal";
+    wrapper.style.fontWeight = "400";
     wrapper.style.fontStyle = "normal";
     wrapper.style.textDecoration = "none";
     wrapper.style.color = DEFAULT_TEXT_COLOR;
@@ -579,6 +598,7 @@ export function RichTextEditor({
     selection.addRange(range);
     savedRangeRef.current = range.cloneRange();
     commit();
+    updateFormattingState();
   }
 
   const buttonClass = "inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-slate-600 transition-colors hover:bg-white hover:text-slate-900 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007aff]/35 active:bg-white";
@@ -643,9 +663,9 @@ export function RichTextEditor({
         <div className="flex flex-col gap-1 rounded-t-2xl border-b border-[#e5e5ea] bg-[#f5f5f7] p-2" aria-label="Ferramentas de formatação">
           <div className="flex items-center gap-1">
             <div className="flex shrink-0 items-center rounded-xl bg-[#e8e8ed] p-0.5" role="group" aria-label="Estilo do texto">
-              <button type="button" className={buttonClass} title="Negrito" aria-label="Negrito" onMouseDown={(event) => event.preventDefault()} onClick={() => applyCommand("bold")}><Bold className="h-4 w-4" /></button>
-              <button type="button" className={buttonClass} title="Itálico" aria-label="Itálico" onMouseDown={(event) => event.preventDefault()} onClick={() => applyCommand("italic")}><Italic className="h-4 w-4" /></button>
-              <button type="button" className={buttonClass} title="Sublinhado" aria-label="Sublinhado" onMouseDown={(event) => event.preventDefault()} onClick={() => applyCommand("underline")}><Underline className="h-4 w-4" /></button>
+              <button type="button" aria-pressed={activeFormatting.bold} className={`${buttonClass} ${activeFormatting.bold ? "bg-white text-slate-900 shadow-sm" : ""}`} title="Negrito" aria-label="Negrito" onMouseDown={(event) => event.preventDefault()} onClick={() => applyCommand("bold")}><Bold className="h-4 w-4" /></button>
+              <button type="button" aria-pressed={activeFormatting.italic} className={`${buttonClass} ${activeFormatting.italic ? "bg-white text-slate-900 shadow-sm" : ""}`} title="Itálico" aria-label="Itálico" onMouseDown={(event) => event.preventDefault()} onClick={() => applyCommand("italic")}><Italic className="h-4 w-4" /></button>
+              <button type="button" aria-pressed={activeFormatting.underline} className={`${buttonClass} ${activeFormatting.underline ? "bg-white text-slate-900 shadow-sm" : ""}`} title="Sublinhado" aria-label="Sublinhado" onMouseDown={(event) => event.preventDefault()} onClick={() => applyCommand("underline")}><Underline className="h-4 w-4" /></button>
             </div>
             <label className="flex h-9 min-w-0 flex-1 items-center gap-1 rounded-xl border border-[#e5e5ea] bg-white px-1.5 shadow-sm" title="Fonte do texto">
               <CaseSensitive className="h-4 w-4 shrink-0 text-slate-500" />
