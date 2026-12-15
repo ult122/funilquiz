@@ -415,8 +415,9 @@ export function RichTextEditor({
   }
 
   function applyPresetColor(color: string) {
-    applyPickerColor(color);
+    colorTargetsRef.current = [];
     colorPickerActiveRef.current = false;
+    applyPickerColor(color);
   }
 
   function updateSpacingStyle(
