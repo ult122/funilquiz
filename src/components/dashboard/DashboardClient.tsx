@@ -199,8 +199,6 @@ export function DashboardClient({
         </div>
       )}
 
-      {view === "analytics" && <div className="mb-7"><QuizAnalyticsPanel quizzes={quizzes} /></div>}
-
       {view === "analytics" && <section className="mb-7 space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -238,6 +236,8 @@ export function DashboardClient({
           })}
         </div>
       </section>}
+
+      {view === "analytics" && <div className="mb-7"><QuizAnalyticsPanel quizzes={quizzes} /></div>}
 
       {/* Lista de Quizzes */}
       {view === "quizzes" && <section className="space-y-3">

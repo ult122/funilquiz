@@ -425,15 +425,43 @@ export function QuizEditor({
     }
   }
 
-  function handleReorderQuestions(activeId: string, overId: string) {
+  function handleReorderFlow(activeId: string, overId: string) {
     commitChange((curr) => {
-      const oldIndex = curr.questions.findIndex((q) => q.id === activeId);
-      const newIndex = curr.questions.findIndex((q) => q.id === overId);
+      const items = [
+        ...curr.settings.breakdowns
+          .filter((screen) => screen.afterQuestionId === null)
+          .map((screen) => ({ id: `breakdown:${screen.id}`, kind: "breakdown" as const, screen })),
+        ...curr.questions.flatMap((question) => [
+          { id: question.id, kind: "question" as const, question },
+          ...curr.settings.breakdowns
+            .filter((screen) => screen.afterQuestionId === question.id)
+            .map((screen) => ({ id: `breakdown:${screen.id}`, kind: "breakdown" as const, screen })),
+        ]),
+        ...curr.settings.breakdowns
+          .filter((screen) => screen.afterQuestionId !== null && !curr.questions.some((question) => question.id === screen.afterQuestionId))
+          .map((screen) => ({ id: `breakdown:${screen.id}`, kind: "breakdown" as const, screen })),
+      ];
+      const oldIndex = items.findIndex((item) => item.id === activeId);
+      const newIndex = overId === "flow-end"
+        ? items.length
+        : items.findIndex((item) => item.id === overId);
       if (oldIndex === -1 || newIndex === -1) return curr;
-      const moved = arrayMove(curr.questions, oldIndex, newIndex).map(
-        (q, i) => ({ ...q, position: i })
-      );
-      return { ...curr, questions: moved };
+      const reordered = arrayMove(items, oldIndex, newIndex);
+      let afterQuestionId: string | null = null;
+      const questions: QuizQuestion[] = [];
+      const breakdowns = reordered.flatMap((item) => {
+        if (item.kind === "question") {
+          afterQuestionId = item.question.id;
+          questions.push(item.question);
+          return [];
+        }
+        return [{ ...item.screen, afterQuestionId }];
+      });
+      return {
+        ...curr,
+        questions: questions.map((question, position) => ({ ...question, position })),
+        settings: { ...curr.settings, breakdowns },
+      };
     });
   }
 
@@ -709,7 +737,7 @@ export function QuizEditor({
               onDuplicateQuestion={handleDuplicateQuestion}
               onDeleteQuestion={handleDeleteQuestion}
               onDeleteBreakdown={handleDeleteBreakdown}
-              onReorderQuestions={handleReorderQuestions}
+              onReorderFlow={handleReorderFlow}
             />
           </div>
 
@@ -823,7 +851,7 @@ export function QuizEditor({
               onDuplicateQuestion={handleDuplicateQuestion}
               onDeleteQuestion={handleDeleteQuestion}
               onDeleteBreakdown={handleDeleteBreakdown}
-              onReorderQuestions={handleReorderQuestions}
+              onReorderFlow={handleReorderFlow}
             />
           </div>
           <div className="h-full min-h-0 overflow-hidden">

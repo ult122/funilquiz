@@ -155,14 +155,37 @@ function BreakdownSidebarItem({
   onSelect: () => void;
   onDelete: () => void;
 }) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: `breakdown:${screen.id}` });
+  const style = { transform: CSS.Transform.toString(transform), transition };
+
   return (
     <div
+      ref={setNodeRef}
+      style={style}
       className={`ml-4 flex items-center gap-2 rounded-xl border p-2 text-left transition-all ${
-        selected
+        isDragging ? "z-10 opacity-60 shadow-md" : ""
+      } ${selected
           ? "border-[#b8c5c0] bg-[#f0f5f2] shadow-[0_1px_4px_rgba(0,0,0,0.06)]"
           : "border-dashed border-[#d6d9d7] bg-white/80 hover:border-[#a9cdbf]"
       }`}
     >
+      <button
+        type="button"
+        {...attributes}
+        {...listeners}
+        className="cursor-grab touch-none p-0.5 text-slate-400 hover:text-slate-600 active:cursor-grabbing"
+        title="Arrastar para posicionar no fluxo"
+        aria-label="Arrastar tela Breaking down"
+      >
+        <GripVertical className="h-4 w-4" />
+      </button>
       <button
         type="button"
         onClick={onSelect}
@@ -193,6 +216,22 @@ function BreakdownSidebarItem({
   );
 }
 
+function FlowEndDropTarget() {
+  const { setNodeRef, isOver } = useSortable({ id: "flow-end" });
+  return (
+    <div
+      ref={setNodeRef}
+      className={`flex min-h-8 items-center justify-center rounded-lg border border-dashed text-[10px] transition-colors ${
+        isOver
+          ? "border-[#8ba99c] bg-[#edf4f0] text-[#45675a]"
+          : "border-transparent text-[#9a9aa0]"
+      }`}
+    >
+      Solte aqui para colocar no final
+    </div>
+  );
+}
+
 export function QuestionSidebar({
   questions,
   breakdowns,
@@ -206,7 +245,7 @@ export function QuestionSidebar({
   onDuplicateQuestion,
   onDeleteQuestion,
   onDeleteBreakdown,
-  onReorderQuestions,
+  onReorderFlow,
 }: {
   questions: QuizQuestion[];
   breakdowns: QuizBreakdownScreen[];
@@ -220,7 +259,7 @@ export function QuestionSidebar({
   onDuplicateQuestion: (id: string) => void;
   onDeleteQuestion: (id: string) => void;
   onDeleteBreakdown: (id: string) => void;
-  onReorderQuestions: (activeId: string, overId: string) => void;
+  onReorderFlow: (activeId: string, overId: string) => void;
 }) {
   const [pickerOpen, setPickerOpen] = React.useState(false);
 
@@ -232,9 +271,31 @@ export function QuestionSidebar({
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (over && active.id !== over.id) {
-      onReorderQuestions(String(active.id), String(over.id));
+      onReorderFlow(String(active.id), String(over.id));
     }
   }
+
+  const flowItems: (
+    | { kind: "question"; item: QuizQuestion }
+    | { kind: "breakdown"; item: QuizBreakdownScreen }
+  )[] = [
+    ...breakdowns
+      .filter((screen) => screen.afterQuestionId === null)
+      .map((item) => ({ kind: "breakdown" as const, item })),
+    ...questions.flatMap((item) => [
+      { kind: "question" as const, item },
+      ...breakdowns
+        .filter((screen) => screen.afterQuestionId === item.id)
+        .map((item) => ({ kind: "breakdown" as const, item })),
+    ]),
+    ...breakdowns
+      .filter(
+        (screen) =>
+          screen.afterQuestionId !== null &&
+          !questions.some((question) => question.id === screen.afterQuestionId)
+      )
+      .map((item) => ({ kind: "breakdown" as const, item })),
+  ];
 
   return (
     <aside
@@ -389,82 +450,34 @@ export function QuestionSidebar({
             onDragEnd={handleDragEnd}
           >
             <SortableContext
-              items={questions.map((q) => q.id)}
+              items={flowItems.map(({ kind, item }) =>
+                kind === "question" ? item.id : `breakdown:${item.id}`
+              ).concat("flow-end")}
               strategy={verticalListSortingStrategy}
             >
               <div className="space-y-2">
-                {breakdowns
-                  .filter((screen) => screen.afterQuestionId === null)
-                  .map((screen) => (
-                    <BreakdownSidebarItem
-                      key={screen.id}
-                      screen={screen}
-                      selected={
-                        selection.kind === "breakdown" &&
-                        selection.breakdownId === screen.id
-                      }
-                      onSelect={() =>
-                        onSelect({ kind: "breakdown", breakdownId: screen.id })
-                      }
-                      onDelete={() => onDeleteBreakdown(screen.id)}
-                    />
-                  ))}
-                {questions.map((question, index) => (
-                  <React.Fragment key={question.id}>
+                {flowItems.map(({ kind, item }) =>
+                  kind === "question" ? (
                     <SortableQuestionItem
-                      question={question}
-                      index={index}
-                      selected={
-                        selection.kind === "question" &&
-                        selection.questionId === question.id
-                      }
-                      onSelect={() =>
-                        onSelect({ kind: "question", questionId: question.id })
-                      }
-                      onDuplicate={() => onDuplicateQuestion(question.id)}
-                      onDelete={() => onDeleteQuestion(question.id)}
+                      key={item.id}
+                      question={item}
+                      index={questions.findIndex((question) => question.id === item.id)}
+                      selected={selection.kind === "question" && selection.questionId === item.id}
+                      onSelect={() => onSelect({ kind: "question", questionId: item.id })}
+                      onDuplicate={() => onDuplicateQuestion(item.id)}
+                      onDelete={() => onDeleteQuestion(item.id)}
                     />
-                    {breakdowns
-                      .filter((screen) => screen.afterQuestionId === question.id)
-                      .map((screen) => (
-                        <BreakdownSidebarItem
-                          key={screen.id}
-                          screen={screen}
-                          selected={
-                            selection.kind === "breakdown" &&
-                            selection.breakdownId === screen.id
-                          }
-                          onSelect={() =>
-                            onSelect({
-                              kind: "breakdown",
-                              breakdownId: screen.id,
-                            })
-                          }
-                          onDelete={() => onDeleteBreakdown(screen.id)}
-                        />
-                      ))}
-                  </React.Fragment>
-                ))}
-                {breakdowns
-                  .filter(
-                    (screen) =>
-                      screen.afterQuestionId !== null &&
-                      !questions.some((question) => question.id === screen.afterQuestionId)
-                  )
-                  .map((screen) => (
+                  ) : (
                     <BreakdownSidebarItem
-                      key={screen.id}
-                      screen={screen}
-                      selected={
-                        selection.kind === "breakdown" &&
-                        selection.breakdownId === screen.id
-                      }
-                      onSelect={() =>
-                        onSelect({ kind: "breakdown", breakdownId: screen.id })
-                      }
-                      onDelete={() => onDeleteBreakdown(screen.id)}
+                      key={item.id}
+                      screen={item}
+                      selected={selection.kind === "breakdown" && selection.breakdownId === item.id}
+                      onSelect={() => onSelect({ kind: "breakdown", breakdownId: item.id })}
+                      onDelete={() => onDeleteBreakdown(item.id)}
                     />
-                  ))}
+                  )
+                )}
+                <FlowEndDropTarget />
               </div>
             </SortableContext>
           </DndContext>
