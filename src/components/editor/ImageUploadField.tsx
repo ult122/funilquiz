@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Upload, Trash2, ArrowUp, ArrowDown, CircleHelp, ChevronDown, SlidersHorizontal } from "lucide-react";
+import { Upload, Trash2, ArrowUp, ArrowDown, CircleHelp, ChevronDown, ChevronUp, SlidersHorizontal } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { QuizMedia } from "@/components/media/QuizMedia";
 import { parseQuizMedia, parseQuizMediaAsset, serializeQuizMedia, serializeQuizMediaAsset } from "@/lib/quiz/media";
@@ -15,12 +15,14 @@ export function ImageUploadField({
   value,
   onChange,
   allowVideo = false,
+  collapsible = false,
 }: {
   quizId: string;
   label: string;
   value: string | null | undefined;
   onChange: (url: string | null) => void;
   allowVideo?: boolean;
+  collapsible?: boolean;
 }) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const intervalId = React.useId();
@@ -28,6 +30,7 @@ export function ImageUploadField({
   const widthRangeId = React.useId();
   const heightRangeId = React.useId();
   const [uploading, setUploading] = React.useState(false);
+  const [collapsed, setCollapsed] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [carouselEnabled, setCarouselEnabled] = React.useState(false);
   const [localImages, setLocalImages] = React.useState<string[]>([]);
@@ -176,26 +179,41 @@ export function ImageUploadField({
         if (files.length) void uploadFiles(files);
       }}
     >
+      <div className="flex min-h-10 items-center gap-2">
+        <span className="min-w-0 flex-1 text-xs font-medium text-slate-700">{label}</span>
+        {collapsible && collapsed && value && (
+          <QuizMedia url={value} alt={label} className="h-8 w-10 shrink-0 rounded-md object-cover" />
+        )}
+        {value && (
+          <button
+            type="button"
+            onClick={() => { onChange(null); setCollapsed(false); }}
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+          >
+            <Trash2 className="h-3 w-3" />
+            Remover
+          </button>
+        )}
+        {collapsible && value && (
+          <button
+            type="button"
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? `Expandir ${label}` : `Minimizar ${label}`}
+            title={collapsed ? "Expandir opções de mídia" : "Minimizar opções de mídia"}
+            onClick={() => setCollapsed((current) => !current)}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-white hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
+          >
+            {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+          </button>
+        )}
+      </div>
+      {!collapsed && <>
       <p className="text-[10px] text-slate-400">
         {allowVideo ? "Solte uma imagem ou vídeo aqui ou use Upload" : "Solte uma imagem aqui ou use Upload"}
       </p>
       <p className="text-[11px] leading-4 text-slate-500">
         {carouselMode ? "Selecione várias imagens de uma vez; o carrossel aceita até 10." : "Você também pode selecionar várias imagens de uma vez para criar um carrossel."}
       </p>
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-slate-700">{label}</span>
-        {value && (
-          <button
-            type="button"
-            onClick={() => onChange(null)}
-            className="inline-flex items-center gap-1 text-xs text-rose-600 hover:text-rose-700 cursor-pointer"
-          >
-            <Trash2 className="h-3 w-3" />
-            Remover
-          </button>
-        )}
-      </div>
-
       <label className="flex items-center gap-2 text-xs text-slate-700">
         <input type="checkbox" checked={carouselMode} onChange={(event) => {
           const enabled = event.target.checked;
@@ -294,6 +312,7 @@ export function ImageUploadField({
       </div>
 
       {error && <p className="text-xs text-rose-600">{error}</p>}
+      </>}
     </div>
   );
 }

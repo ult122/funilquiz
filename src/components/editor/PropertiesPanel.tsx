@@ -796,24 +796,16 @@ export function PropertiesPanel({
               />
             </label>
 
-            <ImageUploadField
-              quizId={quizId}
-              label="Imagem ou vídeo da tela inicial"
-              value={settings.welcome.imageUrl}
-              allowVideo
-              onChange={(url) =>
-                onChangeSettings({
-                  ...settings,
-                  welcome: { ...settings.welcome, imageUrl: url },
-                })
-              }
-            />
             <ContentOrderEditor
               quizId={quizId}
               order={getWelcomeContentOrder(settings.welcome)}
               baseItems={[{ key: "image", label: "Imagem da tela inicial" }, { key: "title", label: "Título" }, { key: "description", label: "Descrição" }, ...(settings.welcome.columnBlocks ?? []).map((block, index) => ({ key: `columns:${block.id}`, label: `Bloco em colunas ${index + 1}` }))]}
               texts={settings.welcome.extraTexts ?? []}
               images={settings.welcome.extraImages ?? []}
+              primaryMedia={{
+                value: settings.welcome.imageUrl,
+                onChange: (url) => onChangeSettings({ ...settings, welcome: { ...settings.welcome, imageUrl: url } }),
+              }}
               onChange={({ order, texts, images }) => onChangeSettings({ ...settings, welcome: { ...settings.welcome, contentOrder: order, extraTexts: texts, extraImages: images } })}
             />
             <ColumnBlocksEditor
@@ -875,24 +867,16 @@ export function PropertiesPanel({
               />
             </div>
 
-            <ImageUploadField
-              quizId={quizId}
-              label="Imagem ou vídeo da tela final"
-              value={settings.ending.imageUrl}
-              allowVideo
-              onChange={(url) =>
-                onChangeSettings({
-                  ...settings,
-                  ending: { ...settings.ending, imageUrl: url },
-                })
-              }
-            />
             <ContentOrderEditor
               quizId={quizId}
               order={getEndingContentOrder(settings.ending)}
               baseItems={[{ key: "image", label: "Imagem da tela final" }, { key: "title", label: "Título" }, { key: "description", label: "Descrição" }, ...(settings.ending.columnBlocks ?? []).map((block, index) => ({ key: `columns:${block.id}`, label: `Bloco em colunas ${index + 1}` }))]}
               texts={settings.ending.extraTexts ?? []}
               images={settings.ending.extraImages ?? []}
+              primaryMedia={{
+                value: settings.ending.imageUrl,
+                onChange: (url) => onChangeSettings({ ...settings, ending: { ...settings.ending, imageUrl: url } }),
+              }}
               onChange={({ order, texts, images }) => onChangeSettings({ ...settings, ending: { ...settings.ending, contentOrder: order, extraTexts: texts, extraImages: images } })}
             />
             <ColumnBlocksEditor
@@ -1475,20 +1459,13 @@ function BreakdownProperties({
         }
       />
 
-      <ImageUploadField
-        quizId={quizId}
-        label="Imagem ou vídeo (opcional)"
-        value={screen.imageUrl}
-        allowVideo
-        onChange={(imageUrl) => updateScreen({ imageUrl })}
-      />
-
       <ContentOrderEditor
         quizId={quizId}
         order={getBreakdownContentOrder(screen)}
         baseItems={[{ key: "image", label: "Imagem principal" }, { key: "description", label: "Texto principal" }, ...(screen.columnBlocks ?? []).map((block, index) => ({ key: `columns:${block.id}`, label: `Bloco em colunas ${index + 1}` }))]}
         texts={screen.extraTexts ?? []}
         images={screen.extraImages ?? []}
+        primaryMedia={{ value: screen.imageUrl, onChange: (imageUrl) => updateScreen({ imageUrl }) }}
         onChange={({ order, texts, images }) => updateScreen({ contentOrder: order, extraTexts: texts, extraImages: images })}
       />
 
@@ -1816,19 +1793,13 @@ function QuestionProperties({
         </div>
       )}
 
-      <ImageUploadField
-        quizId={quizId}
-        label="Imagem ou vídeo da pergunta (opcional)"
-        value={question.media_url}
-        allowVideo
-        onChange={(url) => onChange((prev) => ({ ...prev, media_url: url }))}
-      />
       <ContentOrderEditor
         quizId={quizId}
         order={getQuestionContentOrder(question)}
-        baseItems={[{ key: "image", label: "Imagem da pergunta" }, { key: "title", label: "Título" }, { key: "description", label: "Descrição" }, { key: "answers", label: "Alternativas / resposta" }]}
+        baseItems={[{ key: "image", label: "Imagem ou vídeo da pergunta" }, { key: "title", label: "Título" }, { key: "description", label: "Descrição" }, { key: "answers", label: "Alternativas / resposta" }]}
         texts={question.appearance_config.extraTexts ?? []}
         images={question.appearance_config.extraImages ?? []}
+        primaryMedia={{ value: question.media_url, onChange: (url) => onChange((prev) => ({ ...prev, media_url: url })) }}
         onChange={({ order, texts, images }) => onChange((prev) => ({ ...prev, appearance_config: { ...prev.appearance_config, contentOrder: order, extraTexts: texts, extraImages: images } }))}
       />
 

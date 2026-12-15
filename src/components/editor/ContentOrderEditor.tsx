@@ -14,6 +14,7 @@ export function ContentOrderEditor({
   baseItems,
   texts,
   images,
+  primaryMedia,
   onChange,
 }: {
   quizId: string;
@@ -21,6 +22,7 @@ export function ContentOrderEditor({
   baseItems: { key: string; label: string }[];
   texts: ExtraText[];
   images: ExtraImage[];
+  primaryMedia?: { value: string | null | undefined; onChange: (url: string | null) => void };
   onChange: (next: { order: string[]; texts: ExtraText[]; images: ExtraImage[] }) => void;
 }) {
   const [chooserOpen, setChooserOpen] = React.useState(false);
@@ -65,7 +67,7 @@ export function ContentOrderEditor({
           </button>
           {chooserOpen && <div role="group" aria-label="Tipo de elemento" className="absolute right-0 top-11 z-30 w-40 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
             <button type="button" onClick={() => addElement("text")} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-100"><Type className="h-4 w-4" /> Campo de texto</button>
-            <button type="button" onClick={() => addElement("image")} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-100"><ImagePlus className="h-4 w-4" /> Imagem</button>
+            <button type="button" onClick={() => addElement("image")} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-100"><ImagePlus className="h-4 w-4" /> Imagem ou vídeo</button>
           </div>}
         </div>
       </div>
@@ -85,7 +87,8 @@ export function ContentOrderEditor({
             </div>
           </div>
           {text && <RichTextEditor label={label} value={text.html ?? text.text} placeholder="Digite o texto aqui..." minHeight="min-h-16" onChange={(html, plainText) => onChange({ order, texts: texts.map((item) => item.id === textId ? { ...item, text: plainText, html } : item), images })} />}
-          {image && <ImageUploadField quizId={quizId} label={label} value={image.imageUrl} onChange={(imageUrl) => onChange({ order, texts, images: images.map((item) => item.id === imageId ? { ...item, imageUrl } : item) })} />}
+          {key === "image" && primaryMedia && <ImageUploadField quizId={quizId} label={label} value={primaryMedia.value} allowVideo collapsible onChange={primaryMedia.onChange} />}
+          {image && <ImageUploadField quizId={quizId} label={label} value={image.imageUrl} allowVideo collapsible onChange={(imageUrl) => onChange({ order, texts, images: images.map((item) => item.id === imageId ? { ...item, imageUrl } : item) })} />}
         </div>;
       })}
     </section>
