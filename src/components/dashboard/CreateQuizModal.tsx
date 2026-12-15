@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Sparkles, FileText, ArrowRight, Check } from "lucide-react";
+import { Sparkles, FileText, ArrowRight, Check, Bot } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { QUIZ_TEMPLATES } from "@/lib/quiz/templates";
@@ -16,6 +16,7 @@ export function CreateQuizModal({
 }) {
   const router = useRouter();
   const [title, setTitle] = React.useState("");
+  const [creationMode, setCreationMode] = React.useState<"manual" | "ai">("manual");
   const [selectedTemplateId, setSelectedTemplateId] = React.useState(
     QUIZ_TEMPLATES[0].id
   );
@@ -37,7 +38,8 @@ export function CreateQuizModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: title.trim(),
-          templateId: selectedTemplateId,
+          templateId: creationMode === "ai" ? "blank" : selectedTemplateId,
+          creationMode,
         }),
       });
       const data = await res.json();
@@ -48,7 +50,8 @@ export function CreateQuizModal({
 
       onClose();
       setTitle("");
-      router.push(`/quizzes/${data.quiz.id}/edit`);
+      setCreationMode("manual");
+      router.push(creationMode === "ai" ? `/quizzes/${data.quiz.id}/ai` : `/quizzes/${data.quiz.id}/edit`);
     } catch {
       setError("Falha de rede ao criar quiz. Tente novamente.");
     } finally {
@@ -84,7 +87,39 @@ export function CreateQuizModal({
           />
         </div>
 
-        <div>
+        <fieldset>
+          <legend className="mb-2 block text-sm font-medium text-slate-700">
+            Como deseja criar?
+          </legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              aria-pressed={creationMode === "manual"}
+              onClick={() => setCreationMode("manual")}
+              className={`flex min-h-20 items-start gap-3 rounded-xl border p-3.5 text-left transition-colors ${creationMode === "manual" ? "border-[#c8c8ce] bg-[#f3f3f5] ring-2 ring-[#1d1d1f]/10" : "border-[#e5e5ea] bg-white hover:bg-slate-50"}`}
+            >
+              <FileText className="mt-0.5 h-5 w-5 shrink-0 text-slate-600" />
+              <span>
+                <span className="block text-sm font-semibold text-slate-900">Criar manualmente</span>
+                <span className="mt-1 block text-xs leading-4 text-slate-500">Escolha um modelo e monte o quiz no editor.</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={creationMode === "ai"}
+              onClick={() => setCreationMode("ai")}
+              className={`flex min-h-20 items-start gap-3 rounded-xl border p-3.5 text-left transition-colors ${creationMode === "ai" ? "border-violet-300 bg-violet-50 ring-2 ring-violet-600/10" : "border-[#e5e5ea] bg-white hover:bg-slate-50"}`}
+            >
+              <Bot className="mt-0.5 h-5 w-5 shrink-0 text-violet-700" />
+              <span>
+                <span className="block text-sm font-semibold text-slate-900">Quiz com IA</span>
+                <span className="mt-1 block text-xs leading-4 text-slate-500">Sua IA organiza as perguntas e imagens e monta o design.</span>
+              </span>
+            </button>
+          </div>
+        </fieldset>
+
+        {creationMode === "manual" ? <div>
           <span className="block text-sm font-medium text-slate-700 mb-2">
             Escolha um modelo inicial
           </span>
@@ -128,7 +163,12 @@ export function CreateQuizModal({
               );
             })}
           </div>
-        </div>
+        </div> : (
+          <div className="flex items-start gap-3 rounded-xl border border-violet-200 bg-violet-50/70 p-3.5 text-sm text-violet-950">
+            <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
+            <p className="text-xs leading-5">Você fornece as perguntas e as imagens à IA que já usa. Ela prepara a organização e o visual do quiz; depois você confere tudo no construtor antes de publicar.</p>
+          </div>
+        )}
 
         {error && (
           <p className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2 text-sm text-rose-700">
@@ -141,7 +181,7 @@ export function CreateQuizModal({
             Cancelar
           </Button>
           <Button type="submit" loading={loading}>
-            Criar e abrir editor
+            {creationMode === "ai" ? "Continuar com Quiz com IA" : "Criar e abrir editor"}
             <ArrowRight className="h-4 w-4" />
           </Button>
         </div>

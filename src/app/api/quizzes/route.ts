@@ -10,6 +10,7 @@ const createQuizSchema = z.object({
   title: z.string().trim().min(1, "Informe um nome para o quiz").max(160),
   description: z.string().trim().max(500).optional(),
   templateId: z.string().optional(),
+  creationMode: z.enum(["manual", "ai"]).optional(),
 });
 
 export async function GET() {
@@ -66,8 +67,9 @@ export async function POST(request: Request) {
     }
   }
 
-  const template =
-    QUIZ_TEMPLATES.find((t) => t.id === parsed.data.templateId) ?? QUIZ_TEMPLATES[0];
+  const template = parsed.data.creationMode === "ai"
+    ? QUIZ_TEMPLATES.find((item) => item.id === "blank") ?? QUIZ_TEMPLATES[0]
+    : QUIZ_TEMPLATES.find((t) => t.id === parsed.data.templateId) ?? QUIZ_TEMPLATES[0];
 
   const slug = generateUniqueSlug(parsed.data.title);
 
@@ -95,8 +97,9 @@ export async function POST(request: Request) {
   }
 
   // Insere perguntas iniciais do modelo escolhido
-  for (let i = 0; i < template.questions.length; i++) {
-    const tq = template.questions[i];
+  const initialQuestions = parsed.data.creationMode === "ai" ? [] : template.questions;
+  for (let i = 0; i < initialQuestions.length; i++) {
+    const tq = initialQuestions[i];
     const { data: insertedQuestion, error: qErr } = await supabase
       .from("quiz_questions")
       .insert({
@@ -138,7 +141,7 @@ export async function POST(request: Request) {
     quiz_id: quiz.id,
     user_id: user.id,
     action: "quiz_created",
-    metadata: { templateId: template.id },
+    metadata: { templateId: template.id, creationMode: parsed.data.creationMode ?? "manual" },
   });
 
   return NextResponse.json({ quiz }, { status: 201 });
