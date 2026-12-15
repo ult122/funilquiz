@@ -14,14 +14,12 @@ export function ImageUploadField({
   label,
   value,
   onChange,
-  placeholder = "https://... ou envie um arquivo",
   allowVideo = false,
 }: {
   quizId: string;
   label: string;
   value: string | null | undefined;
   onChange: (url: string | null) => void;
-  placeholder?: string;
   allowVideo?: boolean;
 }) {
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -276,19 +274,6 @@ export function ImageUploadField({
       )}
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        {!carouselMode && <div className="relative min-w-0 flex-1">
-          <LinkIcon className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="url"
-            value={parsedAsset?.url ?? value ?? ""}
-            onChange={(e) => {
-              const nextUrl = e.target.value.trim();
-              onChange(nextUrl ? serializeQuizMediaAsset(nextUrl, activeDirection, activeWidth, activeHeight) : null);
-            }}
-            placeholder={placeholder}
-            className="w-full rounded-lg border border-slate-200 pl-8 pr-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-blue-500"
-          />
-        </div>}
         <input
           ref={inputRef}
           type="file"
