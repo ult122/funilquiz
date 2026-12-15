@@ -41,6 +41,14 @@ body {
   color: #1d1d1f;
 }
 
+.rich-text-editor__surface span[style*="color:#fff"],
+.rich-text-editor__surface span[style*="color: #fff"],
+.rich-text-editor__surface span[style*="color:#ffffff"],
+.rich-text-editor__surface span[style*="color: #ffffff"],
+.rich-text-editor__surface span[style*="color: rgb(255, 255, 255)"] {
+  -webkit-text-stroke: 0.5px #4b5563;
+}
+
 button,
 a {
   -webkit-tap-highlight-color: transparent;

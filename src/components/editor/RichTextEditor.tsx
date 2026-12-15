@@ -587,8 +587,8 @@ export function RichTextEditor({
               <Palette className="h-4 w-4 text-slate-600" />
               <span className="h-3 w-3 rounded-full border border-black/15" style={{ backgroundColor: DEFAULT_TEXT_COLOR }} />
             </button>
-            {colorPopoverOpen && (
-              <div ref={colorPopoverRef} role="dialog" aria-label="Escolher cor do texto" style={colorPopoverStyle} className="fixed z-[100] max-h-[calc(100vh-24px)] overflow-y-auto rounded-xl border border-[#e5e5ea] bg-white p-3 shadow-[0_8px_24px_rgba(0,0,0,0.16)]">
+            {colorPopoverOpen && typeof document !== "undefined" && createPortal(
+              <div ref={colorPopoverRef} role="dialog" aria-label="Escolher cor do texto" style={colorPopoverStyle} className="fixed z-[9999] max-h-[calc(100vh-24px)] overflow-y-auto rounded-xl border border-[#e5e5ea] bg-white p-3 text-[#1d1d1f] shadow-[0_8px_24px_rgba(0,0,0,0.16)]">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#1d1d1f]">Cor do texto</span>
                   <button type="button" aria-label="Fechar cores" className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" onClick={() => setColorPopoverOpen(false)}><X className="h-3.5 w-3.5" /></button>
@@ -604,7 +604,8 @@ export function RichTextEditor({
                   ))}
                 </div>
                 <button type="button" className="mt-3 w-full rounded-lg border border-[#e5e5ea] px-2.5 py-2 text-[11px] font-medium text-slate-600 hover:bg-slate-50" onMouseDown={(event) => event.preventDefault()} onClick={() => applyPresetColor(DEFAULT_TEXT_COLOR)}>Redefinir cor</button>
-              </div>
+              </div>,
+              document.body
             )}
           </div>
           <div className="relative">
