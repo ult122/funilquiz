@@ -16,6 +16,9 @@
    - `supabase/migrations/009_plans_billing_collaboration.sql`
    - `supabase/migrations/010_admin_plan_overrides.sql`
    - `supabase/migrations/011_video_uploads.sql`
+   - `supabase/migrations/012_mcp_oauth.sql`
+   - `supabase/migrations/013_mcp_apply_quiz_design.sql`
+   - `supabase/migrations/014_quizzes_insert_owner.sql`
 4. Em Authentication -> URL Configuration, configure o Site URL de produção e os Redirect URLs para `/api/auth/callback` em produção e desenvolvimento local.
 
 Configure `PLATFORM_ADMIN_EMAILS` no servidor com os e-mails de administradores iniciais. Cadastros novos recebem o papel de cliente. A área `/admin` gerencia contas e funções administrativas.
