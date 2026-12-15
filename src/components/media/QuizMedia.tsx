@@ -75,7 +75,7 @@ export function QuizMedia({
         aria-label={alt}
         controls
         autoPlay={autoPlay}
-        muted={autoPlay}
+        muted={false}
         playsInline
         preload={autoPlay ? "auto" : "metadata"}
         className={className}

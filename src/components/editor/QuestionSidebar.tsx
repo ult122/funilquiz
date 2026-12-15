@@ -148,11 +148,13 @@ function BreakdownSidebarItem({
   screen,
   selected,
   onSelect,
+  onDuplicate,
   onDelete,
 }: {
   screen: QuizBreakdownScreen;
   selected: boolean;
   onSelect: () => void;
+  onDuplicate: () => void;
   onDelete: () => void;
 }) {
   const {
@@ -205,6 +207,15 @@ function BreakdownSidebarItem({
       </button>
       <button
         type="button"
+        onClick={onDuplicate}
+        aria-label="Duplicar tela Breaking down"
+        title="Duplicar tela Breaking down"
+        className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+      >
+        <Copy className="h-3.5 w-3.5" />
+      </button>
+      <button
+        type="button"
         onClick={onDelete}
         aria-label="Excluir tela Breaking down"
         title="Excluir tela Breaking down"
@@ -243,6 +254,7 @@ export function QuestionSidebar({
   onAddQuestion,
   onAddBreakdown,
   onDuplicateQuestion,
+  onDuplicateBreakdown,
   onDeleteQuestion,
   onDeleteBreakdown,
   onReorderFlow,
@@ -257,6 +269,7 @@ export function QuestionSidebar({
   onAddQuestion: (type: QuestionType) => void;
   onAddBreakdown: () => void;
   onDuplicateQuestion: (id: string) => void;
+  onDuplicateBreakdown: (id: string) => void;
   onDeleteQuestion: (id: string) => void;
   onDeleteBreakdown: (id: string) => void;
   onReorderFlow: (activeId: string, overId: string) => void;
@@ -473,6 +486,7 @@ export function QuestionSidebar({
                       screen={item}
                       selected={selection.kind === "breakdown" && selection.breakdownId === item.id}
                       onSelect={() => onSelect({ kind: "breakdown", breakdownId: item.id })}
+                      onDuplicate={() => onDuplicateBreakdown(item.id)}
                       onDelete={() => onDeleteBreakdown(item.id)}
                     />
                   )

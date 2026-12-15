@@ -735,39 +735,30 @@ export function PropertiesPanel({
               />
             </label>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                Título inicial
-              </label>
-              <input
-                type="text"
-                value={settings.welcome.title}
-                onChange={(e) =>
-                  onChangeSettings({
-                    ...settings,
-                    welcome: { ...settings.welcome, title: e.target.value },
-                  })
-                }
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
-              />
-            </div>
+            <RichTextEditor
+              key="welcome-title"
+              label="Título inicial"
+              value={settings.welcome.titleHtml ?? settings.welcome.title}
+              placeholder="Escreva o título de boas-vindas..."
+              minHeight="min-h-20"
+              onChange={(titleHtml, title) => onChangeSettings({
+                ...settings,
+                welcome: { ...settings.welcome, title, titleHtml },
+              })}
+            />
 
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                Descrição
-              </label>
-              <textarea
-                rows={3}
-                value={settings.welcome.description}
-                onChange={(e) =>
-                  onChangeSettings({
-                    ...settings,
-                    welcome: { ...settings.welcome, description: e.target.value },
-                  })
-                }
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
-              />
-            </div>
+            <RichTextEditor
+              key="welcome-description"
+              label="Descrição"
+              value={settings.welcome.descriptionHtml ?? settings.welcome.description}
+              placeholder="Escreva a mensagem de boas-vindas..."
+              minHeight="min-h-24"
+              defaultCollapsed
+              onChange={(descriptionHtml, description) => onChangeSettings({
+                ...settings,
+                welcome: { ...settings.welcome, description, descriptionHtml },
+              })}
+            />
 
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">

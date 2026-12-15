@@ -984,8 +984,16 @@ export function QuizPlayer({
                     <>
                       {getWelcomeContentOrder(settings.welcome).map((key) => {
                         if (key === "image") return settings.welcome.imageUrl ? <QuizMedia key={key} url={settings.welcome.imageUrl} alt={settings.welcome.title} className="mx-auto max-h-56 rounded-xl object-cover" autoPlay /> : null;
-                        if (key === "title") return <h1 key={key} className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`}>{interpolateAnswerVariables(settings.welcome.title, answerVariables)}</h1>;
-                        if (key === "description") return <p key={key} className={textSizes.description} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(settings.welcome.description, answerVariables)}</p>;
+                        if (key === "title") return settings.welcome.titleHtml ? (
+                          <h1 key={key} className={`break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(settings.welcome.titleHtml, answerVariables)) }} />
+                        ) : (
+                          <h1 key={key} className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`}>{interpolateAnswerVariables(settings.welcome.title, answerVariables)}</h1>
+                        );
+                        if (key === "description") return settings.welcome.descriptionHtml ? (
+                          <div key={key} className={textSizes.description} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(settings.welcome.descriptionHtml, answerVariables)) }} />
+                        ) : (
+                          <p key={key} className={textSizes.description} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(settings.welcome.description, answerVariables)}</p>
+                        );
                         const block = settings.welcome.columnBlocks?.find((item) => `columns:${item.id}` === key);
                         return block ? <QuizContentColumns key={key} block={block} mutedTextColor={theme.mutedTextColor} textClassName={textSizes.description} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} autoPlayVideos /> : null;
                       })}

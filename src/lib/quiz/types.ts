@@ -60,7 +60,9 @@ export interface QuizThemeConfig {
 export interface WelcomeScreenConfig {
   enabled: boolean;
   title: string;
+  titleHtml?: string;
   description: string;
+  descriptionHtml?: string;
   buttonText: string;
   imageUrl: string | null;
   showQuestionCount: boolean;

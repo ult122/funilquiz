@@ -391,6 +391,53 @@ export function QuizEditor({
     setSelection({ kind: "question", questionId: newId });
   }
 
+  function handleDuplicateBreakdown(id: string) {
+    const source = present.settings.breakdowns.find((screen) => screen.id === id);
+    if (!source) return;
+    const newId = crypto.randomUUID();
+    const extraTextIds = new Map(
+      (source.extraTexts ?? []).map((item) => [item.id, crypto.randomUUID()])
+    );
+    const columnBlockIds = new Map(
+      (source.columnBlocks ?? []).map((block) => [block.id, crypto.randomUUID()])
+    );
+    const cloned: QuizBreakdownScreen = {
+      ...source,
+      id: newId,
+      title: `${source.title} (Cópia)`,
+      extraTexts: source.extraTexts?.map((item) => ({
+        ...item,
+        id: extraTextIds.get(item.id)!,
+      })),
+      columnBlocks: source.columnBlocks?.map((block) => ({
+        ...block,
+        id: columnBlockIds.get(block.id)!,
+        items: block.items.map((item) => ({ ...item, id: crypto.randomUUID() })),
+      })),
+      contentOrder: source.contentOrder?.map((key) => {
+        if (key.startsWith("text:")) {
+          const nextId = extraTextIds.get(key.slice(5));
+          return nextId ? `text:${nextId}` : key;
+        }
+        if (key.startsWith("columns:")) {
+          const nextId = columnBlockIds.get(key.slice(8));
+          return nextId ? `columns:${nextId}` : key;
+        }
+        return key;
+      }),
+    };
+    commitChange((curr) => {
+      const breakdowns = [...curr.settings.breakdowns];
+      const sourceIndex = breakdowns.findIndex((screen) => screen.id === id);
+      breakdowns.splice(sourceIndex + 1, 0, cloned);
+      return {
+        ...curr,
+        settings: { ...curr.settings, breakdowns },
+      };
+    });
+    setSelection({ kind: "breakdown", breakdownId: newId });
+  }
+
   function handleDeleteQuestion(id: string) {
     commitChange((curr) => {
       const removedIndex = curr.questions.findIndex((question) => question.id === id);
@@ -735,6 +782,7 @@ export function QuizEditor({
               onAddQuestion={handleAddQuestion}
               onAddBreakdown={handleAddBreakdown}
               onDuplicateQuestion={handleDuplicateQuestion}
+              onDuplicateBreakdown={handleDuplicateBreakdown}
               onDeleteQuestion={handleDeleteQuestion}
               onDeleteBreakdown={handleDeleteBreakdown}
               onReorderFlow={handleReorderFlow}
@@ -849,6 +897,7 @@ export function QuizEditor({
               onAddQuestion={handleAddQuestion}
               onAddBreakdown={handleAddBreakdown}
               onDuplicateQuestion={handleDuplicateQuestion}
+              onDuplicateBreakdown={handleDuplicateBreakdown}
               onDeleteQuestion={handleDeleteQuestion}
               onDeleteBreakdown={handleDeleteBreakdown}
               onReorderFlow={handleReorderFlow}

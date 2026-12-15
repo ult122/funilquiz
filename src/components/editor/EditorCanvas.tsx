@@ -315,8 +315,16 @@ export function EditorCanvas({
                 <div className="text-center space-y-4">
                   {getWelcomeContentOrder(settings.welcome).map((key) => {
                     if (key === "image") return settings.welcome.imageUrl ? <QuizMedia key={key} url={settings.welcome.imageUrl} alt="Boas-vindas" className="mx-auto max-h-48 rounded-xl object-cover" /> : null;
-                    if (key === "title") return <InlineAutoTextarea key={key} value={settings.welcome.title} onChange={(title) => onUpdateWelcome({ title })} className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`} />;
-                    if (key === "description") return <textarea key={key} rows={2} value={settings.welcome.description} onChange={(event) => onUpdateWelcome({ description: event.target.value })} className={`w-full resize-none rounded-lg bg-transparent px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.description}`} style={{ color: theme.mutedTextColor }} />;
+                    if (key === "title") return settings.welcome.titleHtml ? (
+                      <h2 key={key} className={`w-full px-2 font-bold leading-snug ${textSizes.title}`} style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(settings.welcome.titleHtml) }} />
+                    ) : (
+                      <InlineAutoTextarea key={key} value={settings.welcome.title} onChange={(title) => onUpdateWelcome({ title, titleHtml: undefined })} className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`} />
+                    );
+                    if (key === "description") return settings.welcome.descriptionHtml ? (
+                      <div key={key} className={`w-full px-2 text-center ${textSizes.description}`} style={{ color: theme.mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(settings.welcome.descriptionHtml) }} />
+                    ) : (
+                      <textarea key={key} rows={2} value={settings.welcome.description} onChange={(event) => onUpdateWelcome({ description: event.target.value, descriptionHtml: undefined })} className={`w-full resize-none rounded-lg bg-transparent px-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.description}`} style={{ color: theme.mutedTextColor }} />
+                    );
                     const block = settings.welcome.columnBlocks?.find((item) => `columns:${item.id}` === key);
                     return block ? <QuizContentColumns key={key} block={block} mutedTextColor={theme.mutedTextColor} textClassName={textSizes.description} /> : null;
                   })}
