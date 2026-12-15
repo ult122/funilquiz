@@ -8,7 +8,7 @@ import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 
 const FONT_OPTIONS = [
   "Arial", "Calibri", "Cambria", "Candara", "Comic Sans MS", "Consolas",
-  "Courier New", "Georgia", "Helvetica", "Lucida Sans Unicode", "Palatino",
+  "Courier New", "Georgia", "Helvetica", "Lucida Sans", "Lucida Sans Unicode", "Palatino",
   "Segoe UI", "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana",
   "serif", "sans-serif", "monospace",
 ];

@@ -1,6 +1,6 @@
 const FONT_FAMILIES = [
   "Arial", "Calibri", "Cambria", "Candara", "Comic Sans MS", "Consolas",
-  "Courier New", "Georgia", "Helvetica", "Lucida Sans Unicode", "Palatino",
+  "Courier New", "Georgia", "Helvetica", "Lucida Sans", "Lucida Sans Unicode", "Palatino",
   "Segoe UI", "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana",
   "serif", "sans-serif", "monospace",
 ];
@@ -30,7 +30,10 @@ function normalizeTextBlocks(value: string) {
 
 function safeInlineStyle(style: string): string {
   const safe: string[] = [];
-  for (const declaration of style.split(";")) {
+  const decodedStyle = style
+    .replace(/&quot;|&#34;|&#x22;/gi, '"')
+    .replace(/&#39;|&#x27;/gi, "'");
+  for (const declaration of decodedStyle.split(";")) {
     const separator = declaration.indexOf(":");
     if (separator < 0) continue;
     const property = declaration.slice(0, separator).trim().toLowerCase();
@@ -39,7 +42,10 @@ function safeInlineStyle(style: string): string {
       safe.push(`${property}:${value}`);
     } else if (property === "font-family") {
       const family = value.replace(/["']/g, "").split(",")[0].trim();
-      if (FONT_FAMILIES.includes(family)) safe.push(`font-family:${family}`);
+      if (FONT_FAMILIES.includes(family)) {
+        const genericFamily = ["serif", "sans-serif", "monospace"].includes(family);
+        safe.push(`font-family:${genericFamily ? family : `"${family}"`}`);
+      }
     } else if (property === "font-size" && /^(?:8|9|1\d|2\d|3\d|4\d)px$/i.test(value)) {
       safe.push(`font-size:${value}`);
     } else if (property === "letter-spacing" && /^-?(?:\d+(?:\.\d+)?)px$/i.test(value)) {
