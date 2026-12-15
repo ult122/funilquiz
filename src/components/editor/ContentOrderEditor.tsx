@@ -36,6 +36,11 @@ export function ContentOrderEditor({
   images.forEach((item, index) => labels.set(`extra-image:${item.id}`, `Imagem ${index + 1}`));
 
   function addElement(type: "text" | "image") {
+    if (type === "image" && primaryMedia?.hidden) {
+      primaryMedia.onVisibilityChange(false);
+      setChooserOpen(false);
+      return;
+    }
     const id = crypto.randomUUID();
     onChange(type === "text"
       ? { order: [...order, `text:${id}`], texts: [...texts, { id, text: "" }], images }
@@ -77,7 +82,6 @@ export function ContentOrderEditor({
           {chooserOpen && <div role="group" aria-label="Tipo de elemento" className="absolute right-0 top-11 z-30 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
             <button type="button" onClick={() => addElement("text")} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-100"><Type className="h-4 w-4" /> Campo de texto</button>
             <button type="button" onClick={() => addElement("image")} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-100"><ImagePlus className="h-4 w-4" /> Imagem ou vídeo</button>
-            {primaryMedia?.hidden && <button type="button" onClick={() => { primaryMedia.onVisibilityChange(false); setChooserOpen(false); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-100"><ImagePlus className="h-4 w-4" /> Imagem principal</button>}
           </div>}
         </div>
       </div>
