@@ -430,25 +430,21 @@ export function EditorCanvas({
                 </div>
               ) : selectedBreakdown ? (
                 <div className="space-y-4 text-center">
-                  {selectedBreakdown.titleHtml ? (
-                    <h2 className={`w-full px-2 font-bold leading-snug ${textSizes.title}`} style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(selectedBreakdown.titleHtml) }} />
-                  ) : (
-                    <InlineAutoTextarea
-                      value={selectedBreakdown.title}
-                      placeholder="Breaking down"
-                      onChange={(title) =>
-                        onUpdateBreakdown(selectedBreakdown.id, (screen) => ({
-                          ...screen,
-                          title,
-                        }))
-                      }
-                      className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`}
-                    />
-                  )}
                   {selectedBreakdown.showLoadingIndicator && (
                     <BreakdownLoadingIndicator color={theme.buttonColor} progress={0} />
                   )}
                   {getBreakdownContentOrder(selectedBreakdown).map((key) => {
+                    if (key === "title") return selectedBreakdown.titleHtml ? (
+                      <h2 key={key} className={`w-full px-2 font-bold leading-snug ${textSizes.title}`} style={{ color: theme.textColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(selectedBreakdown.titleHtml) }} />
+                    ) : (
+                      <InlineAutoTextarea
+                        key={key}
+                        value={selectedBreakdown.title}
+                        placeholder="Breaking down"
+                        onChange={(title) => onUpdateBreakdown(selectedBreakdown.id, (screen) => ({ ...screen, title }))}
+                        className={`w-full rounded-lg bg-transparent px-2 text-center font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#1d1d1f]/30 ${textSizes.title}`}
+                      />
+                    );
                     if (key.startsWith("columns:")) {
                       const block = selectedBreakdown.columnBlocks?.find((item) => `columns:${item.id}` === key);
                       return block ? <QuizContentColumns key={key} block={block} mutedTextColor={theme.mutedTextColor} textClassName={textSizes.description} /> : null;

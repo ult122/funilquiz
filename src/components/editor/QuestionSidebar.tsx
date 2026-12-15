@@ -199,7 +199,7 @@ function BreakdownSidebarItem({
         <span className="min-w-0 flex-1">
           <span
             title={screen.title || "Breaking down"}
-            className="block line-clamp-2 break-words text-xs font-semibold leading-4 text-[#424248]"
+            className="block truncate text-xs font-semibold leading-4 text-[#424248]"
           >
             {screen.title || "Breaking down"}
           </span>

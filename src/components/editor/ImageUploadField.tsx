@@ -43,6 +43,8 @@ export function ImageUploadField({
   const [sizeControlsOpen, setSizeControlsOpen] = React.useState(false);
   const parsedCarousel = value ? parseQuizMedia(value) : null;
   const parsedAsset = value ? parseQuizMediaAsset(value) : null;
+  const collapsedPreviewUrl = parsedCarousel?.images[0] ?? parsedAsset?.url ?? value ?? "";
+  const collapsedPreviewIsVideo = collapsedPreviewUrl ? /\.(mp4|webm)(?:$|[?#])/i.test(collapsedPreviewUrl) : false;
   const carouselMode = Boolean(parsedCarousel) || carouselEnabled;
   const images = parsedCarousel?.images ?? (value ? [parsedAsset?.url ?? value] : localImages);
   const activePlayMode = parsedCarousel?.mode ?? playMode;
@@ -182,7 +184,14 @@ export function ImageUploadField({
       <div className="flex min-h-10 items-center gap-2">
         <span className="min-w-0 flex-1 text-xs font-medium text-slate-700">{label}</span>
         {collapsible && collapsed && value && (
-          <QuizMedia url={value} alt={label} className="h-8 w-10 shrink-0 rounded-md object-cover" />
+          <span className="block h-8 w-10 shrink-0 overflow-hidden rounded-md bg-slate-200">
+            {collapsedPreviewIsVideo ? (
+              <video src={collapsedPreviewUrl} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={collapsedPreviewUrl} alt={label} className="h-full w-full object-cover" />
+            )}
+          </span>
         )}
         {value && (
           <button

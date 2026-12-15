@@ -1086,11 +1086,6 @@ export function QuizPlayer({
                   transition={{ duration: 0.2 }}
                   className="space-y-5 text-center"
                 >
-                  <h1 className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`}>
-                    {currentBreakdown.titleHtml ? (
-                      <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(currentBreakdown.titleHtml, answerVariables)) }} />
-                    ) : interpolateAnswerVariables(currentBreakdown.title || "Breaking down", answerVariables)}
-                  </h1>
                   <AnimatePresence initial={false}>
                     {currentBreakdown.showLoadingIndicator &&
                       (isBreakdownLoading || (currentBreakdown.showProgressBar ?? true)) && (
@@ -1119,6 +1114,13 @@ export function QuizPlayer({
                         className="space-y-5"
                       >
                     {getBreakdownContentOrder(currentBreakdown).map((key) => {
+                    if (key === "title") return (
+                      <h1 key={key} className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`}>
+                        {currentBreakdown.titleHtml ? (
+                          <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(currentBreakdown.titleHtml, answerVariables)) }} />
+                        ) : interpolateAnswerVariables(currentBreakdown.title || "Breaking down", answerVariables)}
+                      </h1>
+                    );
                     if (key.startsWith("columns:")) {
                       const block = currentBreakdown.columnBlocks?.find((item) => `columns:${item.id}` === key);
                       return block ? <QuizContentColumns key={key} block={block} mutedTextColor={theme.mutedTextColor} textClassName={textSizes.description} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} autoPlayVideos /> : null;

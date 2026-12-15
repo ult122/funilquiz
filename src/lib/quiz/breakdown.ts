@@ -3,16 +3,24 @@ import type { QuizBreakdownScreen, QuizQuestion } from "./types";
 export function getBreakdownContentOrder(screen: QuizBreakdownScreen): string[] {
   const available = new Set([
     "image",
+    "title",
     "description",
     ...(screen.extraTexts ?? []).map((item) => `text:${item.id}`),
     ...(screen.extraImages ?? []).map((item) => `extra-image:${item.id}`),
     ...(screen.columnBlocks ?? []).map((item) => `columns:${item.id}`),
   ]);
   const fallback = screen.imagePosition === "below"
-    ? ["description", "image"]
-    : ["image", "description"];
+    ? ["title", "description", "image"]
+    : ["image", "title", "description"];
   const order = screen.contentOrder?.filter((key) => available.has(key)) ?? fallback;
   const ordered = [...order];
+
+  // Older saved orders did not include the title. Keep it beside the main
+  // content while allowing newer orders to place it anywhere in the card.
+  if (!ordered.includes("title")) {
+    const descriptionIndex = ordered.indexOf("description");
+    ordered.splice(descriptionIndex < 0 ? ordered.length : descriptionIndex, 0, "title");
+  }
 
   for (const key of available) {
     if (!ordered.includes(key)) ordered.push(key);

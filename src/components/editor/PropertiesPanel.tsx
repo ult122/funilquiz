@@ -1462,7 +1462,7 @@ function BreakdownProperties({
       <ContentOrderEditor
         quizId={quizId}
         order={getBreakdownContentOrder(screen)}
-        baseItems={[{ key: "image", label: "Imagem principal" }, { key: "description", label: "Texto principal" }, ...(screen.columnBlocks ?? []).map((block, index) => ({ key: `columns:${block.id}`, label: `Bloco em colunas ${index + 1}` }))]}
+        baseItems={[{ key: "image", label: "Imagem principal" }, { key: "title", label: "Título" }, { key: "description", label: "Texto principal" }, ...(screen.columnBlocks ?? []).map((block, index) => ({ key: `columns:${block.id}`, label: `Bloco em colunas ${index + 1}` }))]}
         texts={screen.extraTexts ?? []}
         images={screen.extraImages ?? []}
         primaryMedia={{ value: screen.imageUrl, onChange: (imageUrl) => updateScreen({ imageUrl }) }}
