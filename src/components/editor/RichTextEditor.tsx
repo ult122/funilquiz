@@ -257,11 +257,22 @@ export function RichTextEditor({
     };
   }, [spacingPopoverOpen]);
 
-  function applyCommand(command: string) {
+  function applyCommand(command: "bold" | "italic" | "underline") {
     if (!restoreSelection()) return;
-    document.execCommand(command, false);
-    commit();
-    rememberSelection();
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection?.rangeCount || selection.isCollapsed) return;
+    const segments = getSelectedTextSegments(editor, selection.getRangeAt(0));
+    if (!segments.length) return;
+    const allActive = segments.every(({ node }) => {
+      const style = window.getComputedStyle(node.parentElement ?? editor);
+      if (command === "bold") return Number.parseInt(style.fontWeight, 10) >= 600;
+      if (command === "italic") return style.fontStyle === "italic";
+      return style.textDecorationLine.includes("underline");
+    });
+    if (command === "bold") wrapSelectionWithStyle({ fontWeight: allActive ? "normal" : "bold" });
+    else if (command === "italic") wrapSelectionWithStyle({ fontStyle: allActive ? "normal" : "italic" });
+    else wrapSelectionWithStyle({ textDecoration: allActive ? "none" : "underline" });
   }
 
   function getSelectedTextSegments(editor: HTMLElement, range: Range) {
@@ -302,6 +313,9 @@ export function RichTextEditor({
     fontSize?: string;
     letterSpacing?: string;
     lineHeight?: string;
+    fontWeight?: string;
+    fontStyle?: string;
+    textDecoration?: string;
     borderRadius?: string;
     padding?: string;
   }) {
@@ -488,6 +502,33 @@ export function RichTextEditor({
     setLetterSpacing(0);
     setLineHeight(1.5);
     editor.focus();
+    commit();
+  }
+
+  function handlePlainTextPaste(event: React.ClipboardEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    const text = event.clipboardData.getData("text/plain");
+    if (!editor || !selection?.rangeCount || !text) return;
+    const range = selection.getRangeAt(0);
+    range.deleteContents();
+    const wrapper = document.createElement("span");
+    wrapper.style.fontWeight = "normal";
+    wrapper.style.fontStyle = "normal";
+    wrapper.style.textDecoration = "none";
+    wrapper.style.color = DEFAULT_TEXT_COLOR;
+    const lines = text.replace(/\r\n?/g, "\n").split("\n");
+    lines.forEach((line, index) => {
+      if (index) wrapper.appendChild(document.createElement("br"));
+      if (line) wrapper.appendChild(document.createTextNode(line));
+    });
+    range.insertNode(wrapper);
+    range.setStartAfter(wrapper);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    savedRangeRef.current = range.cloneRange();
     commit();
   }
 
@@ -713,6 +754,7 @@ export function RichTextEditor({
           data-placeholder={placeholder}
           className={`rich-text-editor__surface ${minHeight} max-h-64 min-w-0 max-w-full w-full overflow-x-hidden overflow-y-auto whitespace-pre-wrap break-words [overflow-wrap:anywhere] px-4 py-3 text-sm leading-relaxed text-[#1d1d1f] outline-none [&:empty]:before:pointer-events-none [&:empty]:before:text-[#86868b] [&:empty]:before:content-[attr(data-placeholder)]`}
           onInput={commit}
+          onPaste={handlePlainTextPaste}
           onKeyUp={rememberSelection}
           onMouseUp={rememberSelection}
           onBlur={rememberSelection}

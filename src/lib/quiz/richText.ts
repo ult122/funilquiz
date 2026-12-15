@@ -46,6 +46,12 @@ function safeInlineStyle(style: string): string {
         const genericFamily = ["serif", "sans-serif", "monospace"].includes(family);
         safe.push(`font-family:${genericFamily ? family : `"${family}"`}`);
       }
+    } else if (property === "font-weight" && /^(?:bold|normal|[1-9]00)$/i.test(value)) {
+      safe.push(`font-weight:${value.toLowerCase()}`);
+    } else if (property === "font-style" && /^(?:italic|normal)$/i.test(value)) {
+      safe.push(`font-style:${value.toLowerCase()}`);
+    } else if (property === "text-decoration" && /^(?:underline|none)$/i.test(value)) {
+      safe.push(`text-decoration:${value.toLowerCase()}`);
     } else if (property === "font-size" && /^(?:8|9|1\d|2\d|3\d|4\d)px$/i.test(value)) {
       safe.push(`font-size:${value}`);
     } else if (property === "letter-spacing" && /^-?(?:\d+(?:\.\d+)?)px$/i.test(value)) {
@@ -62,7 +68,7 @@ function safeInlineStyle(style: string): string {
       safe.push(`border-radius:${value}`);
     }
   }
-  return safe.length ? ` style="${safe.join(";")}"` : "";
+  return safe.length ? ` style="${safe.join(";").replace(/"/g, "&quot;")}"` : "";
 }
 
 /** Allow only the inline formatting exposed by RichTextEditor. */
