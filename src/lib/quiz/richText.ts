@@ -9,6 +9,24 @@ const LEGACY_FONT_SIZES: Record<string, string> = {
 };
 const SAFE_COLOR = "(?:#[\\da-f]{3,8}|rgba?\\(\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*,\\s*\\d{1,3}(?:\\s*,\\s*(?:0|1|0?\\.\\d+))?\\s*\\)|[a-z]{3,20})";
 
+function normalizeTextBlocks(value: string) {
+  const preservedBlocks: string[] = [];
+  return value.replace(/<\/?(div|p)\b([^>]*)>/gi, (tag, rawName: string, attributes: string) => {
+    const name = rawName.toLowerCase();
+    const closing = tag[1] === "/";
+    if (closing && preservedBlocks.at(-1) === name) {
+      preservedBlocks.pop();
+      return "</span>";
+    }
+    if (!closing && /\bdata-rich-spacing\s*=\s*["']line["']/i.test(attributes)) {
+      preservedBlocks.push(name);
+      const style = attributes.match(/\bstyle\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
+      return `<span${safeInlineStyle(`${style};display:block`)} data-rich-spacing="line">`;
+    }
+    return closing ? "" : "<br>";
+  });
+}
+
 function safeInlineStyle(style: string): string {
   const safe: string[] = [];
   for (const declaration of style.split(";")) {
@@ -29,6 +47,8 @@ function safeInlineStyle(style: string): string {
     } else if (property === "line-height" && /^(?:\d+(?:\.\d+)?)$/i.test(value)) {
       const spacing = Number.parseFloat(value);
       if (spacing >= 0 && spacing <= 3) safe.push(`line-height:${value}`);
+    } else if (property === "display" && value === "block") {
+      safe.push("display:block");
     } else if (property === "border" && new RegExp(`^1px solid ${SAFE_COLOR}$`, "i").test(value)) {
       safe.push(`border:${value}`);
     } else if (property === "border-radius" && /^(?:0|[1-9]|1[0-2])px$/i.test(value)) {
@@ -52,9 +72,8 @@ export function sanitizeQuestionTitleHtml(value: string): string {
         size && LEGACY_FONT_SIZES[size] ? `font-size:${LEGACY_FONT_SIZES[size]}` : "",
       ].filter(Boolean).join(";");
       return declarations ? `<span style="${declarations}">${content}</span>` : content;
-    })
-    .replace(/<(?:div|p)\b[^>]*>/gi, "<br>")
-    .replace(/<\/(?:div|p)\s*>/gi, "");
+    });
+  const normalizedBlocks = normalizeTextBlocks(normalized);
 
   // Process tags in order so nested formatting spans keep their own styles.
   // A non-greedy span regex stops at the inner closing tag and can drop the
@@ -72,8 +91,8 @@ export function sanitizeQuestionTitleHtml(value: string): string {
     while (openTags.length > index) output.push(`</${openTags.pop()!}>`);
   }
 
-  while ((match = tagPattern.exec(normalized))) {
-    output.push(normalized.slice(cursor, match.index));
+  while ((match = tagPattern.exec(normalizedBlocks))) {
+    output.push(normalizedBlocks.slice(cursor, match.index));
     cursor = tagPattern.lastIndex;
     const [, rawName, attributes] = match;
     const name = rawName.toLowerCase();
@@ -96,6 +115,10 @@ export function sanitizeQuestionTitleHtml(value: string): string {
           output.push('<ul style="list-style-type:disc;padding-left:0.75rem">');
         } else if (tag === "ol") {
           output.push('<ol style="list-style-type:decimal;padding-left:0.75rem">');
+        } else if (tag === "li") {
+          const style = attributes.match(/\bstyle\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
+          const spacing = attributes.match(/\bdata-rich-spacing\s*=\s*["'](line)["']/i)?.[1]?.toLowerCase();
+          output.push(`<li${safeInlineStyle(style)}${spacing ? ` data-rich-spacing="${spacing}"` : ""}>`);
         } else {
           output.push(`<${tag}>`);
         }
@@ -103,7 +126,7 @@ export function sanitizeQuestionTitleHtml(value: string): string {
       }
     }
   }
-  output.push(normalized.slice(cursor));
+  output.push(normalizedBlocks.slice(cursor));
   while (openTags.length) output.push(`</${openTags.pop()!}>`);
   return output.join("");
 }

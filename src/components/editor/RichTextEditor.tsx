@@ -311,6 +311,67 @@ export function RichTextEditor({
     if (range.collapsed) return false;
     const segments = getSelectedTextSegments(editor, range);
     if (!segments.length) return false;
+
+    if (kind === "line") {
+      const blocks = new Set<HTMLElement>();
+      const selectedRootNodes = new Set<Node>();
+      const blockSelector = "div, p, li, [data-rich-spacing=\"line\"]";
+
+      for (const { node } of segments) {
+        const block = node.parentElement?.closest<HTMLElement>(blockSelector);
+        if (block && block !== editor && editor.contains(block)) {
+          blocks.add(block);
+          continue;
+        }
+        let rootNode: Node = node;
+        while (rootNode.parentNode && rootNode.parentNode !== editor) {
+          rootNode = rootNode.parentNode;
+        }
+        selectedRootNodes.add(rootNode);
+      }
+
+      if (selectedRootNodes.size) {
+        const isBlockElement = (node: Node) =>
+          node instanceof HTMLElement && (
+            /^(DIV|P|UL|OL)$/.test(node.tagName) ||
+            (node.tagName === "SPAN" && node.dataset.richSpacing === "line")
+          );
+        let inlineGroup: Node[] = [];
+        const applyInlineGroup = () => {
+          if (!inlineGroup.some((node) => selectedRootNodes.has(node))) {
+            inlineGroup = [];
+            return;
+          }
+          const first = inlineGroup[0];
+          if (!first?.parentNode) {
+            inlineGroup = [];
+            return;
+          }
+          const block = document.createElement("span");
+          block.style.display = "block";
+          first.parentNode.insertBefore(block, first);
+          for (const node of inlineGroup) block.appendChild(node);
+          blocks.add(block);
+          inlineGroup = [];
+        };
+
+        for (const node of Array.from(editor.childNodes)) {
+          if (isBlockElement(node)) applyInlineGroup();
+          else inlineGroup.push(node);
+        }
+        applyInlineGroup();
+      }
+
+      for (const block of blocks) {
+        block.dataset.richSpacing = "line";
+        if (block.tagName === "SPAN") block.style.display = "block";
+        block.style.lineHeight = value;
+      }
+      selectTextSegments(segments.map(({ node }) => node));
+      commit();
+      return true;
+    }
+
     const selectedNodes = new Map<Text, Text>();
     const updatedWrappers = new Set<HTMLElement>();
     for (const segment of [...segments].reverse()) {
