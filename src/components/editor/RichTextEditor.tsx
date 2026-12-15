@@ -40,7 +40,7 @@ export function RichTextEditor({
   const helpTimerRef = React.useRef<number | null>(null);
   const savedRangeRef = React.useRef<Range | null>(null);
   const colorPickerActiveRef = React.useRef(false);
-  const colorTargetRef = React.useRef<HTMLSpanElement | null>(null);
+  const colorTargetsRef = React.useRef<HTMLSpanElement[]>([]);
   const [fontFamily, setFontFamily] = React.useState("");
   const [fontSize, setFontSize] = React.useState("");
   const [letterSpacing, setLetterSpacing] = React.useState(0);
@@ -201,8 +201,8 @@ export function RichTextEditor({
   }, [spacingPopoverOpen]);
 
   function applyCommand(command: string) {
-    restoreSelection();
-    document.execCommand(command);
+    if (!restoreSelection()) return;
+    document.execCommand(command, false);
     commit();
     rememberSelection();
   }
@@ -270,34 +270,29 @@ export function RichTextEditor({
   }
 
   function startColorPicker() {
+    colorPickerActiveRef.current = false;
     rememberSelection();
-    colorTargetRef.current = null;
+    colorTargetsRef.current = [];
     colorPickerActiveRef.current = true;
   }
 
   function applyPickerColor(color: string) {
-    const target = colorTargetRef.current;
-    if (target?.isConnected) {
-      target.style.color = color;
+    const targets = colorTargetsRef.current.filter((target) => target.isConnected);
+    if (targets.length) {
+      for (const target of targets) target.style.color = color;
       commit();
       return;
     }
 
-    if (!restoreSelection()) return;
+    if (!wrapSelectionWithStyle({ color })) return;
+    const editor = editorRef.current;
     const selection = window.getSelection();
-    if (!selection?.rangeCount || selection.isCollapsed) return;
-    const range = selection.getRangeAt(0);
-    const wrapper = document.createElement("span");
-    wrapper.style.color = color;
-    wrapper.appendChild(range.extractContents());
-    range.insertNode(wrapper);
-    const nextRange = document.createRange();
-    nextRange.selectNodeContents(wrapper);
-    selection.removeAllRanges();
-    selection.addRange(nextRange);
-    savedRangeRef.current = nextRange.cloneRange();
-    colorTargetRef.current = wrapper;
-    commit();
+    if (!editor || !selection?.rangeCount) return;
+    const segments = getSelectedTextSegments(editor, selection.getRangeAt(0));
+    colorTargetsRef.current = [...new Set(segments
+      .map(({ node }) => node.parentElement?.closest<HTMLElement>("span"))
+      .filter((target): target is HTMLElement => Boolean(target)))]
+      .filter((target): target is HTMLSpanElement => target instanceof HTMLSpanElement);
   }
 
   function updateSpacingStyle(
@@ -529,7 +524,7 @@ export function RichTextEditor({
                     <input
                       type="range"
                       aria-label="Espaçamento entre linhas"
-                      min="1"
+                      min="0"
                       max="3"
                       step="0.1"
                       value={lineHeight}

@@ -28,7 +28,7 @@ function safeInlineStyle(style: string): string {
       if (spacing >= -1 && spacing <= 10) safe.push(`letter-spacing:${value}`);
     } else if (property === "line-height" && /^(?:\d+(?:\.\d+)?)$/i.test(value)) {
       const spacing = Number.parseFloat(value);
-      if (spacing >= 1 && spacing <= 3) safe.push(`line-height:${value}`);
+      if (spacing >= 0 && spacing <= 3) safe.push(`line-height:${value}`);
     } else if (property === "border" && new RegExp(`^1px solid ${SAFE_COLOR}$`, "i").test(value)) {
       safe.push(`border:${value}`);
     } else if (property === "border-radius" && /^(?:0|[1-9]|1[0-2])px$/i.test(value)) {
@@ -90,7 +90,8 @@ export function sanitizeQuestionTitleHtml(value: string): string {
       } else {
         if (tag === "span") {
           const style = attributes.match(/\bstyle\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
-          output.push(`<span${safeInlineStyle(style)}>`);
+          const spacing = attributes.match(/\bdata-rich-spacing\s*=\s*["'](letter|line)["']/i)?.[1]?.toLowerCase();
+          output.push(`<span${safeInlineStyle(style)}${spacing ? ` data-rich-spacing="${spacing}"` : ""}>`);
         } else if (tag === "ul") {
           output.push('<ul style="list-style-type:disc;padding-left:0.75rem">');
         } else if (tag === "ol") {

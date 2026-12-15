@@ -37,11 +37,6 @@ body {
   background: #dce5f2;
 }
 
-.rich-text-editor__surface,
-.rich-text-editor__surface * {
-  font-size: 14px !important;
-}
-
 button,
 a {
   -webkit-tap-highlight-color: transparent;
