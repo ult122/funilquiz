@@ -38,15 +38,17 @@ body {
 }
 
 .rich-text-editor__surface {
-  color: #1d1d1f;
+  color: #1d1d1f !important;
+  font-size: 14px !important;
+  letter-spacing: normal !important;
+  line-height: 1.5 !important;
 }
 
-.rich-text-editor__surface span[style*="color:#fff"],
-.rich-text-editor__surface span[style*="color: #fff"],
-.rich-text-editor__surface span[style*="color:#ffffff"],
-.rich-text-editor__surface span[style*="color: #ffffff"],
-.rich-text-editor__surface span[style*="color: rgb(255, 255, 255)"] {
-  -webkit-text-stroke: 0.5px #4b5563;
+.rich-text-editor__surface * {
+  color: #1d1d1f !important;
+  font-size: 14px !important;
+  letter-spacing: normal !important;
+  line-height: 1.5 !important;
 }
 
 button,
