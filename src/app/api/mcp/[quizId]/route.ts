@@ -186,10 +186,38 @@ async function runTool(name: string, args: unknown, userId: string, quizId: stri
   if (name === "get_quiz_draft") {
     const quiz = await getOwnedDraftQuiz(quizId, userId);
     const supabase = createAdminClient();
-    const { data: questions, error } = await supabase.from("quiz_questions").select("id, position, type, title, description, required, media_url, appearance_config, quiz_options(id, position, label, value, image_url, score)")
+    const { data: questions, error } = await supabase.from("quiz_questions").select("id, position, type, title, description, required, media_url, appearance_config")
       .eq("quiz_id", quizId).order("position", { ascending: true });
-    if (error) throw new Error("Não foi possível ler as perguntas do rascunho.");
-    return { ...quiz, questions: questions ?? [] };
+    if (error) throw new Error(`Não foi possível ler as perguntas do rascunho: ${error.message}`);
+    const questionIds = (questions ?? []).map((question) => question.id);
+    const { data: options, error: optionsError } = questionIds.length
+      ? await supabase.from("quiz_options").select("id, question_id, position, label, value, image_url, score")
+        .in("question_id", questionIds).order("position", { ascending: true })
+      : { data: [], error: null };
+    if (optionsError) throw new Error(`Could not read draft answer options: ${optionsError.message}`);
+
+    const optionsByQuestion = new Map<string, Array<{
+      id: string;
+      question_id: string;
+      position: number;
+      label: string;
+      value: string;
+      image_url: string | null;
+      score: number;
+    }>>();
+    for (const option of options ?? []) {
+      const group = optionsByQuestion.get(option.question_id) ?? [];
+      group.push(option);
+      optionsByQuestion.set(option.question_id, group);
+    }
+
+    return {
+      ...quiz,
+      questions: (questions ?? []).map((question) => ({
+        ...question,
+        quiz_options: optionsByQuestion.get(question.id) ?? [],
+      })),
+    };
   }
   if (name === "upload_quiz_image") {
     const parsed = imageUploadSchema.safeParse(args);
