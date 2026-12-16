@@ -78,9 +78,9 @@ function SortableCanvasBlock({ block, selected, onSelect, children }: { block: Q
   );
 }
 
-function DropCanvas({ children, backgroundColor }: { children: React.ReactNode; backgroundColor: string }) {
+function DropCanvas({ children, backgroundColor, fullBleed }: { children: React.ReactNode; backgroundColor: string; fullBleed: boolean }) {
   const { isOver, setNodeRef } = useDroppable({ id: "visual-canvas-drop" });
-  return <div ref={setNodeRef} style={{ backgroundColor }} className={`min-h-[580px] rounded-[28px] border border-slate-200 p-6 shadow-[0_18px_60px_-32px_rgba(15,23,42,.32)] transition sm:p-9 ${isOver ? "ring-4 ring-sky-300/70" : ""}`}>{children}</div>;
+  return <div ref={setNodeRef} style={{ backgroundColor: fullBleed ? "transparent" : backgroundColor }} className={`min-h-[580px] p-6 transition sm:p-9 ${fullBleed ? "rounded-none border-0 shadow-none" : "rounded-[28px] border border-slate-200 shadow-[0_18px_60px_-32px_rgba(15,23,42,.32)]"} ${isOver ? "ring-4 ring-sky-300/70" : ""}`}>{children}</div>;
 }
 
 export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQuiz: QuizRecord; initialQuestions: QuizQuestion[] }) {
@@ -88,6 +88,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
   const [settings, setSettings] = React.useState(initialSettings);
   const [theme, setTheme] = React.useState<QuizThemeConfig>(initialQuiz.theme_config);
   const [questions, setQuestions] = React.useState(initialQuestions);
+  const [fullBleed, setFullBleed] = React.useState(() => Boolean(initialSettings.welcome.hideContentCard) && initialQuestions.every((question) => question.appearance_config.hideContentCard === true));
   const [activeStep, setActiveStep] = React.useState("welcome");
   const [questionType, setQuestionType] = React.useState<QuestionType>("single_choice");
   const [blocksByStep, setBlocksByStep] = React.useState<Record<string, QuizCanvasBlock[]>>(() => {
@@ -190,7 +191,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
       required: true,
       media_url: null,
       validation_config: {},
-      appearance_config: {},
+      appearance_config: { hideContentCard: fullBleed },
       behavior_config: {},
       options: hasOptions ? ["Opção 1", "Opção 2"].map((label, position) => ({
         id: crypto.randomUUID(), question_id: id, position, label, value: label, image_url: null, score: 0, next_question_id: null,
@@ -200,6 +201,13 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
     setBlocksByStep((current) => ({ ...current, [id]: [] }));
     setActiveStep(id);
     setSelectedId(null);
+    setSaveState("dirty");
+  }
+
+  function setFullBleedMode(enabled: boolean) {
+    setFullBleed(enabled);
+    setSettings((current) => ({ ...current, welcome: { ...current.welcome, hideContentCard: enabled } }));
+    setQuestions((current) => current.map((question) => ({ ...question, appearance_config: { ...question.appearance_config, hideContentCard: enabled } })));
     setSaveState("dirty");
   }
 
@@ -268,7 +276,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
             <section className="min-w-0 p-4 sm:p-7 lg:p-8">
               <div className="mx-auto mb-3 flex max-w-[520px] items-center justify-between text-xs text-slate-500"><span>Prévia da página</span><span>Mobile · 390 px</span></div>
               <div className="mx-auto max-w-[520px]">
-                <DropCanvas backgroundColor={theme.surfaceColor}>
+                <DropCanvas backgroundColor={theme.surfaceColor} fullBleed={fullBleed}>
                   <SortableContext items={blocks.map((block) => block.id)} strategy={verticalListSortingStrategy}>
                     <div className="space-y-2">
                       {blocks.map((block) => (
@@ -290,7 +298,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
                       {blocks.length === 0 && <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-500"><PanelsTopLeft className="mb-3 h-7 w-7 text-slate-400" />Arraste seu primeiro bloco para cá</div>}
                     </div>
                   </SortableContext>
-                  {activeQuestion && <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm"><p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-sky-700">Pergunta {questions.findIndex((question) => question.id === activeQuestion.id) + 1}</p><h2 className="text-lg font-bold text-slate-900">{activeQuestion.title}</h2>{activeQuestion.description && <p className="mt-2 text-sm text-slate-500">{activeQuestion.description}</p>}{activeQuestion.type === "image_choice" ? <div className="mt-4 grid grid-cols-2 gap-2">{activeQuestion.options.map((option) => <div key={option.id} className="overflow-hidden rounded-xl border border-slate-200 text-center">{option.image_url ? <QuizMedia url={option.image_url} alt={option.label} className="h-28 w-full object-cover" /> : <div className="flex h-28 items-center justify-center bg-slate-50 text-xs text-slate-400">Imagem da opção</div>}<p className="p-2 text-xs font-medium">{option.label}</p></div>)}</div> : activeQuestion.options.length > 0 ? <div className="mt-4 space-y-2">{activeQuestion.options.map((option) => <div key={option.id} className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600">{option.label}</div>)}</div> : <div className="mt-4 rounded-xl border border-slate-200 px-3 py-3 text-sm text-slate-400">Campo de resposta do participante</div>}</div>}
+                  {activeQuestion && <div style={{ backgroundColor: fullBleed ? "transparent" : theme.surfaceColor }} className={`mt-4 rounded-2xl p-5 text-left ${fullBleed ? "border-0 shadow-none" : "border border-slate-200 shadow-sm"}`}><p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-sky-700">Pergunta {questions.findIndex((question) => question.id === activeQuestion.id) + 1}</p><h2 className="text-lg font-bold text-slate-900">{activeQuestion.title}</h2>{activeQuestion.description && <p className="mt-2 text-sm text-slate-500">{activeQuestion.description}</p>}{activeQuestion.type === "image_choice" ? <div className="mt-4 grid grid-cols-2 gap-2">{activeQuestion.options.map((option) => <div key={option.id} className="overflow-hidden rounded-xl border border-slate-200 text-center">{option.image_url ? <QuizMedia url={option.image_url} alt={option.label} className="h-28 w-full object-cover" /> : <div className="flex h-28 items-center justify-center bg-slate-50 text-xs text-slate-400">Imagem da opção</div>}<p className="p-2 text-xs font-medium">{option.label}</p></div>)}</div> : activeQuestion.options.length > 0 ? <div className="mt-4 space-y-2">{activeQuestion.options.map((option) => <div key={option.id} className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600">{option.label}</div>)}</div> : <div className="mt-4 rounded-xl border border-slate-200 px-3 py-3 text-sm text-slate-400">Campo de resposta do participante</div>}</div>}
                   <div className="mt-6 border-t border-slate-100 pt-5 text-center">
                     {activeStep === "welcome" && settings.welcome.showQuestionCount && <p className="mb-4 text-xs text-slate-400">{questions.length} {questions.length === 1 ? "pergunta" : "perguntas"} · respostas salvas automaticamente</p>}
                     <div className="rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white">{settings.welcome.buttonText || "Começar agora"}</div>
@@ -304,6 +312,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
               <p className="mt-1 text-xs leading-5 text-slate-500">A cor aparece atrás de todos os quadros do quiz.</p>
               <label className="mt-3 flex min-h-10 items-center gap-3 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700">Cor de fundo<input aria-label="Cor de fundo geral do quiz" type="color" value={theme.backgroundColor} onChange={(event) => { setTheme((current) => ({ ...current, backgroundColor: event.target.value })); setSaveState("dirty"); }} className="ml-auto h-8 w-12 cursor-pointer rounded border-0 bg-transparent p-0" /></label>
               <div className="mt-3 flex flex-wrap gap-2" aria-label="Cores de fundo sugeridas">{["#f8fafc", "#fff7ed", "#eff6ff", "#f5f3ff", "#ecfdf5", "#111827"].map((color) => <button key={color} type="button" onClick={() => { setTheme((current) => ({ ...current, backgroundColor: color })); setSaveState("dirty"); }} aria-label={`Usar fundo ${color}`} title={color} className="h-7 w-7 rounded-full border border-slate-300 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" style={{ backgroundColor: color }} />)}</div>
+              <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700"><input type="checkbox" checked={fullBleed} onChange={(event) => setFullBleedMode(event.target.checked)} className="mt-0.5 h-4 w-4 accent-sky-600" /><span><span className="block font-semibold">Pintar tudo, sem cartão branco</span><span className="text-slate-500">O fundo passa também por trás dos elementos em todos os quadros.</span></span></label>
             </section>
             {selected ? <>
               <div className="mb-4 flex items-center justify-between"><div><h2 className="text-sm font-bold">Editar bloco</h2><p className="mt-1 text-xs text-slate-500">{selectedPaletteItem?.label}</p></div><button type="button" onClick={removeSelected} aria-label="Remover bloco" className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button></div>
