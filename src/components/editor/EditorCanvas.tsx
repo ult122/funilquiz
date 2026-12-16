@@ -431,7 +431,7 @@ export function EditorCanvas({
               ) : selectedBreakdown ? (
                 <div className="space-y-4 text-center">
                   {selectedBreakdown.showLoadingIndicator && (
-                    <BreakdownLoadingIndicator color={theme.buttonColor} progress={0} />
+                    <BreakdownLoadingIndicator color={theme.buttonColor} progress={0} style={selectedBreakdown.loadingIndicatorStyle} />
                   )}
                   {getBreakdownContentOrder(selectedBreakdown).map((key) => {
                     if (key === "title") return selectedBreakdown.titleHtml ? (

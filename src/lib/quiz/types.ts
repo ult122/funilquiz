@@ -150,6 +150,7 @@ export interface QuizBreakdownScreen {
   showLoadingIndicator?: boolean;
   showProgressBar?: boolean;
   loadingDurationSeconds?: number;
+  loadingIndicatorStyle?: "linear" | "circular";
   imagePosition?: "above" | "below";
   hidePrimaryMedia?: boolean;
   contentOrder?: string[];

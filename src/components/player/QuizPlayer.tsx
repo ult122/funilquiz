@@ -1173,6 +1173,7 @@ export function QuizPlayer({
                           <BreakdownLoadingIndicator
                             color={theme.buttonColor}
                             progress={breakdownLoadingProgress}
+                            style={currentBreakdown.loadingIndicatorStyle}
                           />
                         </motion.div>
                       )}
