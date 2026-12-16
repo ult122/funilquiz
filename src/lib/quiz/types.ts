@@ -91,6 +91,8 @@ export interface QuizCanvasBlock {
   columnsLayout?: QuizColumnLayoutBlock;
   argumentColor?: string;
   argumentSymbol?: "check" | "star" | "arrow" | "plus";
+  alertIcon?: "info" | "warning" | "danger" | "flag" | "success" | "tip";
+  alertBackgroundColor?: string;
   loadingDurationSeconds?: number;
   loadingIndicatorStyle?: "linear" | "circular";
   hideAfterLoading?: boolean;
