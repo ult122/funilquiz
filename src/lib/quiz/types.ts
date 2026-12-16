@@ -77,9 +77,10 @@ export interface WelcomeScreenConfig {
 
 export interface QuizCanvasBlock {
   id: string;
-  type: "title" | "text" | "image" | "video" | "table" | "divider" | "alert" | "arguments" | "testimonial" | "faq";
+  type: "title" | "text" | "image" | "video" | "audio" | "button" | "table" | "divider" | "alert" | "arguments" | "testimonial" | "faq";
   content: string;
   imageUrl?: string;
+  url?: string;
   tableHeaders?: string[];
   tableRows?: string[][];
 }

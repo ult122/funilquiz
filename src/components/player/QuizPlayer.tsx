@@ -987,6 +987,12 @@ export function QuizPlayer({
                         if (block.type === "text") return <p key={block.id} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content, answerVariables)}</p>;
                         if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem do quiz"} className="mx-auto max-h-56 w-full rounded-xl object-cover" autoPlay /> : null;
                         if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo do quiz" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
+                        if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
+                        if (block.type === "button") {
+                          const label = interpolateAnswerVariables(block.content || "Saiba mais", answerVariables);
+                          const style = { backgroundColor: theme.buttonColor, color: theme.buttonTextColor };
+                          return /^https?:\/\//i.test(block.url ?? "") ? <a key={block.id} href={block.url} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold" style={style}>{label}</a> : <span key={block.id} className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold opacity-60" style={style}>{label}</span>;
+                        }
                         if (block.type === "divider") return <hr key={block.id} className="border-slate-200" />;
                         if (block.type === "alert") return <div key={block.id} className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm text-amber-950">{interpolateAnswerVariables(block.content, answerVariables)}</div>;
                         if (block.type === "arguments") return <ul key={block.id} className="space-y-2 text-left text-sm text-slate-700">{block.content.split("\n").filter(Boolean).map((line, index) => <li key={index} className="rounded-xl border p-3" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(line, answerVariables)}</li>)}</ul>;
@@ -1199,6 +1205,12 @@ export function QuizPlayer({
                     if (block.type === "text") return <p key={block.id} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content, answerVariables)}</p>;
                     if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem"} className="mx-auto max-h-72 w-full rounded-xl object-cover" /> : null;
                     if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
+                    if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
+                    if (block.type === "button") {
+                      const label = interpolateAnswerVariables(block.content || "Saiba mais", answerVariables);
+                      const style = { backgroundColor: theme.buttonColor, color: theme.buttonTextColor };
+                      return /^https?:\/\//i.test(block.url ?? "") ? <a key={block.id} href={block.url} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold" style={style}>{label}</a> : <span key={block.id} className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold opacity-60" style={style}>{label}</span>;
+                    }
                     if (block.type === "divider") return <hr key={block.id} className="border-slate-200" />;
                     if (block.type === "alert") return <div key={block.id} className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm text-amber-950">{interpolateAnswerVariables(block.content, answerVariables)}</div>;
                     if (block.type === "arguments") return <ul key={block.id} className="space-y-2 text-left text-sm">{block.content.split("\n").filter(Boolean).map((line, index) => <li key={index} className="rounded-xl border p-3" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(line, answerVariables)}</li>)}</ul>;
