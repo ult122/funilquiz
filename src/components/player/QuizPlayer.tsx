@@ -106,6 +106,7 @@ function TimedCanvasLoadingBlock({ block, color, onComplete }: { block: QuizCanv
     }, 50);
     return () => window.clearInterval(interval);
   }, [block.id, duration, onComplete]);
+  if (progress >= 100 && block.hideAfterLoading) return null;
   return <BreakdownLoadingIndicator color={color} progress={progress} style={block.loadingIndicatorStyle} />;
 }
 
