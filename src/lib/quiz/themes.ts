@@ -13,6 +13,7 @@ export const DEFAULT_THEME_CONFIG: QuizThemeConfig = {
   surfaceColor: "#ffffff",
   textColor: "#0f172a",
   mutedTextColor: "#64748b",
+  autoTextContrast: false,
   buttonColor: "#2563eb",
   buttonTextColor: "#ffffff",
   accentColor: "#3b82f6",

@@ -22,6 +22,17 @@ import { QuizMedia } from "@/components/media/QuizMedia";
 import { ImageUploadField } from "@/components/editor/ImageUploadField";
 
 type BlockType = QuizCanvasBlock["type"];
+
+function getAutoTextColors(background: string) {
+  const match = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(background);
+  if (!match) return { textColor: "#111827", mutedTextColor: "#4b5563" };
+  const channels = match.slice(1).map((value) => Number.parseInt(value, 16) / 255).map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  const luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  return luminance < 0.4
+    ? { textColor: "#ffffff", mutedTextColor: "#d1d5db" }
+    : { textColor: "#111827", mutedTextColor: "#4b5563" };
+}
+
 const PALETTE: { type: BlockType; label: string; description: string; icon: typeof Type }[] = [
   { type: "title", label: "Título", description: "Título principal", icon: Heading },
   { type: "text", label: "Texto", description: "Parágrafo ou chamada", icon: Type },
@@ -208,6 +219,27 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
     setFullBleed(enabled);
     setSettings((current) => ({ ...current, welcome: { ...current.welcome, hideContentCard: enabled } }));
     setQuestions((current) => current.map((question) => ({ ...question, appearance_config: { ...question.appearance_config, hideContentCard: enabled } })));
+    if (theme.autoTextContrast) {
+      setTheme((current) => ({ ...current, ...getAutoTextColors(enabled ? current.backgroundColor : current.surfaceColor) }));
+    }
+    setSaveState("dirty");
+  }
+
+  function setBackgroundColor(color: string) {
+    setTheme((current) => ({
+      ...current,
+      backgroundColor: color,
+      ...(current.autoTextContrast ? getAutoTextColors(fullBleed ? color : current.surfaceColor) : {}),
+    }));
+    setSaveState("dirty");
+  }
+
+  function setAutoTextContrast(enabled: boolean) {
+    setTheme((current) => ({
+      ...current,
+      autoTextContrast: enabled,
+      ...(enabled ? getAutoTextColors(fullBleed ? current.backgroundColor : current.surfaceColor) : {}),
+    }));
     setSaveState("dirty");
   }
 
@@ -281,8 +313,8 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
                     <div className="space-y-2">
                       {blocks.map((block) => (
                         <SortableCanvasBlock key={block.id} block={block} selected={block.id === selectedId} onSelect={() => setSelectedId(block.id)}>
-                          {block.type === "title" && <h2 className="whitespace-pre-wrap text-center text-2xl font-bold leading-tight text-slate-900">{block.content || "Seu título"}</h2>}
-                          {block.type === "text" && <p className="whitespace-pre-wrap text-center text-sm leading-6 text-slate-600">{block.content || "Seu texto"}</p>}
+                          {block.type === "title" && <h2 style={{ color: theme.textColor }} className="whitespace-pre-wrap text-center text-2xl font-bold leading-tight">{block.content || "Seu título"}</h2>}
+                          {block.type === "text" && <p style={{ color: theme.mutedTextColor }} className="whitespace-pre-wrap text-center text-sm leading-6">{block.content || "Seu texto"}</p>}
                           {block.type === "image" && (block.imageUrl ? <QuizMedia url={block.imageUrl} alt={block.content || "Imagem do quiz"} className="mx-auto max-h-64 w-full rounded-xl object-cover" /> : <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-500"><ImageIcon className="mr-2 h-4 w-4" />Adicione o endereço da imagem</div>)}
                           {block.type === "video" && (block.content ? <QuizMedia url={block.content} alt="Vídeo do quiz" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : <div className="flex aspect-video items-center justify-center rounded-xl bg-slate-900 text-sm text-white"><Video className="mr-2 h-4 w-4" />Adicione o endereço do vídeo</div>)}
                           {block.type === "audio" && (block.content ? <audio controls src={block.content} className="w-full" /> : <div className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">Adicione o endereço do áudio</div>)}
@@ -310,8 +342,9 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
             <section className="mb-6 border-b border-slate-200 pb-5">
               <h2 className="text-sm font-bold">Fundo geral</h2>
               <p className="mt-1 text-xs leading-5 text-slate-500">A cor aparece atrás de todos os quadros do quiz.</p>
-              <label className="mt-3 flex min-h-10 items-center gap-3 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700">Cor de fundo<input aria-label="Cor de fundo geral do quiz" type="color" value={theme.backgroundColor} onChange={(event) => { setTheme((current) => ({ ...current, backgroundColor: event.target.value })); setSaveState("dirty"); }} className="ml-auto h-8 w-12 cursor-pointer rounded border-0 bg-transparent p-0" /></label>
-              <div className="mt-3 flex flex-wrap gap-2" aria-label="Cores de fundo sugeridas">{["#f8fafc", "#fff7ed", "#eff6ff", "#f5f3ff", "#ecfdf5", "#111827"].map((color) => <button key={color} type="button" onClick={() => { setTheme((current) => ({ ...current, backgroundColor: color })); setSaveState("dirty"); }} aria-label={`Usar fundo ${color}`} title={color} className="h-7 w-7 rounded-full border border-slate-300 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" style={{ backgroundColor: color }} />)}</div>
+              <label className="mt-3 flex min-h-10 items-center gap-3 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700">Cor de fundo<input aria-label="Cor de fundo geral do quiz" type="color" value={theme.backgroundColor} onChange={(event) => setBackgroundColor(event.target.value)} className="ml-auto h-8 w-12 cursor-pointer rounded border-0 bg-transparent p-0" /></label>
+              <div className="mt-3 flex flex-wrap gap-2" aria-label="Cores de fundo sugeridas">{["#f8fafc", "#fff7ed", "#eff6ff", "#f5f3ff", "#ecfdf5", "#111827"].map((color) => <button key={color} type="button" onClick={() => setBackgroundColor(color)} aria-label={`Usar fundo ${color}`} title={color} className="h-7 w-7 rounded-full border border-slate-300 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" style={{ backgroundColor: color }} />)}</div>
+              <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700"><input type="checkbox" checked={Boolean(theme.autoTextContrast)} onChange={(event) => setAutoTextContrast(event.target.checked)} className="mt-0.5 h-4 w-4 accent-sky-600" /><span><span className="block font-semibold">Inverter texto automaticamente</span><span className="text-slate-500">Texto claro em fundo escuro e texto escuro em fundo claro.</span></span></label>
               <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700"><input type="checkbox" checked={fullBleed} onChange={(event) => setFullBleedMode(event.target.checked)} className="mt-0.5 h-4 w-4 accent-sky-600" /><span><span className="block font-semibold">Pintar tudo, sem cartão branco</span><span className="text-slate-500">O fundo passa também por trás dos elementos em todos os quadros.</span></span></label>
             </section>
             {selected ? <>

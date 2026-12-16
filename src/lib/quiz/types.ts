@@ -21,6 +21,7 @@ export interface QuizThemeConfig {
   surfaceColor: string;
   textColor: string;
   mutedTextColor: string;
+  autoTextContrast?: boolean;
   buttonColor: string;
   buttonTextColor: string;
   accentColor: string;
