@@ -109,15 +109,25 @@ function SortableFlowItem({ id, children }: { id: string; children: React.ReactN
 
 export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQuiz: QuizRecord; initialQuestions: QuizQuestion[] }) {
   const initialSettings = React.useMemo(() => mergeSettingsConfig(initialQuiz.settings_config), [initialQuiz.settings_config]);
-  const [settings, setSettings] = React.useState(initialSettings);
+  const legacyFullBleed = Boolean(initialSettings.welcome.hideContentCard)
+    && initialQuestions.every((question) => question.appearance_config.hideContentCard === true);
+  const initialFullBleed = legacyFullBleed
+    && initialSettings.breakdowns.every((screen) => (screen.hideContentCard ?? legacyFullBleed) === true)
+    && (initialSettings.ending.hideContentCard ?? legacyFullBleed)
+    && (initialSettings.report.hideContentCard ?? legacyFullBleed);
+  const [settings, setSettings] = React.useState(() => ({
+    ...initialSettings,
+    breakdowns: initialSettings.breakdowns.map((screen) => ({ ...screen, hideContentCard: screen.hideContentCard ?? legacyFullBleed })),
+    ending: { ...initialSettings.ending, hideContentCard: initialSettings.ending.hideContentCard ?? legacyFullBleed },
+    report: { ...initialSettings.report, hideContentCard: initialSettings.report.hideContentCard ?? legacyFullBleed },
+  }));
   const [theme, setTheme] = React.useState<QuizThemeConfig>(() => {
-    const isFullBleed = Boolean(initialSettings.welcome.hideContentCard) && initialQuestions.every((question) => question.appearance_config.hideContentCard === true);
     return initialQuiz.theme_config.autoTextContrast
-      ? { ...initialQuiz.theme_config, ...getAutoContrastColors(isFullBleed ? initialQuiz.theme_config.backgroundColor : initialQuiz.theme_config.surfaceColor) }
+      ? { ...initialQuiz.theme_config, ...getAutoContrastColors(initialFullBleed ? initialQuiz.theme_config.backgroundColor : initialQuiz.theme_config.surfaceColor) }
       : initialQuiz.theme_config;
   });
   const [questions, setQuestions] = React.useState(initialQuestions);
-  const [fullBleed, setFullBleed] = React.useState(() => Boolean(initialSettings.welcome.hideContentCard) && initialQuestions.every((question) => question.appearance_config.hideContentCard === true));
+  const [fullBleed, setFullBleed] = React.useState(initialFullBleed);
   const [activeStep, setActiveStep] = React.useState("welcome");
   const [questionType, setQuestionType] = React.useState<QuestionType>("single_choice");
   const [blocksByStep, setBlocksByStep] = React.useState<Record<string, QuizCanvasBlock[]>>(() => {
@@ -369,6 +379,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
       description: "",
       imageUrl: null,
       buttonText: "Continuar",
+      hideContentCard: fullBleed,
       afterQuestionId: selectedBreakdown?.afterQuestionId ?? activeQuestion?.id ?? questions.at(-1)?.id ?? null,
     };
     setSettings((current) => ({ ...current, breakdowns: [...current.breakdowns, screen] }));
@@ -403,7 +414,13 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
 
   function setFullBleedMode(enabled: boolean) {
     setFullBleed(enabled);
-    setSettings((current) => ({ ...current, welcome: { ...current.welcome, hideContentCard: enabled } }));
+    setSettings((current) => ({
+      ...current,
+      welcome: { ...current.welcome, hideContentCard: enabled },
+      ending: { ...current.ending, hideContentCard: enabled },
+      report: { ...current.report, hideContentCard: enabled },
+      breakdowns: current.breakdowns.map((screen) => ({ ...screen, hideContentCard: enabled })),
+    }));
     setQuestions((current) => current.map((question) => ({ ...question, appearance_config: { ...question.appearance_config, hideContentCard: enabled } })));
     if (theme.autoTextContrast) {
       setTheme((current) => ({ ...current, ...getAutoContrastColors(enabled ? current.backgroundColor : current.surfaceColor) }));
