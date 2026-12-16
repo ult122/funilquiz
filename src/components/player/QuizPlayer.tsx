@@ -1157,13 +1157,14 @@ export function QuizPlayer({
                       return <div key={block.id} className="overflow-x-auto rounded-xl"><table className="w-full border-collapse text-left text-sm"><thead><tr>{(block.tableHeaders ?? []).map((cell, index) => <th key={index} className="border px-3 py-2 font-semibold" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(cell, answerVariables)}</th>)}</tr></thead><tbody>{(block.tableRows ?? []).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, columnIndex) => <td key={columnIndex} className="border px-3 py-2" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(cell, answerVariables)}</td>)}</tr>)}</tbody></table></div>;
                     })}
                     {getBreakdownContentOrder(currentBreakdown).map((key) => {
-                    if (key === "title") return (
-                      <h1 key={key} className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`} style={{ color: currentBreakdown.titleColor ?? theme.textColor }}>
+                    if (key === "title") {
+                      if (!currentBreakdown.titleHtml && !currentBreakdown.title.trim()) return null;
+                      return <h1 key={key} className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`} style={{ color: currentBreakdown.titleColor ?? theme.textColor }}>
                         {currentBreakdown.titleHtml ? (
                           <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(currentBreakdown.titleHtml, answerVariables)) }} />
-                        ) : interpolateAnswerVariables(currentBreakdown.title || "Breaking down", answerVariables)}
-                      </h1>
-                    );
+                        ) : interpolateAnswerVariables(currentBreakdown.title, answerVariables)}
+                      </h1>;
+                    }
                     if (key.startsWith("columns:")) {
                       const block = currentBreakdown.columnBlocks?.find((item) => `columns:${item.id}` === key);
                       return block ? <QuizContentColumns key={key} block={block} mutedTextColor={theme.mutedTextColor} textClassName={textSizes.description} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} autoPlayVideos /> : null;
