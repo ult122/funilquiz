@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { arrayMove } from "@dnd-kit/sortable";
 import {
   ArrowLeft,
@@ -57,6 +58,7 @@ export function QuizEditor({
   canViewParticipants?: boolean;
   canManageDomains?: boolean;
 }) {
+  const router = useRouter();
   const initialState: EditorSnapshot = {
     title: initialQuiz.title,
     slug: initialQuiz.slug,
@@ -252,6 +254,12 @@ export function QuizEditor({
     },
     [initialQuiz.id]
   );
+
+  const openVisualEditor = React.useCallback(async () => {
+    if (await saveDraft(present)) {
+      router.push(`/quizzes/${initialQuiz.id}/visual`);
+    }
+  }, [initialQuiz.id, present, router, saveDraft]);
 
   React.useEffect(() => {
     if (isFirstRender.current) {
@@ -689,6 +697,15 @@ export function QuizEditor({
               Tela cheia
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => void openVisualEditor()}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-4 text-xs font-semibold text-sky-800 transition-colors hover:bg-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+          >
+            <PanelsTopLeft className="h-3.5 w-3.5" />
+            Arrastar e soltar
+          </button>
 
           <div className="hidden items-center gap-1 border-r border-[#e5e5ea] pr-2 sm:flex">
             <button
