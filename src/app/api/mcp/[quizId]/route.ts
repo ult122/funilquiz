@@ -67,7 +67,7 @@ const tools = [
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   {
-    name: "apply_quiz_design_v2",
+    name: "apply_quiz_design",
     description: "Save a complete visual design to the current quiz draft. This version explicitly accepts a top-level breakdowns array for Breaking Down screens, including rich text, colors, images, and position after a question. Use the user's supplied questions and images, and leave the quiz unpublished for review. This replaces the draft's question list and replaces existing breakdown screens only when breakdowns is provided.",
     inputSchema: {
       type: "object",
@@ -233,7 +233,7 @@ async function runTool(name: string, args: unknown, userId: string, quizId: stri
     const { data } = supabase.storage.from("quiz-assets").getPublicUrl(path);
     return { imageUrl: data.publicUrl, filename: parsed.data.filename, contentType: parsed.data.contentType };
   }
-  if (name === "apply_quiz_design_v2" || name === "apply_quiz_design") {
+  if (name === "apply_quiz_design") {
     const parsed = applyQuizDesignSchema.safeParse(args);
     if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "O design enviado não corresponde às opções do construtor.");
     return applyQuizDesign(quizId, userId, parsed.data);
@@ -267,7 +267,7 @@ export async function POST(request: Request, context: { params: Promise<{ quizId
       protocolVersion: "2025-03-26",
       capabilities: { tools: {} },
       serverInfo: { name: "quiz-construtor", title: "Quiz Construtor", version: "1.0.0" },
-      instructions: "Use get_quiz_design_options e get_quiz_draft antes de aplicar um design. Use apply_quiz_design_v2 para salvar perguntas, design e a lista opcional breakdowns na mesma operação. Alternativamente, use create_breakdown para acrescentar uma tela sem substituir perguntas; ela aceita texto rico, cores, imagem, posição depois de uma pergunta e botão Continuar. Nunca publique o quiz.",
+      instructions: "Use get_quiz_design_options e get_quiz_draft antes de aplicar um design. Use apply_quiz_design para salvar perguntas, design e a lista opcional breakdowns na mesma operação. Nunca publique o quiz.",
     });
   }
   if (body.method === "ping") return jsonRpc(body.id, {});
@@ -277,7 +277,7 @@ export async function POST(request: Request, context: { params: Promise<{ quizId
   if (body.method === "tools/call") {
     const toolName = body.params?.name;
     const args = body.params?.arguments ?? {};
-    const writeTools = ["upload_quiz_image", "apply_quiz_design_v2", "create_breakdown"];
+    const writeTools = ["upload_quiz_image", "apply_quiz_design", "create_breakdown"];
     if (typeof toolName !== "string" || !tools.some((tool) => tool.name === toolName)) return jsonRpcError(body.id, -32602, "Unknown tool.");
     const requiredScope = writeTools.includes(toolName) ? "quiz:write" : "quiz:read";
     if (!claims.scope.split(/\s+/).includes(requiredScope)) return jsonRpcError(body.id, -32001, "The authorization does not include the required scope.");
