@@ -15,17 +15,23 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowLeft, Check, GripVertical, Heading, Image as ImageIcon, Loader2, PanelsTopLeft, Plus, Rows3, Save, SeparatorHorizontal, Type, Trash2 } from "lucide-react";
-import type { QuizCanvasBlock, QuizRecord } from "@/lib/quiz/types";
+import { ArrowLeft, BadgeAlert, Check, Eye, GripVertical, Heading, Image as ImageIcon, Loader2, MessageCircle, PanelsTopLeft, Plus, Rows3, Save, SeparatorHorizontal, ShieldQuestion, ThumbsUp, Type, Trash2, Video } from "lucide-react";
+import { QUESTION_TYPE_META, type QuestionType, type QuizCanvasBlock, type QuizQuestion, type QuizRecord } from "@/lib/quiz/types";
 import { mergeSettingsConfig } from "@/lib/quiz/themes";
 import { QuizMedia } from "@/components/media/QuizMedia";
+import { ImageUploadField } from "@/components/editor/ImageUploadField";
 
 type BlockType = QuizCanvasBlock["type"];
 const PALETTE: { type: BlockType; label: string; description: string; icon: typeof Type }[] = [
   { type: "title", label: "Título", description: "Título principal", icon: Heading },
   { type: "text", label: "Texto", description: "Parágrafo ou chamada", icon: Type },
   { type: "image", label: "Imagem", description: "Foto, produto ou banner", icon: ImageIcon },
+  { type: "video", label: "Vídeo", description: "Apresentação ou demonstração", icon: Video },
   { type: "table", label: "Tabela", description: "Compare opções e dados", icon: Rows3 },
+  { type: "alert", label: "Aviso", description: "Destaque uma informação", icon: BadgeAlert },
+  { type: "arguments", label: "Argumentos", description: "Benefícios em destaque", icon: ThumbsUp },
+  { type: "testimonial", label: "Depoimento", description: "Prova social de cliente", icon: MessageCircle },
+  { type: "faq", label: "Pergunta frequente", description: "Pergunta e resposta", icon: ShieldQuestion },
   { type: "divider", label: "Divisor", description: "Separador visual", icon: SeparatorHorizontal },
 ];
 
@@ -34,7 +40,12 @@ function createBlock(type: BlockType): QuizCanvasBlock {
   if (type === "title") return { id, type, content: "Novo título" };
   if (type === "text") return { id, type, content: "Escreva seu texto aqui." };
   if (type === "image") return { id, type, content: "", imageUrl: "" };
+  if (type === "video") return { id, type, content: "" };
   if (type === "table") return { id, type, content: "", tableHeaders: ["Item", "Descrição"], tableRows: [["Benefício", "Detalhe"]] };
+  if (type === "alert") return { id, type, content: "Informação importante" };
+  if (type === "arguments") return { id, type, content: "Benefício principal\nOutro benefício\nMais um diferencial" };
+  if (type === "testimonial") return { id, type, content: "“Conte aqui o que o cliente achou.”\nNome do cliente" };
+  if (type === "faq") return { id, type, content: "Sua pergunta?\nEscreva a resposta aqui." };
   return { id, type, content: "" };
 }
 
@@ -58,7 +69,7 @@ function SortableCanvasBlock({ block, selected, onSelect, children }: { block: Q
       className={`group relative cursor-pointer rounded-xl border-2 p-3 transition-colors ${selected ? "border-sky-500 bg-sky-50/40" : "border-transparent hover:border-slate-200"} ${isDragging ? "z-10 opacity-60 shadow-xl" : ""}`}>
       <button type="button" {...attributes} {...listeners} onClick={(event) => event.stopPropagation()} aria-label="Arrastar bloco" className="absolute -left-3 top-1/2 z-10 flex h-8 w-7 -translate-y-1/2 touch-none items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 opacity-0 shadow-sm transition group-hover:opacity-100 focus:opacity-100"><GripVertical className="h-4 w-4" /></button>
       {children}
-      {selected && <span className="absolute -top-2.5 left-3 rounded bg-sky-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">{block.type === "title" ? "Título" : block.type === "text" ? "Texto" : block.type === "image" ? "Imagem" : block.type === "table" ? "Tabela" : "Divisor"}</span>}
+      {selected && <span className="absolute -top-2.5 left-3 rounded bg-sky-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">{PALETTE.find((item) => item.type === block.type)?.label ?? "Bloco"}</span>}
     </div>
   );
 }
@@ -68,30 +79,43 @@ function DropCanvas({ children }: { children: React.ReactNode }) {
   return <div ref={setNodeRef} className={`min-h-[580px] rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_18px_60px_-32px_rgba(15,23,42,.32)] transition sm:p-9 ${isOver ? "ring-4 ring-sky-300/70" : ""}`}>{children}</div>;
 }
 
-export function VisualQuizEditor({ initialQuiz, questionCount }: { initialQuiz: QuizRecord; questionCount: number }) {
+export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQuiz: QuizRecord; initialQuestions: QuizQuestion[] }) {
   const initialSettings = React.useMemo(() => mergeSettingsConfig(initialQuiz.settings_config), [initialQuiz.settings_config]);
   const [settings, setSettings] = React.useState(initialSettings);
-  const [blocks, setBlocks] = React.useState<QuizCanvasBlock[]>(() => {
-    if (Array.isArray(initialSettings.welcome.canvasBlocks)) return initialSettings.welcome.canvasBlocks;
+  const [questions, setQuestions] = React.useState(initialQuestions);
+  const [activeStep, setActiveStep] = React.useState("welcome");
+  const [questionType, setQuestionType] = React.useState<QuestionType>("single_choice");
+  const [blocksByStep, setBlocksByStep] = React.useState<Record<string, QuizCanvasBlock[]>>(() => {
+    if (Array.isArray(initialSettings.welcome.canvasBlocks)) return { welcome: initialSettings.welcome.canvasBlocks, ...Object.fromEntries(initialQuestions.map((question) => [question.id, question.appearance_config.canvasBlocks ?? []])) };
     const defaults: QuizCanvasBlock[] = [
       { id: "welcome-title", type: "title", content: initialSettings.welcome.title },
       { id: "welcome-text", type: "text", content: initialSettings.welcome.description },
     ];
     if (initialSettings.welcome.imageUrl) defaults.push({ id: "welcome-image", type: "image", content: "", imageUrl: initialSettings.welcome.imageUrl });
-    return defaults;
+    return { welcome: defaults, ...Object.fromEntries(initialQuestions.map((question) => [question.id, question.appearance_config.canvasBlocks ?? []])) };
   });
+  const blocks = blocksByStep[activeStep] ?? [];
+  const activeQuestion = questions.find((question) => question.id === activeStep) ?? null;
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [saveState, setSaveState] = React.useState<"saved" | "dirty" | "saving" | "error">("saved");
   const [message, setMessage] = React.useState<string | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 7 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const selected = blocks.find((block) => block.id === selectedId) ?? null;
 
+  function updateBlocks(updater: (current: QuizCanvasBlock[]) => QuizCanvasBlock[]) {
+    setBlocksByStep((current) => ({ ...current, [activeStep]: updater(current[activeStep] ?? []) }));
+    setSaveState("dirty");
+  }
+
   const addBlock = React.useCallback((type: BlockType, index = blocks.length) => {
     const next = createBlock(type);
-    setBlocks((current) => [...current.slice(0, index), next, ...current.slice(index)]);
+    setBlocksByStep((current) => {
+      const currentBlocks = current[activeStep] ?? [];
+      return { ...current, [activeStep]: [...currentBlocks.slice(0, index), next, ...currentBlocks.slice(index)] };
+    });
     setSelectedId(next.id);
     setSaveState("dirty");
-  }, [blocks.length]);
+  }, [activeStep, blocks.length]);
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
@@ -106,53 +130,101 @@ export function VisualQuizEditor({ initialQuiz, questionCount }: { initialQuiz: 
     const from = blocks.findIndex((block) => block.id === String(active.id));
     const to = blocks.findIndex((block) => block.id === String(over.id));
     if (from >= 0 && to >= 0) {
-      setBlocks((current) => arrayMove(current, from, to));
-      setSaveState("dirty");
+      updateBlocks((current) => arrayMove(current, from, to));
     }
   }
 
   function updateSelected(patch: Partial<QuizCanvasBlock>) {
     if (!selected) return;
-    setBlocks((current) => current.map((block) => block.id === selected.id ? { ...block, ...patch } : block));
-    setSaveState("dirty");
+    updateBlocks((current) => current.map((block) => block.id === selected.id ? { ...block, ...patch } : block));
   }
 
-  async function save() {
+  async function save(): Promise<boolean> {
     setSaveState("saving");
     setMessage(null);
-    const nextSettings = { ...settings, welcome: { ...settings.welcome, canvasBlocks: blocks } };
+    const nextSettings = { ...settings, welcome: { ...settings.welcome, canvasBlocks: blocksByStep.welcome ?? [] } };
+    const nextQuestions = questions.map((question) => ({ ...question, appearance_config: { ...question.appearance_config, canvasBlocks: blocksByStep[question.id] ?? [] } }));
     try {
       const response = await fetch(`/api/quizzes/${initialQuiz.id}`, {
         method: "PATCH", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ settings_config: nextSettings }),
+        body: JSON.stringify({ settings_config: nextSettings, questions: nextQuestions }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Não foi possível salvar o editor.");
       setSettings(nextSettings);
       setSaveState("saved");
       setMessage("Alterações salvas.");
+      return true;
     } catch (error) {
       setSaveState("error");
       setMessage(error instanceof Error ? error.message : "Falha ao salvar.");
+      return false;
     }
   }
 
   function removeSelected() {
     if (!selected) return;
     const remaining = blocks.filter((block) => block.id !== selected.id);
-    setBlocks(remaining);
+    updateBlocks(() => remaining);
     setSelectedId(remaining[0]?.id ?? null);
     setSaveState("dirty");
   }
 
   const selectedPaletteItem = selected ? PALETTE.find((item) => item.type === selected.type) : null;
 
+  function addQuestion() {
+    const id = crypto.randomUUID();
+    const hasOptions = QUESTION_TYPE_META[questionType].hasOptions;
+    const newQuestion: QuizQuestion = {
+      id,
+      quiz_id: initialQuiz.id,
+      position: questions.length,
+      type: questionType,
+      title: "Escreva sua pergunta",
+      description: null,
+      required: true,
+      media_url: null,
+      validation_config: {},
+      appearance_config: {},
+      behavior_config: {},
+      options: hasOptions ? ["Opção 1", "Opção 2"].map((label, position) => ({
+        id: crypto.randomUUID(), question_id: id, position, label, value: label, image_url: null, score: 0, next_question_id: null,
+      })) : [],
+    };
+    setQuestions((current) => [...current, newQuestion]);
+    setBlocksByStep((current) => ({ ...current, [id]: [] }));
+    setActiveStep(id);
+    setSelectedId(null);
+    setSaveState("dirty");
+  }
+
+  function updateActiveQuestion(updater: (question: QuizQuestion) => QuizQuestion) {
+    if (!activeQuestion) return;
+    setQuestions((current) => current.map((question) => question.id === activeQuestion.id ? updater(question) : question));
+    setSaveState("dirty");
+  }
+
+  function removeActiveQuestion() {
+    if (!activeQuestion) return;
+    setQuestions((current) => current.filter((question) => question.id !== activeQuestion.id));
+    setBlocksByStep((current) => { const next = { ...current }; delete next[activeQuestion.id]; return next; });
+    setActiveStep("welcome");
+    setSaveState("dirty");
+  }
+
+  async function openPreview() {
+    const preview = window.open("about:blank", "_blank");
+    if (!preview) return;
+    if (await save()) preview.location.href = `/q/${initialQuiz.slug}?preview=1`;
+    else preview.close();
+  }
+
   return (
     <main className="flex min-h-screen flex-col bg-[#f1f3f6] text-slate-900">
       <header className="z-20 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/dashboard" aria-label="Voltar ao painel" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"><ArrowLeft className="h-5 w-5" /></Link>
-          <div className="min-w-0"><p className="truncate text-sm font-semibold">{initialQuiz.title}</p><p className="text-xs text-slate-500">Editor visual · Tela de abertura</p></div>
+          <div className="min-w-0"><p className="truncate text-sm font-semibold">{initialQuiz.title}</p><p className="text-xs text-slate-500">Editor visual · {activeStep === "welcome" ? "Abertura" : `Pergunta ${questions.findIndex((question) => question.id === activeStep) + 1}`}</p></div>
         </div>
         <div className="flex items-center gap-2">
           <span className={`hidden items-center gap-1.5 text-xs sm:inline-flex ${saveState === "error" ? "text-rose-600" : "text-slate-500"}`} aria-live="polite">
@@ -160,6 +232,7 @@ export function VisualQuizEditor({ initialQuiz, questionCount }: { initialQuiz: 
             {saveState === "saving" ? "Salvando" : saveState === "saved" ? "Salvo" : saveState === "error" ? "Erro ao salvar" : "Alterações não salvas"}
           </span>
           <Link href={`/quizzes/${initialQuiz.id}/edit`} className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">Editar perguntas</Link>
+          <button type="button" onClick={() => void openPreview()} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"><Eye className="h-4 w-4" />Prévia</button>
           <button type="button" onClick={() => void save()} disabled={saveState === "saving"} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 disabled:opacity-50"><Save className="h-4 w-4" />Salvar</button>
         </div>
       </header>
@@ -173,8 +246,17 @@ export function VisualQuizEditor({ initialQuiz, questionCount }: { initialQuiz: 
             </div>
             <section className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-3">
               <p className="text-xs font-semibold text-slate-800">Sua página</p>
-              <p className="mt-1 text-xs text-slate-500">Tela de abertura</p>
+              <p className="mt-1 text-xs text-slate-500">{activeStep === "welcome" ? "Tela de abertura" : `Quadro ${questions.findIndex((question) => question.id === activeStep) + 1}`}</p>
               <p className="mt-3 text-xs text-slate-500">{blocks.length} {blocks.length === 1 ? "bloco" : "blocos"} · botão de início incluído</p>
+            </section>
+            <section className="mt-6">
+              <div className="mb-2 flex items-center justify-between"><h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">Quadros</h2><span className="text-xs text-slate-400">{questions.length + 1}</span></div>
+              <div className="space-y-1">
+                <button type="button" onClick={() => { setActiveStep("welcome"); setSelectedId(null); }} className={`w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium ${activeStep === "welcome" ? "bg-sky-50 text-sky-800 ring-1 ring-sky-200" : "text-slate-600 hover:bg-slate-50"}`}>Abertura</button>
+                {questions.map((question, index) => <div key={question.id} className={`flex items-center gap-1 rounded-lg ${activeStep === question.id ? "bg-sky-50 ring-1 ring-sky-200" : "hover:bg-slate-50"}`}><button type="button" onClick={() => { setActiveStep(question.id); setSelectedId(null); }} className={`min-w-0 flex-1 truncate px-3 py-2.5 text-left text-xs ${activeStep === question.id ? "text-sky-800" : "text-slate-600"}`}><span className="mr-2 text-slate-400">{String(index + 1).padStart(2, "0")}</span>{question.title || "Pergunta sem título"}</button><div className="flex shrink-0 pr-1"><button type="button" disabled={index === 0} onClick={() => { setQuestions((current) => arrayMove(current, index, index - 1)); setSaveState("dirty"); }} aria-label={`Mover pergunta ${index + 1} para cima`} className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↑</button><button type="button" disabled={index === questions.length - 1} onClick={() => { setQuestions((current) => arrayMove(current, index, index + 1)); setSaveState("dirty"); }} aria-label={`Mover pergunta ${index + 1} para baixo`} className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↓</button></div></div>)}
+              </div>
+              <label className="mt-3 block text-xs font-medium text-slate-600">Tipo de pergunta<select value={questionType} onChange={(event) => setQuestionType(event.target.value as QuestionType)} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-sky-500">{(["single_choice", "multiple_choice", "image_choice", "image_question", "short_text", "long_text", "name", "email", "phone", "number", "date", "rating"] as QuestionType[]).map((type) => <option key={type} value={type}>{QUESTION_TYPE_META[type].label}</option>)}</select></label>
+              <button type="button" onClick={addQuestion} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-black"><Plus className="h-4 w-4" />Novo quadro de pergunta</button>
             </section>
 
         </aside>
@@ -189,15 +271,21 @@ export function VisualQuizEditor({ initialQuiz, questionCount }: { initialQuiz: 
                           {block.type === "title" && <h2 className="whitespace-pre-wrap text-center text-2xl font-bold leading-tight text-slate-900">{block.content || "Seu título"}</h2>}
                           {block.type === "text" && <p className="whitespace-pre-wrap text-center text-sm leading-6 text-slate-600">{block.content || "Seu texto"}</p>}
                           {block.type === "image" && (block.imageUrl ? <QuizMedia url={block.imageUrl} alt={block.content || "Imagem do quiz"} className="mx-auto max-h-64 w-full rounded-xl object-cover" /> : <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-500"><ImageIcon className="mr-2 h-4 w-4" />Adicione o endereço da imagem</div>)}
+                          {block.type === "video" && (block.content ? <QuizMedia url={block.content} alt="Vídeo do quiz" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : <div className="flex aspect-video items-center justify-center rounded-xl bg-slate-900 text-sm text-white"><Video className="mr-2 h-4 w-4" />Adicione o endereço do vídeo</div>)}
                           {block.type === "table" && <div className="overflow-x-auto"><table className="w-full border-collapse text-left text-xs"><thead><tr>{(block.tableHeaders ?? []).map((cell, index) => <th key={index} className="border border-slate-200 bg-slate-50 px-3 py-2 font-semibold">{cell}</th>)}</tr></thead><tbody>{(block.tableRows ?? []).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, columnIndex) => <td key={columnIndex} className="border border-slate-200 px-3 py-2">{cell}</td>)}</tr>)}</tbody></table></div>}
+                          {block.type === "alert" && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm text-amber-950"><BadgeAlert className="mr-2 inline h-4 w-4" />{block.content}</div>}
+                          {block.type === "arguments" && <ul className="space-y-2 text-left text-sm text-slate-700">{block.content.split("\n").filter(Boolean).map((line, index) => <li key={index} className="rounded-xl border border-slate-200 p-3">✓ {line}</li>)}</ul>}
+                          {block.type === "testimonial" && <blockquote className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700">{block.content}</blockquote>}
+                          {block.type === "faq" && <div className="rounded-xl border border-slate-200 p-4 text-left text-sm"><p className="font-semibold text-slate-900">{block.content.split("\n")[0]}</p><p className="mt-2 text-slate-600">{block.content.split("\n").slice(1).join(" ")}</p></div>}
                           {block.type === "divider" && <hr className="border-slate-200" />}
                         </SortableCanvasBlock>
                       ))}
                       {blocks.length === 0 && <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-500"><PanelsTopLeft className="mb-3 h-7 w-7 text-slate-400" />Arraste seu primeiro bloco para cá</div>}
                     </div>
                   </SortableContext>
+                  {activeQuestion && <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm"><p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-sky-700">Pergunta {questions.findIndex((question) => question.id === activeQuestion.id) + 1}</p><h2 className="text-lg font-bold text-slate-900">{activeQuestion.title}</h2>{activeQuestion.description && <p className="mt-2 text-sm text-slate-500">{activeQuestion.description}</p>}{activeQuestion.type === "image_choice" ? <div className="mt-4 grid grid-cols-2 gap-2">{activeQuestion.options.map((option) => <div key={option.id} className="overflow-hidden rounded-xl border border-slate-200 text-center">{option.image_url ? <QuizMedia url={option.image_url} alt={option.label} className="h-28 w-full object-cover" /> : <div className="flex h-28 items-center justify-center bg-slate-50 text-xs text-slate-400">Imagem da opção</div>}<p className="p-2 text-xs font-medium">{option.label}</p></div>)}</div> : activeQuestion.options.length > 0 ? <div className="mt-4 space-y-2">{activeQuestion.options.map((option) => <div key={option.id} className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600">{option.label}</div>)}</div> : <div className="mt-4 rounded-xl border border-slate-200 px-3 py-3 text-sm text-slate-400">Campo de resposta do participante</div>}</div>}
                   <div className="mt-6 border-t border-slate-100 pt-5 text-center">
-                    {settings.welcome.showQuestionCount && <p className="mb-4 text-xs text-slate-400">{questionCount} {questionCount === 1 ? "pergunta" : "perguntas"} · respostas salvas automaticamente</p>}
+                    {activeStep === "welcome" && settings.welcome.showQuestionCount && <p className="mb-4 text-xs text-slate-400">{questions.length} {questions.length === 1 ? "pergunta" : "perguntas"} · respostas salvas automaticamente</p>}
                     <div className="rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white">{settings.welcome.buttonText || "Começar agora"}</div>
                   </div>
                 </DropCanvas>
@@ -206,14 +294,16 @@ export function VisualQuizEditor({ initialQuiz, questionCount }: { initialQuiz: 
           <aside className="border-t border-slate-200 bg-white p-4 lg:border-l lg:border-t-0 lg:p-5">
             {selected ? <>
               <div className="mb-4 flex items-center justify-between"><div><h2 className="text-sm font-bold">Editar bloco</h2><p className="mt-1 text-xs text-slate-500">{selectedPaletteItem?.label}</p></div><button type="button" onClick={removeSelected} aria-label="Remover bloco" className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button></div>
-              {(selected.type === "title" || selected.type === "text") && <label className="block text-xs font-semibold text-slate-700">{selected.type === "title" ? "Texto do título" : "Conteúdo"}<textarea value={selected.content} onChange={(event) => updateSelected({ content: event.target.value })} rows={selected.type === "title" ? 3 : 6} className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" /></label>}
-              {selected.type === "image" && <><label className="block text-xs font-semibold text-slate-700">Endereço da imagem<input type="url" value={selected.imageUrl ?? ""} onChange={(event) => updateSelected({ imageUrl: event.target.value })} placeholder="https://..." className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" /></label><label className="mt-4 block text-xs font-semibold text-slate-700">Texto alternativo<input value={selected.content} onChange={(event) => updateSelected({ content: event.target.value })} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" /></label></>}
+              {(["title", "text", "alert", "arguments", "testimonial", "faq"].includes(selected.type)) && <label className="block text-xs font-semibold text-slate-700">{selected.type === "title" ? "Texto do título" : "Conteúdo"}<textarea value={selected.content} onChange={(event) => updateSelected({ content: event.target.value })} rows={selected.type === "title" ? 3 : 6} className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" /></label>}
+              {selected.type === "image" && <><ImageUploadField quizId={initialQuiz.id} label="Imagem do bloco" value={selected.imageUrl} onChange={(url) => updateSelected({ imageUrl: url ?? "" })} /><label className="mt-4 block text-xs font-semibold text-slate-700">Texto alternativo<input value={selected.content} onChange={(event) => updateSelected({ content: event.target.value })} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" /></label></>}
+              {selected.type === "video" && <ImageUploadField quizId={initialQuiz.id} label="Vídeo MP4 ou WebM" value={selected.content || null} allowVideo onChange={(url) => updateSelected({ content: url ?? "" })} />}
               {selected.type === "table" && <div className="space-y-3"><p className="text-xs leading-5 text-slate-500">Use uma linha por registro e separe as colunas com |.</p><label className="block text-xs font-semibold text-slate-700">Tabela<textarea value={[selected.tableHeaders ?? [], ...(selected.tableRows ?? [])].map((row) => row.join(" | ")).join("\n")} onChange={(event) => { const rows = event.target.value.split("\n").map((row) => row.split("|").map((cell) => cell.trim())); updateSelected({ tableHeaders: rows[0] ?? [], tableRows: rows.slice(1) }); }} rows={8} className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-3 py-2.5 font-mono text-xs font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" /></label></div>}
               {selected.type === "divider" && <p className="text-sm leading-6 text-slate-600">Uma linha leve para separar seções da sua página.</p>}
             </> : <div className="rounded-xl border border-dashed border-slate-200 p-5 text-center text-sm text-slate-500">Selecione um bloco na página para editar.</div>}
-            <label className="mt-5 block text-xs font-semibold text-slate-700">Botão de início<input value={settings.welcome.buttonText} onChange={(event) => { setSettings((current) => ({ ...current, welcome: { ...current.welcome, buttonText: event.target.value } })); setSaveState("dirty"); }} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" /></label>
+            {activeQuestion && <section className="mt-6 border-t border-slate-200 pt-5"><div className="mb-4 flex items-center justify-between"><h2 className="text-sm font-bold">Configurar pergunta</h2><button type="button" onClick={removeActiveQuestion} aria-label="Excluir quadro" className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button></div><label className="block text-xs font-semibold text-slate-700">Enunciado<textarea value={activeQuestion.title} onChange={(event) => updateActiveQuestion((question) => ({ ...question, title: event.target.value }))} rows={3} className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" /></label><label className="mt-4 block text-xs font-semibold text-slate-700">Descrição<textarea value={activeQuestion.description ?? ""} onChange={(event) => updateActiveQuestion((question) => ({ ...question, description: event.target.value || null }))} rows={2} className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal outline-none focus:border-sky-500" /></label><label className="mt-4 block text-xs font-semibold text-slate-700">Tipo<select value={activeQuestion.type} onChange={(event) => updateActiveQuestion((question) => ({ ...question, type: event.target.value as QuestionType }))} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal">{(["single_choice", "multiple_choice", "image_choice", "image_question", "short_text", "long_text", "name", "email", "phone", "number", "date", "rating"] as QuestionType[]).map((type) => <option key={type} value={type}>{QUESTION_TYPE_META[type].label}</option>)}</select></label>{activeQuestion.options.map((option, index) => <div key={option.id} className="mt-4 rounded-xl border border-slate-200 p-3"><label className="block text-xs font-semibold text-slate-600">Alternativa {index + 1}<input value={option.label} onChange={(event) => updateActiveQuestion((question) => ({ ...question, options: question.options.map((item) => item.id === option.id ? { ...item, label: event.target.value, value: event.target.value } : item) }))} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" /></label>{(activeQuestion.type === "image_choice" || activeQuestion.type === "image_question") && <ImageUploadField quizId={initialQuiz.id} label={`Imagem da alternativa ${index + 1}`} value={option.image_url} onChange={(url) => updateActiveQuestion((question) => ({ ...question, options: question.options.map((item) => item.id === option.id ? { ...item, image_url: url } : item) }))} />}</div>)}{activeQuestion.options.length > 0 && <button type="button" onClick={() => updateActiveQuestion((question) => ({ ...question, options: [...question.options, { id: crypto.randomUUID(), question_id: question.id, position: question.options.length, label: `Opção ${question.options.length + 1}`, value: `opcao_${question.options.length + 1}`, image_url: null, score: 0, next_question_id: null }] }))} className="mt-3 min-h-10 w-full rounded-lg border border-dashed border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50">+ Adicionar alternativa</button>}</section>}
+            {activeStep === "welcome" && <label className="mt-5 block text-xs font-semibold text-slate-700">Botão de início<input value={settings.welcome.buttonText} onChange={(event) => { setSettings((current) => ({ ...current, welcome: { ...current.welcome, buttonText: event.target.value } })); setSaveState("dirty"); }} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" /></label>}
             {message && <p className={`mt-4 rounded-lg px-3 py-2 text-xs ${saveState === "error" ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`} role="status">{message}</p>}
-            <div className="mt-6 rounded-xl bg-sky-50 p-3 text-xs leading-5 text-sky-900">A composição salva aparece na tela de abertura do quiz. Use “Editar perguntas” para montar as etapas e alternativas.</div>
+            <div className="mt-6 rounded-xl bg-sky-50 p-3 text-xs leading-5 text-sky-900">Os blocos ficam nesta etapa do quiz. Arraste para organizar a ordem, selecione para editar e abra a prévia para testar a jornada completa.</div>
           </aside>
         </div>
       </DndContext>

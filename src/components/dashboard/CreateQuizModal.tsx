@@ -131,7 +131,7 @@ export function CreateQuizModal({
           </div>
         </fieldset>
 
-        {creationMode === "manual" ? <div>
+        {creationMode !== "ai" ? <div>
           <span className="block text-sm font-medium text-slate-700 mb-2">
             Escolha um modelo inicial
           </span>
@@ -175,15 +175,11 @@ export function CreateQuizModal({
               );
             })}
           </div>
-        </div> : creationMode === "ai" ? (
+          {creationMode === "visual" && <p className="mt-2 text-xs leading-5 text-slate-500">Você poderá reorganizar cada etapa e personalizar os blocos no editor visual.</p>}
+        </div> : (
           <div className="flex items-start gap-3 rounded-xl border border-violet-200 bg-violet-50/70 p-3.5 text-sm text-violet-950">
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
             <p className="text-xs leading-5">Você fornece as perguntas e as imagens à IA que já usa. Ela prepara a organização e o visual do quiz; depois você confere tudo no construtor antes de publicar.</p>
-          </div>
-        ) : (
-          <div className="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 text-sm text-sky-950">
-            <PanelsTopLeft className="mt-0.5 h-4 w-4 shrink-0" />
-            <p className="text-xs leading-5">Monte a tela de abertura em uma área visual: arraste blocos, organize a composição e ajuste cada elemento. Depois, continue no editor para configurar as perguntas.</p>
           </div>
         )}
 

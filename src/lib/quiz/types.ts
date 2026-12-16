@@ -77,7 +77,7 @@ export interface WelcomeScreenConfig {
 
 export interface QuizCanvasBlock {
   id: string;
-  type: "title" | "text" | "image" | "table" | "divider";
+  type: "title" | "text" | "image" | "video" | "table" | "divider" | "alert" | "arguments" | "testimonial" | "faq";
   content: string;
   imageUrl?: string;
   tableHeaders?: string[];
@@ -216,6 +216,7 @@ export interface QuestionAppearanceConfig {
   flowDetached?: boolean;
   /** Chave usada para referenciar a resposta em textos com {{variavel}}. */
   answerVariable?: string;
+  canvasBlocks?: QuizCanvasBlock[];
 }
 
 export interface QuestionBehaviorConfig {

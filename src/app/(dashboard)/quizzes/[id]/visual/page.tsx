@@ -10,5 +10,5 @@ export default async function VisualQuizPage({ params }: { params: Promise<{ id:
   const data = await getQuizWithQuestions(id, user.id);
   if (!data) notFound();
 
-  return <VisualQuizEditor initialQuiz={data.quiz} questionCount={data.questions.length} />;
+  return <VisualQuizEditor initialQuiz={data.quiz} initialQuestions={data.questions} />;
 }

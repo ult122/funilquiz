@@ -68,7 +68,7 @@ export async function POST(request: Request) {
     }
   }
 
-  const template = parsed.data.creationMode === "ai" || parsed.data.creationMode === "visual"
+  const template = parsed.data.creationMode === "ai"
     ? QUIZ_TEMPLATES.find((item) => item.id === "blank") ?? QUIZ_TEMPLATES[0]
     : QUIZ_TEMPLATES.find((t) => t.id === parsed.data.templateId) ?? QUIZ_TEMPLATES[0];
 
