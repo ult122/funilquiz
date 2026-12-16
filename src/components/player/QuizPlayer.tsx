@@ -91,7 +91,7 @@ function CanvasAlertBlock({ block, answerVariables }: { block: QuizCanvasBlock; 
   const backgroundColor = block.alertBackgroundColor ?? "#fffbeb";
   const Icon = ALERT_ICON_COMPONENTS[block.alertIcon ?? "warning"] ?? CircleAlert;
   const textColor = getAutoContrastColors(backgroundColor).textColor;
-  return <div className="flex min-w-0 items-start gap-3 rounded-xl border border-black/10 px-4 py-3 text-left text-sm" style={{ backgroundColor, color: textColor }}><Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /><div className="min-w-0 flex-1"><CanvasRichContent block={block} answerVariables={answerVariables} /></div></div>;
+  return <div className="flex min-w-0 items-start gap-3 rounded-xl border border-black/10 px-4 py-3 text-left text-sm" style={{ backgroundColor, color: textColor }}><Icon className="mt-0.5 h-5 w-5 shrink-0" style={{ color: block.alertIconColor ?? textColor }} aria-hidden="true" /><div className="min-w-0 flex-1"><CanvasRichContent block={block} answerVariables={answerVariables} /></div></div>;
 }
 
 function CanvasTitleBlock({ block, className, answerVariables }: { block: { content: string; contentHtml?: string }; className: string; answerVariables: Record<string, string> }) {

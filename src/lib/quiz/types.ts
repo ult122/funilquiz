@@ -93,6 +93,7 @@ export interface QuizCanvasBlock {
   argumentSymbol?: "check" | "star" | "arrow" | "plus";
   alertIcon?: "info" | "warning" | "danger" | "flag" | "success" | "tip";
   alertBackgroundColor?: string;
+  alertIconColor?: string;
   loadingDurationSeconds?: number;
   loadingIndicatorStyle?: "linear" | "circular";
   hideAfterLoading?: boolean;
