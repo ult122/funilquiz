@@ -18,20 +18,11 @@ import { CSS } from "@dnd-kit/utilities";
 import { ArrowLeft, BadgeAlert, Check, Eye, GripVertical, Heading, Image as ImageIcon, Loader2, MessageCircle, MousePointerClick, Music2, PanelsTopLeft, Plus, Rows3, Save, SeparatorHorizontal, ShieldQuestion, ThumbsUp, Type, Trash2, Video } from "lucide-react";
 import { QUESTION_TYPE_META, type QuestionType, type QuizCanvasBlock, type QuizQuestion, type QuizRecord, type QuizThemeConfig } from "@/lib/quiz/types";
 import { mergeSettingsConfig } from "@/lib/quiz/themes";
+import { getAutoContrastColors } from "@/lib/quiz/themeStyles";
 import { QuizMedia } from "@/components/media/QuizMedia";
 import { ImageUploadField } from "@/components/editor/ImageUploadField";
 
 type BlockType = QuizCanvasBlock["type"];
-
-function getAutoTextColors(background: string) {
-  const match = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(background);
-  if (!match) return { textColor: "#111827", mutedTextColor: "#4b5563" };
-  const channels = match.slice(1).map((value) => Number.parseInt(value, 16) / 255).map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
-  const luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
-  return luminance < 0.4
-    ? { textColor: "#ffffff", mutedTextColor: "#d1d5db" }
-    : { textColor: "#111827", mutedTextColor: "#4b5563" };
-}
 
 const PALETTE: { type: BlockType; label: string; description: string; icon: typeof Type }[] = [
   { type: "title", label: "Título", description: "Título principal", icon: Heading },
@@ -94,10 +85,20 @@ function DropCanvas({ children, backgroundColor, fullBleed }: { children: React.
   return <div ref={setNodeRef} style={{ backgroundColor: fullBleed ? "transparent" : backgroundColor }} className={`min-h-[580px] p-6 transition sm:p-9 ${fullBleed ? "rounded-none border-0 shadow-none" : "rounded-[28px] border border-slate-200 shadow-[0_18px_60px_-32px_rgba(15,23,42,.32)]"} ${isOver ? "ring-4 ring-sky-300/70" : ""}`}>{children}</div>;
 }
 
+function QuestionBottomDropZone({ children }: { children: React.ReactNode }) {
+  const { isOver, setNodeRef } = useDroppable({ id: "question-bottom-drop" });
+  return <div ref={setNodeRef} className={`min-h-24 rounded-xl border border-dashed p-3 transition-colors ${isOver ? "border-sky-500 bg-sky-50" : "border-slate-300"}`}>{children}</div>;
+}
+
 export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQuiz: QuizRecord; initialQuestions: QuizQuestion[] }) {
   const initialSettings = React.useMemo(() => mergeSettingsConfig(initialQuiz.settings_config), [initialQuiz.settings_config]);
   const [settings, setSettings] = React.useState(initialSettings);
-  const [theme, setTheme] = React.useState<QuizThemeConfig>(initialQuiz.theme_config);
+  const [theme, setTheme] = React.useState<QuizThemeConfig>(() => {
+    const isFullBleed = Boolean(initialSettings.welcome.hideContentCard) && initialQuestions.every((question) => question.appearance_config.hideContentCard === true);
+    return initialQuiz.theme_config.autoTextContrast
+      ? { ...initialQuiz.theme_config, ...getAutoContrastColors(isFullBleed ? initialQuiz.theme_config.backgroundColor : initialQuiz.theme_config.surfaceColor) }
+      : initialQuiz.theme_config;
+  });
   const [questions, setQuestions] = React.useState(initialQuestions);
   const [fullBleed, setFullBleed] = React.useState(() => Boolean(initialSettings.welcome.hideContentCard) && initialQuestions.every((question) => question.appearance_config.hideContentCard === true));
   const [activeStep, setActiveStep] = React.useState("welcome");
@@ -111,39 +112,57 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
     if (initialSettings.welcome.imageUrl) defaults.push({ id: "welcome-image", type: "image", content: "", imageUrl: initialSettings.welcome.imageUrl });
     return { welcome: defaults, ...Object.fromEntries(initialQuestions.map((question) => [question.id, question.appearance_config.canvasBlocks ?? []])) };
   });
+  const [bottomBlocksByStep, setBottomBlocksByStep] = React.useState<Record<string, QuizCanvasBlock[]>>(() => Object.fromEntries(initialQuestions.map((question) => [question.id, question.appearance_config.questionBottomBlocks ?? []])));
   const blocks = blocksByStep[activeStep] ?? [];
+  const bottomBlocks = bottomBlocksByStep[activeStep] ?? [];
   const activeQuestion = questions.find((question) => question.id === activeStep) ?? null;
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const [selectedZone, setSelectedZone] = React.useState<"above" | "below">("above");
   const [saveState, setSaveState] = React.useState<"saved" | "dirty" | "saving" | "error">("saved");
   const [message, setMessage] = React.useState<string | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 7 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
-  const selected = blocks.find((block) => block.id === selectedId) ?? null;
+  const selected = [...blocks, ...bottomBlocks].find((block) => block.id === selectedId) ?? null;
 
-  function updateBlocks(updater: (current: QuizCanvasBlock[]) => QuizCanvasBlock[]) {
-    setBlocksByStep((current) => ({ ...current, [activeStep]: updater(current[activeStep] ?? []) }));
+  function updateBlocks(updater: (current: QuizCanvasBlock[]) => QuizCanvasBlock[], zone: "above" | "below" = selectedZone) {
+    const setBlocks = zone === "above" ? setBlocksByStep : setBottomBlocksByStep;
+    setBlocks((current) => ({ ...current, [activeStep]: updater(current[activeStep] ?? []) }));
     setSaveState("dirty");
   }
 
-  const addBlock = React.useCallback((type: BlockType, index = blocks.length) => {
+  const addBlock = React.useCallback((type: BlockType, index = blocks.length, zone: "above" | "below" = "above") => {
     const next = createBlock(type);
-    setBlocksByStep((current) => {
+    const setBlocks = zone === "above" ? setBlocksByStep : setBottomBlocksByStep;
+    setBlocks((current) => {
       const currentBlocks = current[activeStep] ?? [];
       return { ...current, [activeStep]: [...currentBlocks.slice(0, index), next, ...currentBlocks.slice(index)] };
     });
     setSelectedId(next.id);
+    setSelectedZone(zone);
     setSaveState("dirty");
-  }, [activeStep, blocks.length]);
+  }, [activeStep, blocks.length, bottomBlocks.length]);
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (!over) return;
     const paletteType = active.data.current?.blockType as BlockType | undefined;
     if (paletteType) {
+      const bottomTargetIndex = bottomBlocks.findIndex((block) => block.id === String(over.id));
+      if (String(over.id) === "question-bottom-drop" || bottomTargetIndex >= 0) {
+        addBlock(paletteType, bottomTargetIndex < 0 ? bottomBlocks.length : bottomTargetIndex, "below");
+        return;
+      }
       const targetIndex = blocks.findIndex((block) => block.id === String(over.id));
       addBlock(paletteType, targetIndex < 0 ? blocks.length : targetIndex);
       return;
     }
+    if (String(over.id) === "question-bottom-drop") return;
     if (active.id === over.id || String(over.id) === "visual-canvas-drop") return;
+    const bottomFrom = bottomBlocks.findIndex((block) => block.id === String(active.id));
+    const bottomTo = bottomBlocks.findIndex((block) => block.id === String(over.id));
+    if (bottomFrom >= 0 && bottomTo >= 0) {
+      updateBlocks((current) => arrayMove(current, bottomFrom, bottomTo), "below");
+      return;
+    }
     const from = blocks.findIndex((block) => block.id === String(active.id));
     const to = blocks.findIndex((block) => block.id === String(over.id));
     if (from >= 0 && to >= 0) {
@@ -160,7 +179,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
     setSaveState("saving");
     setMessage(null);
     const nextSettings = { ...settings, welcome: { ...settings.welcome, canvasBlocks: blocksByStep.welcome ?? [] } };
-    const nextQuestions = questions.map((question) => ({ ...question, appearance_config: { ...question.appearance_config, canvasBlocks: blocksByStep[question.id] ?? [] } }));
+    const nextQuestions = questions.map((question) => ({ ...question, appearance_config: { ...question.appearance_config, canvasBlocks: blocksByStep[question.id] ?? [], questionBottomBlocks: bottomBlocksByStep[question.id] ?? [] } }));
     try {
       const response = await fetch(`/api/quizzes/${initialQuiz.id}`, {
         method: "PATCH", headers: { "Content-Type": "application/json" },
@@ -181,10 +200,12 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
 
   function removeSelected() {
     if (!selected) return;
-    const remaining = blocks.filter((block) => block.id !== selected.id);
-    updateBlocks(() => remaining);
-    setSelectedId(remaining[0]?.id ?? null);
-    setSaveState("dirty");
+    const currentZoneBlocks = selectedZone === "above" ? blocks : bottomBlocks;
+    const remaining = currentZoneBlocks.filter((block) => block.id !== selected.id);
+    updateBlocks(() => remaining, selectedZone);
+    const otherZone = selectedZone === "above" ? bottomBlocks : blocks;
+    setSelectedId(remaining[0]?.id ?? otherZone[0]?.id ?? null);
+    if (remaining.length === 0 && otherZone.length > 0) setSelectedZone(selectedZone === "above" ? "below" : "above");
   }
 
   const selectedPaletteItem = selected ? PALETTE.find((item) => item.type === selected.type) : null;
@@ -220,7 +241,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
     setSettings((current) => ({ ...current, welcome: { ...current.welcome, hideContentCard: enabled } }));
     setQuestions((current) => current.map((question) => ({ ...question, appearance_config: { ...question.appearance_config, hideContentCard: enabled } })));
     if (theme.autoTextContrast) {
-      setTheme((current) => ({ ...current, ...getAutoTextColors(enabled ? current.backgroundColor : current.surfaceColor) }));
+      setTheme((current) => ({ ...current, ...getAutoContrastColors(enabled ? current.backgroundColor : current.surfaceColor) }));
     }
     setSaveState("dirty");
   }
@@ -229,7 +250,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
     setTheme((current) => ({
       ...current,
       backgroundColor: color,
-      ...(current.autoTextContrast ? getAutoTextColors(fullBleed ? color : current.surfaceColor) : {}),
+      ...(current.autoTextContrast ? getAutoContrastColors(fullBleed ? color : current.surfaceColor) : {}),
     }));
     setSaveState("dirty");
   }
@@ -238,7 +259,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
     setTheme((current) => ({
       ...current,
       autoTextContrast: enabled,
-      ...(enabled ? getAutoTextColors(fullBleed ? current.backgroundColor : current.surfaceColor) : {}),
+      ...(enabled ? getAutoContrastColors(fullBleed ? current.backgroundColor : current.surfaceColor) : {}),
     }));
     setSaveState("dirty");
   }
@@ -262,6 +283,23 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
     if (!preview) return;
     if (await save()) preview.location.href = `/q/${initialQuiz.slug}?preview=1`;
     else preview.close();
+  }
+
+  function renderBlock(block: QuizCanvasBlock, zone: "above" | "below") {
+    return <SortableCanvasBlock key={block.id} block={block} selected={block.id === selectedId} onSelect={() => { setSelectedId(block.id); setSelectedZone(zone); }}>
+      {block.type === "title" && <h2 style={{ color: theme.textColor }} className="whitespace-pre-wrap text-center text-2xl font-bold leading-tight">{block.content || "Seu título"}</h2>}
+      {block.type === "text" && <p style={{ color: theme.mutedTextColor }} className="whitespace-pre-wrap text-center text-sm leading-6">{block.content || "Seu texto"}</p>}
+      {block.type === "image" && (block.imageUrl ? <QuizMedia url={block.imageUrl} alt={block.content || "Imagem do quiz"} className="mx-auto max-h-64 w-full rounded-xl object-cover" /> : <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-500"><ImageIcon className="mr-2 h-4 w-4" />Adicione o endereço da imagem</div>)}
+      {block.type === "video" && (block.content ? <QuizMedia url={block.content} alt="Vídeo do quiz" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : <div className="flex aspect-video items-center justify-center rounded-xl bg-slate-900 text-sm text-white"><Video className="mr-2 h-4 w-4" />Adicione o endereço do vídeo</div>)}
+      {block.type === "audio" && (block.content ? <audio controls src={block.content} className="w-full" /> : <div className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">Adicione o endereço do áudio</div>)}
+      {block.type === "button" && <div style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor }} className="mx-auto w-fit rounded-xl px-5 py-3 text-sm font-semibold">{block.content || "Saiba mais"}</div>}
+      {block.type === "table" && <div className="overflow-x-auto"><table className="w-full border-collapse text-left text-xs"><thead><tr>{(block.tableHeaders ?? []).map((cell, index) => <th key={index} className="border border-slate-200 bg-slate-50 px-3 py-2 font-semibold">{cell}</th>)}</tr></thead><tbody>{(block.tableRows ?? []).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, columnIndex) => <td key={columnIndex} className="border border-slate-200 px-3 py-2">{cell}</td>)}</tr>)}</tbody></table></div>}
+      {block.type === "alert" && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm text-amber-950"><BadgeAlert className="mr-2 inline h-4 w-4" />{block.content}</div>}
+      {block.type === "arguments" && <ul className="space-y-2 text-left text-sm text-slate-700">{block.content.split("\n").filter(Boolean).map((line, index) => <li key={index} className="rounded-xl border border-slate-200 p-3">✓ {line}</li>)}</ul>}
+      {block.type === "testimonial" && <blockquote className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700">{block.content}</blockquote>}
+      {block.type === "faq" && <div className="rounded-xl border border-slate-200 p-4 text-left text-sm"><p className="font-semibold text-slate-900">{block.content.split("\n")[0]}</p><p className="mt-2 text-slate-600">{block.content.split("\n").slice(1).join(" ")}</p></div>}
+      {block.type === "divider" && <hr className="border-slate-200" />}
+    </SortableCanvasBlock>;
   }
 
   return (
@@ -311,29 +349,15 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
                 <DropCanvas backgroundColor={theme.surfaceColor} fullBleed={fullBleed}>
                   <SortableContext items={blocks.map((block) => block.id)} strategy={verticalListSortingStrategy}>
                     <div className="space-y-2">
-                      {blocks.map((block) => (
-                        <SortableCanvasBlock key={block.id} block={block} selected={block.id === selectedId} onSelect={() => setSelectedId(block.id)}>
-                          {block.type === "title" && <h2 style={{ color: theme.textColor }} className="whitespace-pre-wrap text-center text-2xl font-bold leading-tight">{block.content || "Seu título"}</h2>}
-                          {block.type === "text" && <p style={{ color: theme.mutedTextColor }} className="whitespace-pre-wrap text-center text-sm leading-6">{block.content || "Seu texto"}</p>}
-                          {block.type === "image" && (block.imageUrl ? <QuizMedia url={block.imageUrl} alt={block.content || "Imagem do quiz"} className="mx-auto max-h-64 w-full rounded-xl object-cover" /> : <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-500"><ImageIcon className="mr-2 h-4 w-4" />Adicione o endereço da imagem</div>)}
-                          {block.type === "video" && (block.content ? <QuizMedia url={block.content} alt="Vídeo do quiz" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : <div className="flex aspect-video items-center justify-center rounded-xl bg-slate-900 text-sm text-white"><Video className="mr-2 h-4 w-4" />Adicione o endereço do vídeo</div>)}
-                          {block.type === "audio" && (block.content ? <audio controls src={block.content} className="w-full" /> : <div className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">Adicione o endereço do áudio</div>)}
-                          {block.type === "button" && <div className="mx-auto w-fit rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white">{block.content || "Saiba mais"}</div>}
-                          {block.type === "table" && <div className="overflow-x-auto"><table className="w-full border-collapse text-left text-xs"><thead><tr>{(block.tableHeaders ?? []).map((cell, index) => <th key={index} className="border border-slate-200 bg-slate-50 px-3 py-2 font-semibold">{cell}</th>)}</tr></thead><tbody>{(block.tableRows ?? []).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, columnIndex) => <td key={columnIndex} className="border border-slate-200 px-3 py-2">{cell}</td>)}</tr>)}</tbody></table></div>}
-                          {block.type === "alert" && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm text-amber-950"><BadgeAlert className="mr-2 inline h-4 w-4" />{block.content}</div>}
-                          {block.type === "arguments" && <ul className="space-y-2 text-left text-sm text-slate-700">{block.content.split("\n").filter(Boolean).map((line, index) => <li key={index} className="rounded-xl border border-slate-200 p-3">✓ {line}</li>)}</ul>}
-                          {block.type === "testimonial" && <blockquote className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700">{block.content}</blockquote>}
-                          {block.type === "faq" && <div className="rounded-xl border border-slate-200 p-4 text-left text-sm"><p className="font-semibold text-slate-900">{block.content.split("\n")[0]}</p><p className="mt-2 text-slate-600">{block.content.split("\n").slice(1).join(" ")}</p></div>}
-                          {block.type === "divider" && <hr className="border-slate-200" />}
-                        </SortableCanvasBlock>
-                      ))}
+                      {blocks.map((block) => renderBlock(block, "above"))}
                       {blocks.length === 0 && <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-500"><PanelsTopLeft className="mb-3 h-7 w-7 text-slate-400" />Arraste seu primeiro bloco para cá</div>}
                     </div>
                   </SortableContext>
                   {activeQuestion && <div style={{ backgroundColor: fullBleed ? "transparent" : theme.surfaceColor }} className={`mt-4 rounded-2xl p-5 text-left ${fullBleed ? "border-0 shadow-none" : "border border-slate-200 shadow-sm"}`}><p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-sky-700">Pergunta {questions.findIndex((question) => question.id === activeQuestion.id) + 1}</p><h2 className="text-lg font-bold text-slate-900">{activeQuestion.title}</h2>{activeQuestion.description && <p className="mt-2 text-sm text-slate-500">{activeQuestion.description}</p>}{activeQuestion.type === "image_choice" ? <div className="mt-4 grid grid-cols-2 gap-2">{activeQuestion.options.map((option) => <div key={option.id} className="overflow-hidden rounded-xl border border-slate-200 text-center">{option.image_url ? <QuizMedia url={option.image_url} alt={option.label} className="h-28 w-full object-cover" /> : <div className="flex h-28 items-center justify-center bg-slate-50 text-xs text-slate-400">Imagem da opção</div>}<p className="p-2 text-xs font-medium">{option.label}</p></div>)}</div> : activeQuestion.options.length > 0 ? <div className="mt-4 space-y-2">{activeQuestion.options.map((option) => <div key={option.id} className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600">{option.label}</div>)}</div> : <div className="mt-4 rounded-xl border border-slate-200 px-3 py-3 text-sm text-slate-400">Campo de resposta do participante</div>}</div>}
+                  {activeQuestion && <QuestionBottomDropZone><SortableContext items={bottomBlocks.map((block) => block.id)} strategy={verticalListSortingStrategy}><div className="space-y-2">{bottomBlocks.map((block) => renderBlock(block, "below"))}{bottomBlocks.length === 0 && <p className="py-4 text-center text-xs text-slate-500">Arraste um elemento para cá para colocá-lo abaixo da pergunta</p>}</div></SortableContext></QuestionBottomDropZone>}
                   <div className="mt-6 border-t border-slate-100 pt-5 text-center">
                     {activeStep === "welcome" && settings.welcome.showQuestionCount && <p className="mb-4 text-xs text-slate-400">{questions.length} {questions.length === 1 ? "pergunta" : "perguntas"} · respostas salvas automaticamente</p>}
-                    <div className="rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white">{settings.welcome.buttonText || "Começar agora"}</div>
+                    <div style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor }} className="rounded-xl px-5 py-3 text-sm font-semibold">{settings.welcome.buttonText || "Começar agora"}</div>
                   </div>
                 </DropCanvas>
               </div>

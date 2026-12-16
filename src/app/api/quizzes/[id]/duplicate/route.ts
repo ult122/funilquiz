@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getQuizWithQuestions } from "@/lib/quiz/queries";
 import { generateUniqueSlug } from "@/lib/utils/slug";
 
@@ -24,8 +25,12 @@ export async function POST(
 
   const newTitle = `${source.quiz.title} (Cópia)`;
   const newSlug = generateUniqueSlug(newTitle);
+  // Source ownership was verified by getQuizWithQuestions above. Use the
+  // server-only client for clone writes, as quiz creation does, so duplication
+  // does not depend on a possibly outdated INSERT policy in the hosted DB.
+  const admin = createAdminClient();
 
-  const { data: clonedQuiz, error: cloneErr } = await supabase
+  const { data: clonedQuiz, error: cloneErr } = await admin
     .from("quizzes")
     .insert({
       user_id: user.id,
@@ -48,7 +53,7 @@ export async function POST(
   }
 
   for (const q of source.questions) {
-    const { data: clonedQuestion, error: qErr } = await supabase
+    const { data: clonedQuestion, error: qErr } = await admin
       .from("quiz_questions")
       .insert({
         quiz_id: clonedQuiz.id,
@@ -66,6 +71,7 @@ export async function POST(
       .single();
 
     if (qErr || !clonedQuestion) {
+      await admin.from("quizzes").delete().eq("id", clonedQuiz.id).eq("user_id", user.id);
       return NextResponse.json(
         { error: qErr?.message ?? "Erro ao copiar perguntas" },
         { status: 500 }
@@ -81,11 +87,15 @@ export async function POST(
         image_url: opt.image_url,
         score: opt.score,
       }));
-      await supabase.from("quiz_options").insert(clonedOptions);
+      const { error: optionErr } = await admin.from("quiz_options").insert(clonedOptions);
+      if (optionErr) {
+        await admin.from("quizzes").delete().eq("id", clonedQuiz.id).eq("user_id", user.id);
+        return NextResponse.json({ error: optionErr.message }, { status: 500 });
+      }
     }
   }
 
-  await supabase.from("quiz_history").insert({
+  await admin.from("quiz_history").insert({
     quiz_id: clonedQuiz.id,
     user_id: user.id,
     action: "quiz_duplicated",

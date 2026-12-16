@@ -14,6 +14,7 @@ import {
   getBorderRadiusPx,
   getCardRadiusPx,
   getFontFamilyCss,
+  getAutoContrastColors,
   getSpacingClass,
   getTextSizeClasses,
 } from "@/lib/quiz/themeStyles";
@@ -66,7 +67,8 @@ export function QuizPlayer({
   isPreview?: boolean;
   isEmbed?: boolean;
 }) {
-  const { theme, settings, questions } = snapshot;
+  const { settings, questions } = snapshot;
+  const savedTheme = snapshot.theme;
   const sessionKey = `quizpulse_session_${snapshot.quizId}`;
   const localCacheKey = `quizpulse_cache_${snapshot.quizId}`;
   const requiresExplicitConsent =
@@ -807,10 +809,6 @@ export function QuizPlayer({
     (Math.min(currentIndex + 1, totalQuestions) / totalQuestions) * 100
   );
 
-  const textSizes = getTextSizeClasses(theme.textSize);
-  const spacingClass = getSpacingClass(theme.spacing);
-  const cardRadius = getCardRadiusPx(theme.borderRadius);
-  const btnRadius = getBorderRadiusPx(theme.borderRadius);
   const validRedirectUrl = sanitizeExternalUrl(settings.ending.redirectUrl);
   const hideCurrentContentCard =
     (step === "question" && currentQuestion?.appearance_config.hideContentCard) ||
@@ -818,6 +816,16 @@ export function QuizPlayer({
     (step === "welcome" && settings.welcome.hideContentCard) ||
     (step === "ending" && settings.ending.hideContentCard) ||
     false;
+  const theme = savedTheme.autoTextContrast
+    ? {
+        ...savedTheme,
+        ...getAutoContrastColors(hideCurrentContentCard ? savedTheme.backgroundColor : savedTheme.surfaceColor),
+      }
+    : savedTheme;
+  const textSizes = getTextSizeClasses(theme.textSize);
+  const spacingClass = getSpacingClass(theme.spacing);
+  const cardRadius = getCardRadiusPx(theme.borderRadius);
+  const btnRadius = getBorderRadiusPx(theme.borderRadius);
   const contentGapClass = theme.spacing === "compact"
     ? "space-y-3"
     : theme.spacing === "spacious"
@@ -1229,6 +1237,25 @@ export function QuizPlayer({
                     onTextChange={handleTextChange}
                     onSubmitEnter={() => void handleNextClick()}
                   />
+
+                  {(currentQuestion.appearance_config.questionBottomBlocks ?? []).map((block) => {
+                    if (block.type === "title") return <h2 key={block.id} className={`break-words font-bold ${textSizes.title}`}>{interpolateAnswerVariables(block.content, answerVariables)}</h2>;
+                    if (block.type === "text") return <p key={block.id} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content, answerVariables)}</p>;
+                    if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem"} className="mx-auto max-h-72 w-full rounded-xl object-cover" /> : null;
+                    if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
+                    if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
+                    if (block.type === "button") {
+                      const label = interpolateAnswerVariables(block.content || "Saiba mais", answerVariables);
+                      const style = { backgroundColor: theme.buttonColor, color: theme.buttonTextColor };
+                      return /^https?:\/\//i.test(block.url ?? "") ? <a key={block.id} href={block.url} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold" style={style}>{label}</a> : <span key={block.id} className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold opacity-60" style={style}>{label}</span>;
+                    }
+                    if (block.type === "divider") return <hr key={block.id} className="border-slate-200" />;
+                    if (block.type === "alert") return <div key={block.id} className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm text-amber-950">{interpolateAnswerVariables(block.content, answerVariables)}</div>;
+                    if (block.type === "arguments") return <ul key={block.id} className="space-y-2 text-left text-sm">{block.content.split("\n").filter(Boolean).map((line, index) => <li key={index} className="rounded-xl border p-3" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(line, answerVariables)}</li>)}</ul>;
+                    if (block.type === "testimonial") return <blockquote key={block.id} className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700">{interpolateAnswerVariables(block.content, answerVariables)}</blockquote>;
+                    if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></div>;
+                    return <div key={block.id} className="overflow-x-auto"><table className="w-full border-collapse text-left text-sm"><thead><tr>{(block.tableHeaders ?? []).map((cell, index) => <th key={index} className="border px-3 py-2 font-semibold" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(cell, answerVariables)}</th>)}</tr></thead><tbody>{(block.tableRows ?? []).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, columnIndex) => <td key={columnIndex} className="border px-3 py-2" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(cell, answerVariables)}</td>)}</tr>)}</tbody></table></div>;
+                  })}
 
                   <div className="flex items-center justify-between gap-3 pt-2">
                     {settings.allowBackNavigation &&

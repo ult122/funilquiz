@@ -219,6 +219,7 @@ export interface QuestionAppearanceConfig {
   /** Chave usada para referenciar a resposta em textos com {{variavel}}. */
   answerVariable?: string;
   canvasBlocks?: QuizCanvasBlock[];
+  questionBottomBlocks?: QuizCanvasBlock[];
 }
 
 export interface QuestionBehaviorConfig {

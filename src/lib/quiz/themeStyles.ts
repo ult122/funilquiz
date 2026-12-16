@@ -1,5 +1,15 @@
 import type { QuizThemeConfig } from "./types";
 
+export function getAutoContrastColors(background: string) {
+  const match = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(background);
+  if (!match) return { textColor: "#111827", mutedTextColor: "#4b5563", buttonColor: "#111827", buttonTextColor: "#ffffff" };
+  const channels = match.slice(1).map((value) => Number.parseInt(value, 16) / 255).map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  const luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  return luminance < 0.4
+    ? { textColor: "#ffffff", mutedTextColor: "#d1d5db", buttonColor: "#ffffff", buttonTextColor: "#111827" }
+    : { textColor: "#111827", mutedTextColor: "#4b5563", buttonColor: "#111827", buttonTextColor: "#ffffff" };
+}
+
 export function getFontFamilyCss(font: QuizThemeConfig["fontFamily"]): string {
   switch (font) {
     case "serif":
