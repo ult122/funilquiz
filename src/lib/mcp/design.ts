@@ -46,6 +46,20 @@ const questionSchema = z.object({
   contentOrder: z.array(z.enum(["image", "title", "description", "answers"])).optional(),
 }).strict();
 
+const breakdownSchema = z.object({
+  title: z.string().trim().min(1).max(500),
+  description: z.string().trim().max(5000).optional(),
+  imageUrl: z.string().url().nullable().optional(),
+  buttonText: z.string().trim().min(1).max(120).optional(),
+  afterQuestionIndex: z.number().int().min(0).max(99).nullable().optional(),
+  showLoadingIndicator: z.boolean().optional(),
+  showProgressBar: z.boolean().optional(),
+  loadingDurationSeconds: z.number().min(0).max(120).optional(),
+  imagePosition: z.enum(["above", "below"]).optional(),
+  hidePrimaryMedia: z.boolean().optional(),
+  contentOrder: z.array(z.enum(["image", "title", "description"])).optional(),
+}).strict();
+
 export const applyQuizDesignSchema = z.object({
   title: z.string().trim().min(1).max(160).optional(),
   description: z.string().trim().max(500).nullable().optional(),
@@ -57,6 +71,7 @@ export const applyQuizDesignSchema = z.object({
     buttonText: z.string().trim().max(120).optional(),
     imageUrl: z.string().url().nullable().optional(),
   }).strict().optional(),
+  breakdowns: z.array(breakdownSchema).max(50).optional(),
   questions: z.array(questionSchema).min(1).max(100),
 }).strict();
 
@@ -77,6 +92,8 @@ export function getQuizDesignOptions() {
     allowedQuestionTypes: [
       "single_choice", "multiple_choice", "short_text", "long_text", "name", "email", "phone", "number", "date", "rating", "image_question", "image_choice",
     ],
+    supportedIntermediateBlocks: ["breakdown"],
+    breakdownInstructions: "You can create intermediate Breaking Down screens in the breakdowns array. Each screen accepts a title, text, image, and a position after a question by zero-based index. Omit afterQuestionIndex to place it after the last question; use null to show it at the beginning.",
     questionLayouts: ["centered", "left", "split"],
     optionStyles: ["card", "pill", "minimal", "bordered"],
     instructions: "Use as perguntas e imagens fornecidas pela pessoa. Escolha um tema e layout que combinem com o conteúdo. Salve apenas o rascunho; a publicação é feita pela pessoa no editor.",
@@ -96,11 +113,34 @@ export async function applyQuizDesign(quizId: string, userId: string, input: App
   const settings = quiz.settings_config as Record<string, unknown>;
   const currentWelcome = (settings.welcome && typeof settings.welcome === "object" ? settings.welcome : {}) as Record<string, unknown>;
   const welcome = { ...currentWelcome, ...(input.welcome ?? {}) };
-  const questions = input.questions.map((question) => {
+  const questionIds = input.questions.map(() => crypto.randomUUID());
+  const breakdowns = input.breakdowns?.map((breakdown) => {
+    const questionIndex = breakdown.afterQuestionIndex === undefined
+      ? input.questions.length - 1
+      : breakdown.afterQuestionIndex;
+    if (questionIndex !== null && questionIndex >= questionIds.length) {
+      throw new Error(`Breaking Down screen \"${breakdown.title}\" points to a question that does not exist.`);
+    }
+    return {
+      id: crypto.randomUUID(),
+      title: breakdown.title,
+      description: breakdown.description ?? "",
+      imageUrl: breakdown.imageUrl ?? null,
+      buttonText: breakdown.buttonText ?? "Continuar",
+      afterQuestionId: questionIndex === null ? null : questionIds[questionIndex],
+      ...(breakdown.showLoadingIndicator !== undefined ? { showLoadingIndicator: breakdown.showLoadingIndicator } : {}),
+      ...(breakdown.showProgressBar !== undefined ? { showProgressBar: breakdown.showProgressBar } : {}),
+      ...(breakdown.loadingDurationSeconds !== undefined ? { loadingDurationSeconds: breakdown.loadingDurationSeconds } : {}),
+      ...(breakdown.imagePosition ? { imagePosition: breakdown.imagePosition } : {}),
+      ...(breakdown.hidePrimaryMedia !== undefined ? { hidePrimaryMedia: breakdown.hidePrimaryMedia } : {}),
+      ...(breakdown.contentOrder ? { contentOrder: breakdown.contentOrder } : {}),
+    };
+  });
+  const questions = input.questions.map((question, questionIndex) => {
     const hasOptions = ["single_choice", "multiple_choice", "image_choice", "image_question"].includes(question.type);
     if (hasOptions && question.options.length < 2) throw new Error(`A pergunta "${question.title}" precisa ter pelo menos duas alternativas.`);
     return {
-      id: crypto.randomUUID(),
+      id: questionIds[questionIndex],
       type: question.type,
       title: question.title,
       description: question.description ?? null,
@@ -128,7 +168,7 @@ export async function applyQuizDesign(quizId: string, userId: string, input: App
     p_title: input.title ?? quiz.title,
     p_description: input.description === undefined ? quiz.description : input.description,
     p_theme_config: theme,
-    p_settings_config: { ...settings, welcome },
+    p_settings_config: { ...settings, welcome, ...(breakdowns ? { breakdowns } : {}) },
     p_questions: questions,
   });
   if (error) throw new Error(error.message.includes("not found") ? "O rascunho não existe ou não pertence à conta conectada." : "Não foi possível salvar o design do quiz.");
