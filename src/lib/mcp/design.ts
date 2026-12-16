@@ -46,9 +46,13 @@ const questionSchema = z.object({
   contentOrder: z.array(z.enum(["image", "title", "description", "answers"])).optional(),
 }).strict();
 
-const breakdownSchema = z.object({
+export const breakdownSchema = z.object({
   title: z.string().trim().min(1).max(500),
+  titleHtml: z.string().max(10000).optional(),
+  titleColor: hexColor.optional(),
   description: z.string().trim().max(5000).optional(),
+  descriptionHtml: z.string().max(20000).optional(),
+  descriptionColor: hexColor.optional(),
   imageUrl: z.string().url().nullable().optional(),
   buttonText: z.string().trim().min(1).max(120).optional(),
   afterQuestionIndex: z.number().int().min(0).max(99).nullable().optional(),
@@ -124,7 +128,11 @@ export async function applyQuizDesign(quizId: string, userId: string, input: App
     return {
       id: crypto.randomUUID(),
       title: breakdown.title,
+      ...(breakdown.titleHtml ? { titleHtml: breakdown.titleHtml } : {}),
+      ...(breakdown.titleColor ? { titleColor: breakdown.titleColor } : {}),
       description: breakdown.description ?? "",
+      ...(breakdown.descriptionHtml ? { descriptionHtml: breakdown.descriptionHtml } : {}),
+      ...(breakdown.descriptionColor ? { descriptionColor: breakdown.descriptionColor } : {}),
       imageUrl: breakdown.imageUrl ?? null,
       buttonText: breakdown.buttonText ?? "Continuar",
       afterQuestionId: questionIndex === null ? null : questionIds[questionIndex],
@@ -173,4 +181,51 @@ export async function applyQuizDesign(quizId: string, userId: string, input: App
   });
   if (error) throw new Error(error.message.includes("not found") ? "O rascunho não existe ou não pertence à conta conectada." : "Não foi possível salvar o design do quiz.");
   return { quizId, title: input.title ?? quiz.title, questionCount: questions.length, status: "draft" as const };
+}
+
+export async function createBreakdownScreen(quizId: string, userId: string, input: z.infer<typeof breakdownSchema>) {
+  const quiz = await getOwnedDraftQuiz(quizId, userId);
+  const admin = createAdminClient();
+  const { data: questions, error: questionsError } = await admin
+    .from("quiz_questions")
+    .select("id, position")
+    .eq("quiz_id", quizId)
+    .order("position", { ascending: true });
+  if (questionsError) throw new Error("Could not load quiz questions to position the Breaking Down screen.");
+
+  const questionIndex = input.afterQuestionIndex === undefined
+    ? (questions?.length ?? 0) - 1
+    : input.afterQuestionIndex;
+  if (questionIndex !== null && questionIndex >= (questions?.length ?? 0)) {
+    throw new Error("afterQuestionIndex must point to an existing question, or be null to place the screen at the beginning.");
+  }
+  const screen = {
+    id: crypto.randomUUID(),
+    title: input.title,
+    ...(input.titleHtml ? { titleHtml: input.titleHtml } : {}),
+    ...(input.titleColor ? { titleColor: input.titleColor } : {}),
+    description: input.description ?? "",
+    ...(input.descriptionHtml ? { descriptionHtml: input.descriptionHtml } : {}),
+    ...(input.descriptionColor ? { descriptionColor: input.descriptionColor } : {}),
+    imageUrl: input.imageUrl ?? null,
+    buttonText: input.buttonText ?? "Continuar",
+    afterQuestionId: questionIndex === null || questionIndex < 0 ? null : questions?.[questionIndex]?.id ?? null,
+    ...(input.showLoadingIndicator !== undefined ? { showLoadingIndicator: input.showLoadingIndicator } : {}),
+    ...(input.showProgressBar !== undefined ? { showProgressBar: input.showProgressBar } : {}),
+    ...(input.loadingDurationSeconds !== undefined ? { loadingDurationSeconds: input.loadingDurationSeconds } : {}),
+    ...(input.imagePosition ? { imagePosition: input.imagePosition } : {}),
+    ...(input.hidePrimaryMedia !== undefined ? { hidePrimaryMedia: input.hidePrimaryMedia } : {}),
+    ...(input.contentOrder ? { contentOrder: input.contentOrder } : {}),
+  };
+  const settings = quiz.settings_config as Record<string, unknown>;
+  const currentBreakdowns = Array.isArray(settings.breakdowns) ? settings.breakdowns : [];
+  const { data, error } = await admin.from("quizzes")
+    .update({ settings_config: { ...settings, breakdowns: [...currentBreakdowns, screen] } })
+    .eq("id", quizId)
+    .eq("user_id", userId)
+    .eq("status", "draft")
+    .select("id")
+    .maybeSingle();
+  if (error || !data) throw new Error("Could not save the Breaking Down screen to this draft.");
+  return { quizId, breakdownId: screen.id, title: screen.title, afterQuestionIndex: questionIndex === null || questionIndex < 0 ? null : questionIndex, status: "draft" as const };
 }

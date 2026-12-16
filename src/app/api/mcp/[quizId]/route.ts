@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { applyQuizDesign, applyQuizDesignSchema, getOwnedDraftQuiz, getQuizDesignOptions } from "@/lib/mcp/design";
+import { applyQuizDesign, applyQuizDesignSchema, breakdownSchema, createBreakdownScreen, getOwnedDraftQuiz, getQuizDesignOptions } from "@/lib/mcp/design";
 import { getMcpIssuer, getMcpResource, verifyMcpAccessToken } from "@/lib/mcp/oauth";
 
 const imageUploadSchema = z.object({
@@ -40,6 +40,33 @@ const tools = [
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   {
+    name: "create_breakdown",
+    description: "Create one Breaking Down screen in the current draft without replacing questions or other screens. Supports rich text HTML using only safe inline formatting (strong, em, underline, color spans), separate title and description colors, an uploaded image URL, placement after a zero-based question index, and a Continue button label.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: { type: "string", description: "Plain-text title for editor lists and fallback display." },
+        titleHtml: { type: "string", description: "Optional rich HTML title, for example <span style=\"color:#2563eb\"><strong>Breaking text</strong></span>. Only safe rich-text formatting is rendered." },
+        titleColor: { type: "string", description: "Optional title color in #RRGGBB format." },
+        description: { type: "string", description: "Plain-text fallback for the screen body." },
+        descriptionHtml: { type: "string", description: "Optional rich HTML body supporting bold, italics, underline, lists, alignment, and inline text colors." },
+        descriptionColor: { type: "string", description: "Optional body text color in #RRGGBB format." },
+        imageUrl: { type: ["string", "null"], description: "Image URL, preferably returned by upload_quiz_image." },
+        buttonText: { type: "string", description: "Label for the continue button." },
+        afterQuestionIndex: { type: ["integer", "null"], minimum: 0, description: "Zero-based question index. Omit to place after the last question; null places at the beginning." },
+        showLoadingIndicator: { type: "boolean" },
+        showProgressBar: { type: "boolean" },
+        loadingDurationSeconds: { type: "number", minimum: 0, maximum: 120 },
+        imagePosition: { type: "string", enum: ["above", "below"] },
+        hidePrimaryMedia: { type: "boolean" },
+        contentOrder: { type: "array", items: { type: "string", enum: ["image", "title", "description"] } },
+      },
+      required: ["title"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
+  {
     name: "apply_quiz_design",
     description: "Save a complete visual design to the current quiz draft. Use the user's supplied questions and images, choose a fitting theme, order content clearly, and leave the quiz unpublished for review. This replaces the draft's question list.",
     inputSchema: {
@@ -67,7 +94,11 @@ const tools = [
             type: "object",
             properties: {
               title: { type: "string" },
+              titleHtml: { type: "string" },
+              titleColor: { type: "string", description: "Hex color in #RRGGBB format." },
               description: { type: "string" },
+              descriptionHtml: { type: "string" },
+              descriptionColor: { type: "string", description: "Hex color in #RRGGBB format." },
               imageUrl: { type: ["string", "null"] },
               buttonText: { type: "string" },
               afterQuestionIndex: { type: ["integer", "null"], minimum: 0 },
@@ -179,6 +210,11 @@ async function runTool(name: string, args: unknown, userId: string, quizId: stri
     if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "O design enviado não corresponde às opções do construtor.");
     return applyQuizDesign(quizId, userId, parsed.data);
   }
+  if (name === "create_breakdown") {
+    const parsed = breakdownSchema.safeParse(args);
+    if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Invalid Breaking Down screen.");
+    return createBreakdownScreen(quizId, userId, parsed.data);
+  }
   throw new Error(`Ferramenta MCP não encontrada: ${name}`);
 }
 
@@ -203,7 +239,7 @@ export async function POST(request: Request, context: { params: Promise<{ quizId
       protocolVersion: "2025-03-26",
       capabilities: { tools: {} },
       serverInfo: { name: "quiz-construtor", title: "Quiz Construtor", version: "1.0.0" },
-      instructions: "Use get_quiz_design_options e get_quiz_draft antes de aplicar um design. A ferramenta apply_quiz_design altera apenas o rascunho indicado no endereço MCP e nunca publica o quiz.",
+      instructions: "Use get_quiz_design_options e get_quiz_draft antes de aplicar um design. Use create_breakdown para adicionar uma tela Breaking Down sem substituir perguntas; ela aceita texto rico, cores, imagem, posição depois de uma pergunta e rótulo do botão Continuar. apply_quiz_design também aceita breakdowns no rascunho e nunca publica o quiz.",
     });
   }
   if (body.method === "ping") return jsonRpc(body.id, {});
@@ -213,7 +249,7 @@ export async function POST(request: Request, context: { params: Promise<{ quizId
   if (body.method === "tools/call") {
     const toolName = body.params?.name;
     const args = body.params?.arguments ?? {};
-    const writeTools = ["upload_quiz_image", "apply_quiz_design"];
+    const writeTools = ["upload_quiz_image", "apply_quiz_design", "create_breakdown"];
     if (typeof toolName !== "string" || !tools.some((tool) => tool.name === toolName)) return jsonRpcError(body.id, -32602, "Unknown tool.");
     const requiredScope = writeTools.includes(toolName) ? "quiz:write" : "quiz:read";
     if (!claims.scope.split(/\s+/).includes(requiredScope)) return jsonRpcError(body.id, -32001, "The authorization does not include the required scope.");

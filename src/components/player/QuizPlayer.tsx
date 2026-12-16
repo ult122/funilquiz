@@ -1115,7 +1115,7 @@ export function QuizPlayer({
                       >
                     {getBreakdownContentOrder(currentBreakdown).map((key) => {
                     if (key === "title") return (
-                      <h1 key={key} className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`}>
+                      <h1 key={key} className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`} style={{ color: currentBreakdown.titleColor ?? theme.textColor }}>
                         {currentBreakdown.titleHtml ? (
                           <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(currentBreakdown.titleHtml, answerVariables)) }} />
                         ) : interpolateAnswerVariables(currentBreakdown.title || "Breaking down", answerVariables)}
@@ -1128,8 +1128,8 @@ export function QuizPlayer({
                     if (key === "image") return currentBreakdown.imageUrl ? (
                       <QuizMedia key={key} url={currentBreakdown.imageUrl} alt={currentBreakdown.title || "Breaking down"} className="mx-auto max-h-72 w-full rounded-xl object-cover" autoPlay />
                     ) : null;
-                    if (key === "description") return currentBreakdown.description ? (
-                      <p key={key} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>
+                    if (key === "description") return (currentBreakdown.description || currentBreakdown.descriptionHtml) ? (
+                      <p key={key} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: currentBreakdown.descriptionColor ?? theme.mutedTextColor }}>
                         {currentBreakdown.descriptionHtml ? (
                           <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(currentBreakdown.descriptionHtml, answerVariables)) }} />
                         ) : interpolateAnswerVariables(currentBreakdown.description, answerVariables)}

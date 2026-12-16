@@ -116,7 +116,9 @@ export interface QuizReportConfig {
 export interface QuizBreakdownScreen {
   id: string;
   title: string;
+  titleColor?: string;
   description: string;
+  descriptionColor?: string;
   titleHtml?: string;
   descriptionHtml?: string;
   imageUrl: string | null;
