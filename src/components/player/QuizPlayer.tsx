@@ -1108,7 +1108,7 @@ export function QuizPlayer({
                         if (block.type === "columns") return <CanvasColumns key={block.id} layout={block.columnsLayout} mutedTextColor={theme.mutedTextColor} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} />;
                         if (block.type === "title") return <h1 key={block.id} className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`} dangerouslySetInnerHTML={{ __html: block.contentHtml ? sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(block.contentHtml, answerVariables)) : sanitizeQuestionTitleHtml(interpolateAnswerVariables(block.content, answerVariables)) }} />;
                         if (block.type === "text") return <CanvasTextBlock key={block.id} block={block} className={textSizes.description} color={theme.mutedTextColor} answerVariables={answerVariables} />;
-                        if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem do quiz"} className="mx-auto max-h-56 w-full rounded-xl object-cover" autoPlay /> : null;
+                        if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem do quiz"} className={`mx-auto w-full rounded-xl object-cover ${block.imageMinimized ? "max-h-28" : "max-h-56"}`} autoPlay /> : null;
                         if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo do quiz" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
                         if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
                         if (block.type === "button") {
@@ -1259,7 +1259,7 @@ export function QuizPlayer({
                       if (block.type === "columns") return <CanvasColumns key={block.id} layout={block.columnsLayout} mutedTextColor={theme.mutedTextColor} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} />;
                       if (block.type === "title") return <CanvasTitleBlock key={block.id} block={block} className={`break-words font-bold ${textSizes.title}`} answerVariables={answerVariables} />;
                       if (block.type === "text") return <CanvasTextBlock key={block.id} block={block} className={textSizes.description} color={theme.mutedTextColor} answerVariables={answerVariables} />;
-                      if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem"} className="mx-auto max-h-72 w-full rounded-xl object-cover" /> : null;
+                      if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem"} className={`mx-auto w-full rounded-xl object-cover ${block.imageMinimized ? "max-h-28" : "max-h-72"}`} /> : null;
                       if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
                       if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
                       if (block.type === "button") {
@@ -1349,7 +1349,7 @@ export function QuizPlayer({
                     if (block.type === "columns") return <CanvasColumns key={block.id} layout={block.columnsLayout} mutedTextColor={theme.mutedTextColor} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} />;
                     if (block.type === "title") return <CanvasTitleBlock key={block.id} block={block} className={`break-words font-bold ${textSizes.title}`} answerVariables={answerVariables} />;
                     if (block.type === "text") return <CanvasTextBlock key={block.id} block={block} className={textSizes.description} color={theme.mutedTextColor} answerVariables={answerVariables} />;
-                    if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem"} className="mx-auto max-h-72 w-full rounded-xl object-cover" /> : null;
+                    if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem"} className={`mx-auto w-full rounded-xl object-cover ${block.imageMinimized ? "max-h-28" : "max-h-72"}`} /> : null;
                     if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
                     if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
                     if (block.type === "button") {
@@ -1381,7 +1381,7 @@ export function QuizPlayer({
                     if (block.type === "columns") return <CanvasColumns key={block.id} layout={block.columnsLayout} mutedTextColor={theme.mutedTextColor} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} />;
                     if (block.type === "title") return <CanvasTitleBlock key={block.id} block={block} className={`break-words font-bold ${textSizes.title}`} answerVariables={answerVariables} />;
                     if (block.type === "text") return <CanvasTextBlock key={block.id} block={block} className={textSizes.description} color={theme.mutedTextColor} answerVariables={answerVariables} />;
-                    if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem"} className="mx-auto max-h-72 w-full rounded-xl object-cover" /> : null;
+                    if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem"} className={`mx-auto w-full rounded-xl object-cover ${block.imageMinimized ? "max-h-28" : "max-h-72"}`} /> : null;
                     if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
                     if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
                     if (block.type === "button") {

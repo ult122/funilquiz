@@ -83,6 +83,7 @@ export interface QuizCanvasBlock {
   content: string;
   contentHtml?: string;
   imageUrl?: string;
+  imageMinimized?: boolean;
   url?: string;
   tableHeaders?: string[];
   tableHeadersHtml?: string[];
