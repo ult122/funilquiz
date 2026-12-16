@@ -16,7 +16,7 @@ import {
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowLeft, ArrowRight, BadgeAlert, Check, Eye, GripVertical, Heading, Image as ImageIcon, Loader2, MessageCircle, MousePointerClick, Music2, PanelsTopLeft, Plus, Rows3, Save, SeparatorHorizontal, ShieldQuestion, ThumbsUp, Type, Trash2, Video, Globe } from "lucide-react";
-import { QUESTION_TYPE_META, type QuestionType, type QuizBreakdownScreen, type QuizCanvasBlock, type QuizColumnLayoutBlock, type QuizQuestion, type QuizRecord, type QuizThemeConfig } from "@/lib/quiz/types";
+import { QUESTION_TYPE_META, type QuestionType, type QuizBreakdownScreen, type QuizCanvasBlock, type QuizColumnLayoutBlock, type QuizQuestion, type QuizRecord, type QuizSettingsConfig, type QuizThemeConfig } from "@/lib/quiz/types";
 import { mergeSettingsConfig } from "@/lib/quiz/themes";
 import { getAutoContrastColors } from "@/lib/quiz/themeStyles";
 import { QuizMedia } from "@/components/media/QuizMedia";
@@ -115,7 +115,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
     && initialSettings.breakdowns.every((screen) => (screen.hideContentCard ?? legacyFullBleed) === true)
     && (initialSettings.ending.hideContentCard ?? legacyFullBleed)
     && (initialSettings.report.hideContentCard ?? legacyFullBleed);
-  const [settings, setSettings] = React.useState(() => ({
+  const [settings, setSettings] = React.useState<QuizSettingsConfig>(() => ({
     ...initialSettings,
     breakdowns: initialSettings.breakdowns.map((screen) => ({ ...screen, hideContentCard: screen.hideContentCard ?? legacyFullBleed })),
     ending: { ...initialSettings.ending, hideContentCard: initialSettings.ending.hideContentCard ?? legacyFullBleed },
