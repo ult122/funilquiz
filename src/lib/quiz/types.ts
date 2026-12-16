@@ -74,16 +74,18 @@ export interface WelcomeScreenConfig {
   extraImages?: { id: string; imageUrl: string | null }[];
   columnBlocks?: QuizColumnLayoutBlock[];
   canvasBlocks?: QuizCanvasBlock[];
+  buttonPosition?: "before_content" | "after_content";
 }
 
 export interface QuizCanvasBlock {
   id: string;
-  type: "title" | "text" | "image" | "video" | "audio" | "button" | "table" | "divider" | "alert" | "arguments" | "testimonial" | "faq";
+  type: "title" | "text" | "image" | "video" | "audio" | "button" | "table" | "columns" | "divider" | "alert" | "arguments" | "testimonial" | "faq";
   content: string;
   imageUrl?: string;
   url?: string;
   tableHeaders?: string[];
   tableRows?: string[][];
+  columnsLayout?: QuizColumnLayoutBlock;
 }
 
 export interface EndingScreenConfig {
@@ -135,6 +137,7 @@ export interface QuizBreakdownScreen {
   descriptionHtml?: string;
   imageUrl: string | null;
   buttonText: string;
+  buttonPosition?: "before_content" | "after_content";
   showLoadingIndicator?: boolean;
   showProgressBar?: boolean;
   loadingDurationSeconds?: number;
@@ -215,6 +218,7 @@ export interface QuestionAppearanceConfig {
   descriptionHtml?: string;
   columns?: 1 | 2 | 3;
   buttonText?: string;
+  buttonPosition?: "before_question" | "after_question";
   flowPosition?: { x: number; y: number };
   flowDetached?: boolean;
   /** Chave usada para referenciar a resposta em textos com {{variavel}}. */
