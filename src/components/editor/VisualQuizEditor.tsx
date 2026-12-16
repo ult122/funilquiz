@@ -15,7 +15,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowLeft, ArrowRight, BadgeAlert, Check, Eye, GripVertical, Heading, Image as ImageIcon, Loader2, MessageCircle, MousePointerClick, Music2, PanelsTopLeft, Plus, Rows3, Save, SeparatorHorizontal, ShieldQuestion, ThumbsUp, Type, Trash2, Video } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeAlert, Check, Eye, GripVertical, Heading, Image as ImageIcon, Loader2, MessageCircle, MousePointerClick, Music2, PanelsTopLeft, Plus, Rows3, Save, SeparatorHorizontal, ShieldQuestion, ThumbsUp, Type, Trash2, Video, Globe } from "lucide-react";
 import { QUESTION_TYPE_META, type QuestionType, type QuizBreakdownScreen, type QuizCanvasBlock, type QuizColumnLayoutBlock, type QuizQuestion, type QuizRecord, type QuizThemeConfig } from "@/lib/quiz/types";
 import { mergeSettingsConfig } from "@/lib/quiz/themes";
 import { getAutoContrastColors } from "@/lib/quiz/themeStyles";
@@ -148,6 +148,8 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
   const [selectedZone, setSelectedZone] = React.useState<"above" | "below">("above");
   const questionAnchorRect = React.useRef<DOMRect | null>(null);
   const [saveState, setSaveState] = React.useState<"saved" | "dirty" | "saving" | "error">("saved");
+  const [quizStatus, setQuizStatus] = React.useState(initialQuiz.status);
+  const [publishing, setPublishing] = React.useState(false);
   const [message, setMessage] = React.useState<string | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 7 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const selected = [...blocks, ...bottomBlocks].find((block) => block.id === selectedId) ?? null;
@@ -487,6 +489,28 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
     else preview.close();
   }
 
+  async function publishChanges() {
+    if (!(await save())) return;
+    setPublishing(true);
+    setMessage(null);
+    try {
+      const response = await fetch(`/api/quizzes/${initialQuiz.id}/publish`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "publish" }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Não foi possível atualizar a publicação.");
+      setQuizStatus("published");
+      setMessage(`Publicação atualizada. Link: /q/${result.slug ?? initialQuiz.slug}`);
+    } catch (error) {
+      setSaveState("error");
+      setMessage(error instanceof Error ? error.message : "Falha ao atualizar a publicação.");
+    } finally {
+      setPublishing(false);
+    }
+  }
+
   function renderFlowItem(entry: (typeof flowItems)[number], index: number) {
     const itemId = `flow:${entry.kind}:${entry.item.id}`;
     return <SortableFlowItem key={itemId} id={itemId}>{entry.kind === "question" ? <div className={`flex items-center gap-1 rounded-lg ${activeStep === entry.item.id ? "bg-sky-50 ring-1 ring-sky-200" : "hover:bg-slate-50"}`}><button type="button" onClick={() => { setActiveStep(entry.item.id); setSelectedId(null); }} className={`min-w-0 flex-1 truncate px-3 py-2.5 text-left text-xs ${activeStep === entry.item.id ? "text-sky-800" : "text-slate-600"}`}><span className="mr-2 text-slate-400">{String(questions.findIndex((question) => question.id === entry.item.id) + 1).padStart(2, "0")}</span>{entry.item.title || "Pergunta sem título"}</button><div className="flex shrink-0 pr-1"><button type="button" disabled={index === 0} onClick={() => moveFlowItem(index, -1)} aria-label="Mover pergunta para cima" className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↑</button><button type="button" disabled={index === flowItems.length - 1} onClick={() => moveFlowItem(index, 1)} aria-label="Mover pergunta para baixo" className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↓</button><button type="button" onClick={() => removeQuestion(entry.item.id)} aria-label="Excluir pergunta" title="Excluir pergunta" className="flex h-8 w-7 items-center justify-center rounded text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-3.5 w-3.5" /></button></div></div> : <div className={`flex items-center gap-1 rounded-lg ${activeStep === `breakdown:${entry.item.id}` ? "bg-violet-50 ring-1 ring-violet-200" : "hover:bg-violet-50"}`}><button type="button" onClick={() => { setActiveStep(`breakdown:${entry.item.id}`); setSelectedId(null); }} className={`min-w-0 flex-1 truncate px-3 py-2.5 text-left text-xs ${activeStep === `breakdown:${entry.item.id}` ? "text-violet-800" : "text-violet-700"}`}>✦ {entry.item.title || "Breaking Down"}</button><div className="flex shrink-0 pr-1"><button type="button" disabled={index === 0} onClick={() => moveFlowItem(index, -1)} aria-label="Mover Breaking Down para cima" className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↑</button><button type="button" disabled={index === flowItems.length - 1} onClick={() => moveFlowItem(index, 1)} aria-label="Mover Breaking Down para baixo" className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↓</button><button type="button" onClick={() => removeBreakdown(entry.item.id)} aria-label="Excluir tela Breaking Down" title="Excluir tela Breaking Down" className="flex h-8 w-7 items-center justify-center rounded text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-3.5 w-3.5" /></button></div></div>}</SortableFlowItem>;
@@ -526,6 +550,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
           <Link href={`/quizzes/${initialQuiz.id}/edit`} className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">Editar perguntas</Link>
           <button type="button" onClick={() => void openPreview()} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"><Eye className="h-4 w-4" />Prévia</button>
           <button type="button" onClick={() => void save()} disabled={saveState === "saving"} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 disabled:opacity-50"><Save className="h-4 w-4" />Salvar</button>
+          <button type="button" onClick={() => void publishChanges()} disabled={publishing || saveState === "saving"} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-50"><Globe className="h-4 w-4" />{publishing ? "Publicando..." : quizStatus === "published" ? "Atualizar publicação" : "Publicar"}</button>
         </div>
       </header>
 
