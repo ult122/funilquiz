@@ -266,7 +266,7 @@ export async function POST(request: Request, context: { params: Promise<{ quizId
     return jsonRpc(body.id, {
       protocolVersion: "2025-03-26",
       capabilities: { tools: {} },
-      serverInfo: { name: "quiz-construtor", title: "Quiz Construtor", version: "1.0.0" },
+      serverInfo: { name: "quiz-construtor", title: "Quiz Construtor", version: "1.0.1" },
       instructions: "Use get_quiz_design_options e get_quiz_draft antes de aplicar um design. Use apply_quiz_design para salvar perguntas, design e a lista opcional breakdowns na mesma operação. Nunca publique o quiz.",
     });
   }
