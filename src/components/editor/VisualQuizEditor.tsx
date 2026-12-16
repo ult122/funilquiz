@@ -16,7 +16,7 @@ import {
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowLeft, BadgeAlert, Check, Eye, GripVertical, Heading, Image as ImageIcon, Loader2, MessageCircle, MousePointerClick, Music2, PanelsTopLeft, Plus, Rows3, Save, SeparatorHorizontal, ShieldQuestion, ThumbsUp, Type, Trash2, Video } from "lucide-react";
-import { QUESTION_TYPE_META, type QuestionType, type QuizCanvasBlock, type QuizQuestion, type QuizRecord, type QuizThemeConfig } from "@/lib/quiz/types";
+import { QUESTION_TYPE_META, type QuestionType, type QuizBreakdownScreen, type QuizCanvasBlock, type QuizQuestion, type QuizRecord, type QuizThemeConfig } from "@/lib/quiz/types";
 import { mergeSettingsConfig } from "@/lib/quiz/themes";
 import { getAutoContrastColors } from "@/lib/quiz/themeStyles";
 import { QuizMedia } from "@/components/media/QuizMedia";
@@ -116,6 +116,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
   const blocks = blocksByStep[activeStep] ?? [];
   const bottomBlocks = bottomBlocksByStep[activeStep] ?? [];
   const activeQuestion = questions.find((question) => question.id === activeStep) ?? null;
+  const activeBreakdown = settings.breakdowns.find((screen) => activeStep === `breakdown:${screen.id}`) ?? null;
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [selectedZone, setSelectedZone] = React.useState<"above" | "below">("above");
   const [saveState, setSaveState] = React.useState<"saved" | "dirty" | "saving" | "error">("saved");
@@ -236,6 +237,38 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
     setSaveState("dirty");
   }
 
+  function addBreakdown() {
+    const selectedBreakdown = activeBreakdown;
+    const screen: QuizBreakdownScreen = {
+      id: crypto.randomUUID(),
+      title: "Breaking Down",
+      description: "",
+      imageUrl: null,
+      buttonText: "Continuar",
+      afterQuestionId: selectedBreakdown?.afterQuestionId ?? activeQuestion?.id ?? questions.at(-1)?.id ?? null,
+    };
+    setSettings((current) => ({ ...current, breakdowns: [...current.breakdowns, screen] }));
+    setActiveStep(`breakdown:${screen.id}`);
+    setSelectedId(null);
+    setSaveState("dirty");
+  }
+
+  function updateActiveBreakdown(patch: Partial<QuizBreakdownScreen>) {
+    if (!activeBreakdown) return;
+    setSettings((current) => ({
+      ...current,
+      breakdowns: current.breakdowns.map((screen) => screen.id === activeBreakdown.id ? { ...screen, ...patch } : screen),
+    }));
+    setSaveState("dirty");
+  }
+
+  function removeActiveBreakdown() {
+    if (!activeBreakdown) return;
+    setSettings((current) => ({ ...current, breakdowns: current.breakdowns.filter((screen) => screen.id !== activeBreakdown.id) }));
+    setActiveStep(activeBreakdown.afterQuestionId ?? "welcome");
+    setSaveState("dirty");
+  }
+
   function setFullBleedMode(enabled: boolean) {
     setFullBleed(enabled);
     setSettings((current) => ({ ...current, welcome: { ...current.welcome, hideContentCard: enabled } }));
@@ -324,12 +357,12 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
       <div className="grid flex-1 grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)_280px]">
         <aside className="border-b border-slate-200 bg-white p-4 lg:border-b-0 lg:border-r lg:p-5">
           <div className="mb-4"><h1 className="text-sm font-bold">Elementos</h1><p className="mt-1 text-xs leading-5 text-slate-500">Arraste para a página ou selecione para adicionar.</p></div>
-            <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
+            {!activeBreakdown && <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
               {PALETTE.map((item) => <PaletteItem key={item.type} item={item} onAdd={addBlock} />)}
-            </div>
+            </div>}
             <section className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-3">
               <p className="text-xs font-semibold text-slate-800">Sua página</p>
-              <p className="mt-1 text-xs text-slate-500">{activeStep === "welcome" ? "Tela de abertura" : `Quadro ${questions.findIndex((question) => question.id === activeStep) + 1}`}</p>
+              <p className="mt-1 text-xs text-slate-500">{activeStep === "welcome" ? "Tela de abertura" : activeBreakdown ? "Tela Breaking Down" : `Quadro ${questions.findIndex((question) => question.id === activeStep) + 1}`}</p>
               <p className="mt-3 text-xs text-slate-500">{blocks.length} {blocks.length === 1 ? "bloco" : "blocos"} · botão de início incluído</p>
             </section>
             <section className="mt-6">
@@ -337,9 +370,11 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
               <div className="space-y-1">
                 <button type="button" onClick={() => { setActiveStep("welcome"); setSelectedId(null); }} className={`w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium ${activeStep === "welcome" ? "bg-sky-50 text-sky-800 ring-1 ring-sky-200" : "text-slate-600 hover:bg-slate-50"}`}>Abertura</button>
                 {questions.map((question, index) => <div key={question.id} className={`flex items-center gap-1 rounded-lg ${activeStep === question.id ? "bg-sky-50 ring-1 ring-sky-200" : "hover:bg-slate-50"}`}><button type="button" onClick={() => { setActiveStep(question.id); setSelectedId(null); }} className={`min-w-0 flex-1 truncate px-3 py-2.5 text-left text-xs ${activeStep === question.id ? "text-sky-800" : "text-slate-600"}`}><span className="mr-2 text-slate-400">{String(index + 1).padStart(2, "0")}</span>{question.title || "Pergunta sem título"}</button><div className="flex shrink-0 pr-1"><button type="button" disabled={index === 0} onClick={() => { setQuestions((current) => arrayMove(current, index, index - 1)); setSaveState("dirty"); }} aria-label={`Mover pergunta ${index + 1} para cima`} className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↑</button><button type="button" disabled={index === questions.length - 1} onClick={() => { setQuestions((current) => arrayMove(current, index, index + 1)); setSaveState("dirty"); }} aria-label={`Mover pergunta ${index + 1} para baixo`} className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↓</button></div></div>)}
+                {settings.breakdowns.map((screen) => <button key={screen.id} type="button" onClick={() => { setActiveStep(`breakdown:${screen.id}`); setSelectedId(null); }} className={`w-full truncate rounded-lg px-3 py-2.5 text-left text-xs ${activeStep === `breakdown:${screen.id}` ? "bg-violet-50 text-violet-800 ring-1 ring-violet-200" : "text-violet-700 hover:bg-violet-50"}`}>✦ {screen.title || "Breaking Down"}</button>)}
               </div>
               <label className="mt-3 block text-xs font-medium text-slate-600">Tipo de pergunta<select value={questionType} onChange={(event) => setQuestionType(event.target.value as QuestionType)} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-sky-500">{(["single_choice", "multiple_choice", "image_choice", "image_question", "short_text", "long_text", "name", "email", "phone", "number", "date", "rating"] as QuestionType[]).map((type) => <option key={type} value={type}>{QUESTION_TYPE_META[type].label}</option>)}</select></label>
               <button type="button" onClick={addQuestion} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-black"><Plus className="h-4 w-4" />Novo quadro de pergunta</button>
+              <button type="button" onClick={addBreakdown} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-violet-200 bg-violet-50 px-3 text-xs font-semibold text-violet-800 hover:bg-violet-100"><Plus className="h-4 w-4" />Nova tela Breaking Down</button>
             </section>
 
         </aside>
@@ -350,15 +385,16 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
                   <SortableContext items={blocks.map((block) => block.id)} strategy={verticalListSortingStrategy}>
                     <div className="space-y-2">
                       {blocks.map((block) => renderBlock(block, "above"))}
-                      {blocks.length === 0 && <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-500"><PanelsTopLeft className="mb-3 h-7 w-7 text-slate-400" />Arraste seu primeiro bloco para cá</div>}
+                      {blocks.length === 0 && !activeBreakdown && <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-500"><PanelsTopLeft className="mb-3 h-7 w-7 text-slate-400" />Arraste seu primeiro bloco para cá</div>}
                     </div>
                   </SortableContext>
+                  {activeBreakdown && <div className="mx-auto mt-3 max-w-md space-y-4 rounded-2xl p-5 text-center"><p className="text-xs font-semibold uppercase tracking-widest text-violet-700">Breaking Down</p>{activeBreakdown.imageUrl && <QuizMedia url={activeBreakdown.imageUrl} alt={activeBreakdown.title} className="mx-auto max-h-64 w-full rounded-xl object-cover" />}<h2 style={{ color: theme.textColor }} className="text-2xl font-bold">{activeBreakdown.title || "Breaking Down"}</h2>{activeBreakdown.description && <p style={{ color: theme.mutedTextColor }} className="whitespace-pre-wrap text-sm leading-6">{activeBreakdown.description}</p>}<span style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor }} className="inline-flex rounded-xl px-5 py-3 text-sm font-semibold">{activeBreakdown.buttonText || "Continuar"}</span></div>}
                   {activeQuestion && <div style={{ backgroundColor: fullBleed ? "transparent" : theme.surfaceColor }} className={`mt-4 rounded-2xl p-5 text-left ${fullBleed ? "border-0 shadow-none" : "border border-slate-200 shadow-sm"}`}><p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-sky-700">Pergunta {questions.findIndex((question) => question.id === activeQuestion.id) + 1}</p><h2 className="text-lg font-bold text-slate-900">{activeQuestion.title}</h2>{activeQuestion.description && <p className="mt-2 text-sm text-slate-500">{activeQuestion.description}</p>}{activeQuestion.type === "image_choice" ? <div className="mt-4 grid grid-cols-2 gap-2">{activeQuestion.options.map((option) => <div key={option.id} className="overflow-hidden rounded-xl border border-slate-200 text-center">{option.image_url ? <QuizMedia url={option.image_url} alt={option.label} className="h-28 w-full object-cover" /> : <div className="flex h-28 items-center justify-center bg-slate-50 text-xs text-slate-400">Imagem da opção</div>}<p className="p-2 text-xs font-medium">{option.label}</p></div>)}</div> : activeQuestion.options.length > 0 ? <div className="mt-4 space-y-2">{activeQuestion.options.map((option) => <div key={option.id} className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600">{option.label}</div>)}</div> : <div className="mt-4 rounded-xl border border-slate-200 px-3 py-3 text-sm text-slate-400">Campo de resposta do participante</div>}</div>}
                   {activeQuestion && <QuestionBottomDropZone><SortableContext items={bottomBlocks.map((block) => block.id)} strategy={verticalListSortingStrategy}><div className="space-y-2">{bottomBlocks.map((block) => renderBlock(block, "below"))}{bottomBlocks.length === 0 && <p className="py-4 text-center text-xs text-slate-500">Arraste um elemento para cá para colocá-lo abaixo da pergunta</p>}</div></SortableContext></QuestionBottomDropZone>}
-                  <div className="mt-6 border-t border-slate-100 pt-5 text-center">
+                  {!activeBreakdown && <div className="mt-6 border-t border-slate-100 pt-5 text-center">
                     {activeStep === "welcome" && settings.welcome.showQuestionCount && <p className="mb-4 text-xs text-slate-400">{questions.length} {questions.length === 1 ? "pergunta" : "perguntas"} · respostas salvas automaticamente</p>}
                     <div style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor }} className="rounded-xl px-5 py-3 text-sm font-semibold">{settings.welcome.buttonText || "Começar agora"}</div>
-                  </div>
+                  </div>}
                 </DropCanvas>
               </div>
             </section>
@@ -371,7 +407,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
               <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700"><input type="checkbox" checked={Boolean(theme.autoTextContrast)} onChange={(event) => setAutoTextContrast(event.target.checked)} className="mt-0.5 h-4 w-4 accent-sky-600" /><span><span className="block font-semibold">Inverter texto automaticamente</span><span className="text-slate-500">Texto claro em fundo escuro e texto escuro em fundo claro.</span></span></label>
               <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700"><input type="checkbox" checked={fullBleed} onChange={(event) => setFullBleedMode(event.target.checked)} className="mt-0.5 h-4 w-4 accent-sky-600" /><span><span className="block font-semibold">Pintar tudo, sem cartão branco</span><span className="text-slate-500">O fundo passa também por trás dos elementos em todos os quadros.</span></span></label>
             </section>
-            {selected ? <>
+            {activeBreakdown ? <section className="space-y-4"><div className="flex items-center justify-between"><div><h2 className="text-sm font-bold">Editar Breaking Down</h2><p className="mt-1 text-xs text-slate-500">A tela aparecerá no fluxo do quiz.</p></div><button type="button" onClick={removeActiveBreakdown} aria-label="Excluir tela Breaking Down" className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button></div><label className="block text-xs font-semibold text-slate-700">Título<input value={activeBreakdown.title} onChange={(event) => updateActiveBreakdown({ title: event.target.value })} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal" /></label><label className="block text-xs font-semibold text-slate-700">Texto<textarea value={activeBreakdown.description} onChange={(event) => updateActiveBreakdown({ description: event.target.value })} rows={5} className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal" /></label><ImageUploadField quizId={initialQuiz.id} label="Imagem do Breaking Down" value={activeBreakdown.imageUrl} onChange={(imageUrl) => updateActiveBreakdown({ imageUrl })} /><label className="block text-xs font-semibold text-slate-700">Texto do botão<input value={activeBreakdown.buttonText} onChange={(event) => updateActiveBreakdown({ buttonText: event.target.value })} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal" /></label><label className="block text-xs font-semibold text-slate-700">Posição no quiz<select value={activeBreakdown.afterQuestionId ?? ""} onChange={(event) => updateActiveBreakdown({ afterQuestionId: event.target.value || null })} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal"><option value="">Antes da primeira pergunta</option>{questions.map((question, index) => <option key={question.id} value={question.id}>Após pergunta {index + 1}: {question.title || "Sem título"}</option>)}</select></label></section> : selected ? <>
               <div className="mb-4 flex items-center justify-between"><div><h2 className="text-sm font-bold">Editar bloco</h2><p className="mt-1 text-xs text-slate-500">{selectedPaletteItem?.label}</p></div><button type="button" onClick={removeSelected} aria-label="Remover bloco" className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button></div>
               {(["title", "text", "alert", "arguments", "testimonial", "faq", "button"].includes(selected.type)) && <label className="block text-xs font-semibold text-slate-700">{selected.type === "title" ? "Texto do título" : selected.type === "button" ? "Texto do botão" : "Conteúdo"}<textarea value={selected.content} onChange={(event) => updateSelected({ content: event.target.value })} rows={selected.type === "title" ? 3 : 6} className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" /></label>}
               {selected.type === "image" && <><ImageUploadField quizId={initialQuiz.id} label="Imagem do bloco" value={selected.imageUrl} onChange={(url) => updateSelected({ imageUrl: url ?? "" })} /><label className="mt-4 block text-xs font-semibold text-slate-700">Texto alternativo<input value={selected.content} onChange={(event) => updateSelected({ content: event.target.value })} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" /></label></>}
