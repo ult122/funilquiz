@@ -523,6 +523,14 @@ export function QuizPlayer({
     questions.find((question) => question.id === questionPath[currentIndex]) ??
     null;
   const currentBreakdown = activeBreakdowns[activeBreakdownIndex] ?? null;
+  const activeCardKey = `${step}:${currentQuestion?.id ?? ""}:${currentBreakdown?.id ?? ""}:${currentIndex}:${activeBreakdownIndex}`;
+  const previousCardKey = React.useRef(activeCardKey);
+  React.useEffect(() => {
+    if (previousCardKey.current === activeCardKey) return;
+    previousCardKey.current = activeCardKey;
+    if (!window.matchMedia("(max-width: 639px)").matches) return;
+    window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  }, [activeCardKey]);
   const [breakdownLoadingProgress, setBreakdownLoadingProgress] = React.useState(0);
   const [completedCanvasLoadingIds, setCompletedCanvasLoadingIds] = React.useState<Set<string>>(() => new Set());
   const completeCanvasLoading = React.useCallback((id: string) => {
