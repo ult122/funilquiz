@@ -144,6 +144,7 @@ export interface QuizBreakdownScreen {
   extraTexts?: { id: string; text: string; html?: string }[];
   extraImages?: { id: string; imageUrl: string | null }[];
   columnBlocks?: QuizColumnLayoutBlock[];
+  canvasBlocks?: QuizCanvasBlock[];
   hideContentCard?: boolean;
   afterQuestionId: string | null;
   flowPosition?: { x: number; y: number };

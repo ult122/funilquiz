@@ -1138,6 +1138,24 @@ export function QuizPlayer({
                         transition={{ duration: 0.45, ease: "easeOut" }}
                         className="space-y-5"
                       >
+                    {(currentBreakdown.canvasBlocks ?? []).map((block) => {
+                      if (block.type === "title") return <h2 key={block.id} className={`break-words font-bold ${textSizes.title}`}>{interpolateAnswerVariables(block.content, answerVariables)}</h2>;
+                      if (block.type === "text") return <p key={block.id} className={textSizes.description} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content, answerVariables)}</p>;
+                      if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem"} className="mx-auto max-h-72 w-full rounded-xl object-cover" /> : null;
+                      if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
+                      if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
+                      if (block.type === "button") {
+                        const label = interpolateAnswerVariables(block.content || "Saiba mais", answerVariables);
+                        const style = { backgroundColor: theme.buttonColor, color: theme.buttonTextColor };
+                        return /^https?:\/\//i.test(block.url ?? "") ? <a key={block.id} href={block.url} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold" style={style}>{label}</a> : <span key={block.id} className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold opacity-60" style={style}>{label}</span>;
+                      }
+                      if (block.type === "divider") return <hr key={block.id} className="border-slate-200" />;
+                      if (block.type === "alert") return <div key={block.id} className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm text-amber-950">{interpolateAnswerVariables(block.content, answerVariables)}</div>;
+                      if (block.type === "arguments") return <ul key={block.id} className="space-y-2 text-left text-sm">{block.content.split("\n").filter(Boolean).map((line, index) => <li key={index} className="rounded-xl border p-3" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(line, answerVariables)}</li>)}</ul>;
+                      if (block.type === "testimonial") return <blockquote key={block.id} className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700">{interpolateAnswerVariables(block.content, answerVariables)}</blockquote>;
+                      if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></div>;
+                      return <div key={block.id} className="overflow-x-auto rounded-xl"><table className="w-full border-collapse text-left text-sm"><thead><tr>{(block.tableHeaders ?? []).map((cell, index) => <th key={index} className="border px-3 py-2 font-semibold" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(cell, answerVariables)}</th>)}</tr></thead><tbody>{(block.tableRows ?? []).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, columnIndex) => <td key={columnIndex} className="border px-3 py-2" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(cell, answerVariables)}</td>)}</tr>)}</tbody></table></div>;
+                    })}
                     {getBreakdownContentOrder(currentBreakdown).map((key) => {
                     if (key === "title") return (
                       <h1 key={key} className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`} style={{ color: currentBreakdown.titleColor ?? theme.textColor }}>

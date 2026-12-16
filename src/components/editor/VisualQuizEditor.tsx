@@ -104,13 +104,15 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
   const [activeStep, setActiveStep] = React.useState("welcome");
   const [questionType, setQuestionType] = React.useState<QuestionType>("single_choice");
   const [blocksByStep, setBlocksByStep] = React.useState<Record<string, QuizCanvasBlock[]>>(() => {
-    if (Array.isArray(initialSettings.welcome.canvasBlocks)) return { welcome: initialSettings.welcome.canvasBlocks, ...Object.fromEntries(initialQuestions.map((question) => [question.id, question.appearance_config.canvasBlocks ?? []])) };
+    const questionBlocks = Object.fromEntries(initialQuestions.map((question) => [question.id, question.appearance_config.canvasBlocks ?? []]));
+    const breakdownBlocks = Object.fromEntries(initialSettings.breakdowns.map((screen) => [`breakdown:${screen.id}`, screen.canvasBlocks ?? []]));
+    if (Array.isArray(initialSettings.welcome.canvasBlocks)) return { welcome: initialSettings.welcome.canvasBlocks, ...questionBlocks, ...breakdownBlocks };
     const defaults: QuizCanvasBlock[] = [
       { id: "welcome-title", type: "title", content: initialSettings.welcome.title },
       { id: "welcome-text", type: "text", content: initialSettings.welcome.description },
     ];
     if (initialSettings.welcome.imageUrl) defaults.push({ id: "welcome-image", type: "image", content: "", imageUrl: initialSettings.welcome.imageUrl });
-    return { welcome: defaults, ...Object.fromEntries(initialQuestions.map((question) => [question.id, question.appearance_config.canvasBlocks ?? []])) };
+    return { welcome: defaults, ...questionBlocks, ...breakdownBlocks };
   });
   const [bottomBlocksByStep, setBottomBlocksByStep] = React.useState<Record<string, QuizCanvasBlock[]>>(() => Object.fromEntries(initialQuestions.map((question) => [question.id, question.appearance_config.questionBottomBlocks ?? []])));
   const blocks = blocksByStep[activeStep] ?? [];
@@ -179,7 +181,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
   async function save(): Promise<boolean> {
     setSaveState("saving");
     setMessage(null);
-    const nextSettings = { ...settings, welcome: { ...settings.welcome, canvasBlocks: blocksByStep.welcome ?? [] } };
+    const nextSettings = { ...settings, welcome: { ...settings.welcome, canvasBlocks: blocksByStep.welcome ?? [] }, breakdowns: settings.breakdowns.map((screen) => ({ ...screen, canvasBlocks: blocksByStep[`breakdown:${screen.id}`] ?? [] })) };
     const nextQuestions = questions.map((question) => ({ ...question, appearance_config: { ...question.appearance_config, canvasBlocks: blocksByStep[question.id] ?? [], questionBottomBlocks: bottomBlocksByStep[question.id] ?? [] } }));
     try {
       const response = await fetch(`/api/quizzes/${initialQuiz.id}`, {
@@ -248,6 +250,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
       afterQuestionId: selectedBreakdown?.afterQuestionId ?? activeQuestion?.id ?? questions.at(-1)?.id ?? null,
     };
     setSettings((current) => ({ ...current, breakdowns: [...current.breakdowns, screen] }));
+    setBlocksByStep((current) => ({ ...current, [`breakdown:${screen.id}`]: [] }));
     setActiveStep(`breakdown:${screen.id}`);
     setSelectedId(null);
     setSaveState("dirty");
@@ -305,9 +308,18 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
 
   function removeActiveQuestion() {
     if (!activeQuestion) return;
-    setQuestions((current) => current.filter((question) => question.id !== activeQuestion.id));
-    setBlocksByStep((current) => { const next = { ...current }; delete next[activeQuestion.id]; return next; });
-    setActiveStep("welcome");
+    removeQuestion(activeQuestion.id);
+  }
+
+  function removeQuestion(questionId: string) {
+    const index = questions.findIndex((question) => question.id === questionId);
+    const fallbackQuestionId = questions[index - 1]?.id ?? null;
+    setQuestions((current) => current.filter((question) => question.id !== questionId));
+    setBlocksByStep((current) => { const next = { ...current }; delete next[questionId]; return next; });
+    setBottomBlocksByStep((current) => { const next = { ...current }; delete next[questionId]; return next; });
+    setSettings((current) => ({ ...current, breakdowns: current.breakdowns.map((screen) => screen.afterQuestionId === questionId ? { ...screen, afterQuestionId: fallbackQuestionId } : screen) }));
+    if (activeStep === questionId) setActiveStep("welcome");
+    setSelectedId(null);
     setSaveState("dirty");
   }
 
@@ -357,9 +369,9 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
       <div className="grid flex-1 grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)_280px]">
         <aside className="border-b border-slate-200 bg-white p-4 lg:border-b-0 lg:border-r lg:p-5">
           <div className="mb-4"><h1 className="text-sm font-bold">Elementos</h1><p className="mt-1 text-xs leading-5 text-slate-500">Arraste para a página ou selecione para adicionar.</p></div>
-            {!activeBreakdown && <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
               {PALETTE.map((item) => <PaletteItem key={item.type} item={item} onAdd={addBlock} />)}
-            </div>}
+            </div>
             <section className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-3">
               <p className="text-xs font-semibold text-slate-800">Sua página</p>
               <p className="mt-1 text-xs text-slate-500">{activeStep === "welcome" ? "Tela de abertura" : activeBreakdown ? "Tela Breaking Down" : `Quadro ${questions.findIndex((question) => question.id === activeStep) + 1}`}</p>
@@ -369,7 +381,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
               <div className="mb-2 flex items-center justify-between"><h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">Quadros</h2><span className="text-xs text-slate-400">{questions.length + 1}</span></div>
               <div className="space-y-1">
                 <button type="button" onClick={() => { setActiveStep("welcome"); setSelectedId(null); }} className={`w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium ${activeStep === "welcome" ? "bg-sky-50 text-sky-800 ring-1 ring-sky-200" : "text-slate-600 hover:bg-slate-50"}`}>Abertura</button>
-                {questions.map((question, index) => <div key={question.id} className={`flex items-center gap-1 rounded-lg ${activeStep === question.id ? "bg-sky-50 ring-1 ring-sky-200" : "hover:bg-slate-50"}`}><button type="button" onClick={() => { setActiveStep(question.id); setSelectedId(null); }} className={`min-w-0 flex-1 truncate px-3 py-2.5 text-left text-xs ${activeStep === question.id ? "text-sky-800" : "text-slate-600"}`}><span className="mr-2 text-slate-400">{String(index + 1).padStart(2, "0")}</span>{question.title || "Pergunta sem título"}</button><div className="flex shrink-0 pr-1"><button type="button" disabled={index === 0} onClick={() => { setQuestions((current) => arrayMove(current, index, index - 1)); setSaveState("dirty"); }} aria-label={`Mover pergunta ${index + 1} para cima`} className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↑</button><button type="button" disabled={index === questions.length - 1} onClick={() => { setQuestions((current) => arrayMove(current, index, index + 1)); setSaveState("dirty"); }} aria-label={`Mover pergunta ${index + 1} para baixo`} className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↓</button></div></div>)}
+                {questions.map((question, index) => <div key={question.id} className={`flex items-center gap-1 rounded-lg ${activeStep === question.id ? "bg-sky-50 ring-1 ring-sky-200" : "hover:bg-slate-50"}`}><button type="button" onClick={() => { setActiveStep(question.id); setSelectedId(null); }} className={`min-w-0 flex-1 truncate px-3 py-2.5 text-left text-xs ${activeStep === question.id ? "text-sky-800" : "text-slate-600"}`}><span className="mr-2 text-slate-400">{String(index + 1).padStart(2, "0")}</span>{question.title || "Pergunta sem título"}</button><div className="flex shrink-0 pr-1"><button type="button" disabled={index === 0} onClick={() => { setQuestions((current) => arrayMove(current, index, index - 1)); setSaveState("dirty"); }} aria-label={`Mover pergunta ${index + 1} para cima`} className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↑</button><button type="button" disabled={index === questions.length - 1} onClick={() => { setQuestions((current) => arrayMove(current, index, index + 1)); setSaveState("dirty"); }} aria-label={`Mover pergunta ${index + 1} para baixo`} className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↓</button><button type="button" onClick={() => removeQuestion(question.id)} aria-label={`Excluir pergunta ${index + 1}`} title="Excluir pergunta" className="flex h-8 w-7 items-center justify-center rounded text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-3.5 w-3.5" /></button></div></div>)}
                 {settings.breakdowns.map((screen) => <button key={screen.id} type="button" onClick={() => { setActiveStep(`breakdown:${screen.id}`); setSelectedId(null); }} className={`w-full truncate rounded-lg px-3 py-2.5 text-left text-xs ${activeStep === `breakdown:${screen.id}` ? "bg-violet-50 text-violet-800 ring-1 ring-violet-200" : "text-violet-700 hover:bg-violet-50"}`}>✦ {screen.title || "Breaking Down"}</button>)}
               </div>
               <label className="mt-3 block text-xs font-medium text-slate-600">Tipo de pergunta<select value={questionType} onChange={(event) => setQuestionType(event.target.value as QuestionType)} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-sky-500">{(["single_choice", "multiple_choice", "image_choice", "image_question", "short_text", "long_text", "name", "email", "phone", "number", "date", "rating"] as QuestionType[]).map((type) => <option key={type} value={type}>{QUESTION_TYPE_META[type].label}</option>)}</select></label>
@@ -386,6 +398,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
                     <div className="space-y-2">
                       {blocks.map((block) => renderBlock(block, "above"))}
                       {blocks.length === 0 && !activeBreakdown && <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-500"><PanelsTopLeft className="mb-3 h-7 w-7 text-slate-400" />Arraste seu primeiro bloco para cá</div>}
+                      {blocks.length === 0 && activeBreakdown && <div className="flex min-h-32 flex-col items-center justify-center rounded-2xl border border-dashed border-violet-300 bg-violet-50/50 text-center text-sm text-violet-700"><PanelsTopLeft className="mb-3 h-7 w-7" />Arraste elementos para adicionar ao Breaking Down</div>}
                     </div>
                   </SortableContext>
                   {activeBreakdown && <div className="mx-auto mt-3 max-w-md space-y-4 rounded-2xl p-5 text-center"><p className="text-xs font-semibold uppercase tracking-widest text-violet-700">Breaking Down</p>{activeBreakdown.imageUrl && <QuizMedia url={activeBreakdown.imageUrl} alt={activeBreakdown.title} className="mx-auto max-h-64 w-full rounded-xl object-cover" />}<h2 style={{ color: theme.textColor }} className="text-2xl font-bold">{activeBreakdown.title || "Breaking Down"}</h2>{activeBreakdown.description && <p style={{ color: theme.mutedTextColor }} className="whitespace-pre-wrap text-sm leading-6">{activeBreakdown.description}</p>}<span style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor }} className="inline-flex rounded-xl px-5 py-3 text-sm font-semibold">{activeBreakdown.buttonText || "Continuar"}</span></div>}
