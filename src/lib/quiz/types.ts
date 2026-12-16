@@ -79,7 +79,7 @@ export interface WelcomeScreenConfig {
 
 export interface QuizCanvasBlock {
   id: string;
-  type: "title" | "text" | "image" | "video" | "audio" | "button" | "table" | "columns" | "divider" | "alert" | "arguments" | "testimonial" | "faq";
+  type: "title" | "text" | "image" | "video" | "audio" | "button" | "table" | "columns" | "divider" | "alert" | "arguments" | "testimonial" | "faq" | "loading";
   content: string;
   contentHtml?: string;
   imageUrl?: string;
@@ -91,6 +91,8 @@ export interface QuizCanvasBlock {
   columnsLayout?: QuizColumnLayoutBlock;
   argumentColor?: string;
   argumentSymbol?: "check" | "star" | "arrow" | "plus";
+  loadingDurationSeconds?: number;
+  loadingIndicatorStyle?: "linear" | "circular";
   buttonAction?: "link" | "continue";
   buttonColor?: string;
   buttonTextColor?: string;

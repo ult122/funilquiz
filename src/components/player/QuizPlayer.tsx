@@ -91,6 +91,28 @@ function CanvasTableBlock({ block, theme, answerVariables }: { block: QuizCanvas
   return <div className="overflow-x-auto rounded-xl"><table className="w-full border-collapse text-left text-sm"><thead><tr>{(block.tableHeaders ?? []).map((text, index) => <th key={index} className="border px-3 py-2 font-semibold" style={{ borderColor: theme.borderColor, backgroundColor: theme.backgroundColor }}>{cell(text, block.tableHeadersHtml?.[index])}</th>)}</tr></thead><tbody>{(block.tableRows ?? []).map((row, rowIndex) => <tr key={rowIndex}>{row.map((text, columnIndex) => <td key={columnIndex} className="border px-3 py-2" style={{ borderColor: theme.borderColor }}>{cell(text, block.tableRowsHtml?.[rowIndex]?.[columnIndex])}</td>)}</tr>)}</tbody></table></div>;
 }
 
+function TimedCanvasLoadingBlock({ block, color, onComplete }: { block: QuizCanvasBlock; color: string; onComplete: (id: string) => void }) {
+  const [progress, setProgress] = React.useState(0);
+  const duration = Math.max(1, Math.min(120, block.loadingDurationSeconds ?? 5));
+  React.useEffect(() => {
+    const startedAt = Date.now();
+    const interval = window.setInterval(() => {
+      const next = Math.min(100, Math.floor(((Date.now() - startedAt) / (duration * 1000)) * 100));
+      setProgress(next);
+      if (next >= 100) {
+        window.clearInterval(interval);
+        onComplete(block.id);
+      }
+    }, 50);
+    return () => window.clearInterval(interval);
+  }, [block.id, duration, onComplete]);
+  return <BreakdownLoadingIndicator color={color} progress={progress} style={block.loadingIndicatorStyle} />;
+}
+
+function findPendingCanvasLoading(blocks: QuizCanvasBlock[], completed: Set<string>) {
+  return blocks.findIndex((block) => block.type === "loading" && !completed.has(block.id));
+}
+
 function CanvasArguments({ block, theme, answerVariables }: { block: { content: string; contentHtml?: string; argumentColor?: string; argumentSymbol?: "check" | "star" | "arrow" | "plus" }; theme: { buttonColor: string; borderColor: string }; answerVariables: Record<string, string> }) {
   const color = block.argumentColor ?? theme.buttonColor;
   const symbol = block.argumentSymbol === "star" ? "★" : block.argumentSymbol === "arrow" ? "→" : block.argumentSymbol === "plus" ? "+" : "✓";
@@ -501,13 +523,28 @@ export function QuizPlayer({
     null;
   const currentBreakdown = activeBreakdowns[activeBreakdownIndex] ?? null;
   const [breakdownLoadingProgress, setBreakdownLoadingProgress] = React.useState(0);
+  const [completedCanvasLoadingIds, setCompletedCanvasLoadingIds] = React.useState<Set<string>>(() => new Set());
+  const completeCanvasLoading = React.useCallback((id: string) => {
+    setCompletedCanvasLoadingIds((current) => current.has(id) ? current : new Set(current).add(id));
+  }, []);
+  const welcomeCanvasBlocks = settings.welcome.canvasBlocks ?? [];
+  const welcomePendingLoadingIndex = findPendingCanvasLoading(welcomeCanvasBlocks, completedCanvasLoadingIds);
+  const breakdownCanvasBlocks = currentBreakdown?.canvasBlocks ?? [];
+  const breakdownPendingLoadingIndex = findPendingCanvasLoading(breakdownCanvasBlocks, completedCanvasLoadingIds);
+  const questionCanvasBlocks = currentQuestion?.appearance_config.canvasBlocks ?? [];
+  const questionBottomCanvasBlocks = currentQuestion?.appearance_config.questionBottomBlocks ?? [];
+  const questionPendingLoadingIndex = findPendingCanvasLoading(questionCanvasBlocks, completedCanvasLoadingIds);
+  const questionBottomPendingLoadingIndex = findPendingCanvasLoading(questionBottomCanvasBlocks, completedCanvasLoadingIds);
+  React.useEffect(() => {
+    setCompletedCanvasLoadingIds(new Set());
+  }, [step, currentQuestion?.id, currentBreakdown?.id]);
   const breakdownLoadingDuration = Math.max(
     1,
     Math.min(120, currentBreakdown?.loadingDurationSeconds ?? 5)
   );
 
   React.useEffect(() => {
-    if (step !== "breakdown" || !currentBreakdown?.showLoadingIndicator) {
+    if (step !== "breakdown" || !currentBreakdown?.showLoadingIndicator || (currentBreakdown.canvasBlocks ?? []).some((block) => block.type === "loading")) {
       setBreakdownLoadingProgress(100);
       return;
     }
@@ -524,10 +561,10 @@ export function QuizPlayer({
     }, 50);
 
     return () => window.clearInterval(interval);
-  }, [breakdownLoadingDuration, currentBreakdown?.id, currentBreakdown?.showLoadingIndicator, step]);
+  }, [breakdownLoadingDuration, currentBreakdown?.canvasBlocks, currentBreakdown?.id, currentBreakdown?.showLoadingIndicator, step]);
 
   const isBreakdownLoading = Boolean(
-    currentBreakdown?.showLoadingIndicator && breakdownLoadingProgress < 100
+    currentBreakdown?.showLoadingIndicator && !(currentBreakdown.canvasBlocks ?? []).some((block) => block.type === "loading") && breakdownLoadingProgress < 100
   );
 
   function scheduleSave(
@@ -1040,7 +1077,9 @@ export function QuizPlayer({
                   {!settings.welcome.canvasBlocks?.some((block) => block.type === "button" && block.buttonAction === "continue") && settings.welcome.buttonPosition === "before_content" && <div className="pt-1"><button type="button" onClick={handleStartQuiz} className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{settings.welcome.buttonText || "Começar"}<ArrowRight className="h-4 w-4" /></button></div>}
                   {settings.welcome.enabled ? (
                     <>
-                      {Array.isArray(settings.welcome.canvasBlocks) ? settings.welcome.canvasBlocks.map((block) => {
+                      {Array.isArray(settings.welcome.canvasBlocks) ? welcomeCanvasBlocks.map((block, blockIndex) => {
+                        if (welcomePendingLoadingIndex >= 0 && blockIndex > welcomePendingLoadingIndex) return null;
+                        if (block.type === "loading") return <TimedCanvasLoadingBlock key={block.id} block={block} color={theme.buttonColor} onComplete={completeCanvasLoading} />;
                         if (block.type === "columns") return <CanvasColumns key={block.id} layout={block.columnsLayout} mutedTextColor={theme.mutedTextColor} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} />;
                         if (block.type === "title") return <h1 key={block.id} className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`} dangerouslySetInnerHTML={{ __html: block.contentHtml ? sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(block.contentHtml, answerVariables)) : sanitizeQuestionTitleHtml(interpolateAnswerVariables(block.content, answerVariables)) }} />;
                         if (block.type === "text") return <CanvasTextBlock key={block.id} block={block} className={textSizes.description} color={theme.mutedTextColor} answerVariables={answerVariables} />;
@@ -1133,7 +1172,7 @@ export function QuizPlayer({
                     </div>
                   )}
 
-                  {!settings.welcome.canvasBlocks?.some((block) => block.type === "button" && block.buttonAction === "continue") && settings.welcome.buttonPosition !== "before_content" && <div className="pt-1">
+                  {welcomePendingLoadingIndex < 0 && !settings.welcome.canvasBlocks?.some((block) => block.type === "button" && block.buttonAction === "continue") && settings.welcome.buttonPosition !== "before_content" && <div className="pt-1">
                     <button
                       type="button"
                       onClick={handleStartQuiz}
@@ -1161,7 +1200,7 @@ export function QuizPlayer({
                   className="space-y-5 text-center"
                 >
                   <AnimatePresence initial={false}>
-                    {currentBreakdown.showLoadingIndicator &&
+                    {currentBreakdown.showLoadingIndicator && !breakdownCanvasBlocks.some((block) => block.type === "loading") &&
                       (isBreakdownLoading || (currentBreakdown.showProgressBar ?? true)) && (
                         <motion.div
                           key="breakdown-loading-indicator"
@@ -1189,7 +1228,9 @@ export function QuizPlayer({
                         className="space-y-5"
                       >
                     {!currentBreakdown.canvasBlocks?.some((block) => block.type === "button" && block.buttonAction === "continue") && currentBreakdown.buttonPosition === "before_content" && <button type="button" onClick={handleContinueBreakdown} className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{currentBreakdown.buttonText || "Continuar"}<ArrowRight className="h-4 w-4" /></button>}
-                    {(currentBreakdown.canvasBlocks ?? []).map((block) => {
+                    {breakdownCanvasBlocks.map((block, blockIndex) => {
+                      if (breakdownPendingLoadingIndex >= 0 && blockIndex > breakdownPendingLoadingIndex) return null;
+                      if (block.type === "loading") return <TimedCanvasLoadingBlock key={block.id} block={block} color={theme.buttonColor} onComplete={completeCanvasLoading} />;
                       if (block.type === "columns") return <CanvasColumns key={block.id} layout={block.columnsLayout} mutedTextColor={theme.mutedTextColor} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} />;
                       if (block.type === "title") return <CanvasTitleBlock key={block.id} block={block} className={`break-words font-bold ${textSizes.title}`} answerVariables={answerVariables} />;
                       if (block.type === "text") return <CanvasTextBlock key={block.id} block={block} className={textSizes.description} color={theme.mutedTextColor} answerVariables={answerVariables} />;
@@ -1206,7 +1247,7 @@ export function QuizPlayer({
                       if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}>{block.contentHtml ? <CanvasRichContent block={block} answerVariables={answerVariables} /> : <><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></>}</div>;
                       return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                     })}
-                    {getBreakdownContentOrder(currentBreakdown).map((key) => {
+                    {(breakdownPendingLoadingIndex >= 0 ? [] : getBreakdownContentOrder(currentBreakdown)).map((key) => {
                     if (key === "title") {
                       if (!currentBreakdown.titleHtml && !currentBreakdown.title.trim()) return null;
                       return <h1 key={key} className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`} style={{ color: currentBreakdown.titleColor ?? theme.textColor }}>
@@ -1241,7 +1282,7 @@ export function QuizPlayer({
                       <p key={key} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(item.text, answerVariables)}</p>
                     );
                     })}
-                  {!currentBreakdown.canvasBlocks?.some((block) => block.type === "button" && block.buttonAction === "continue") && currentBreakdown.buttonPosition !== "before_content" && <button
+                    {breakdownPendingLoadingIndex < 0 && !currentBreakdown.canvasBlocks?.some((block) => block.type === "button" && block.buttonAction === "continue") && currentBreakdown.buttonPosition !== "before_content" && <button
                     type="button"
                     onClick={handleContinueBreakdown}
                     className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer"
@@ -1277,7 +1318,9 @@ export function QuizPlayer({
                       {completionError}
                     </p>
                   )}
-                  {(currentQuestion.appearance_config.canvasBlocks ?? []).map((block) => {
+                  {questionCanvasBlocks.map((block, blockIndex) => {
+                    if (questionPendingLoadingIndex >= 0 && blockIndex > questionPendingLoadingIndex) return null;
+                    if (block.type === "loading") return <TimedCanvasLoadingBlock key={block.id} block={block} color={theme.buttonColor} onComplete={completeCanvasLoading} />;
                     if (block.type === "columns") return <CanvasColumns key={block.id} layout={block.columnsLayout} mutedTextColor={theme.mutedTextColor} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} />;
                     if (block.type === "title") return <CanvasTitleBlock key={block.id} block={block} className={`break-words font-bold ${textSizes.title}`} answerVariables={answerVariables} />;
                     if (block.type === "text") return <CanvasTextBlock key={block.id} block={block} className={textSizes.description} color={theme.mutedTextColor} answerVariables={answerVariables} />;
@@ -1294,8 +1337,8 @@ export function QuizPlayer({
                     if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}>{block.contentHtml ? <CanvasRichContent block={block} answerVariables={answerVariables} /> : <><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></>}</div>;
                     return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                   })}
-                    {!([...currentQuestion.appearance_config.canvasBlocks ?? [], ...currentQuestion.appearance_config.questionBottomBlocks ?? []].some((block) => block.type === "button" && block.buttonAction === "continue")) && currentQuestion.appearance_config.buttonPosition === "before_question" && <div className="flex justify-end"><button type="button" disabled={completing} onClick={() => void handleNextClick()} className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold shadow-sm transition-transform active:scale-98 disabled:opacity-60 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{completing ? "Finalizando..." : currentQuestion.appearance_config.buttonText || "Continuar"}<ArrowRight className="h-4 w-4" /></button></div>}
-                  <QuestionRenderer
+                    {questionPendingLoadingIndex < 0 && !([...currentQuestion.appearance_config.canvasBlocks ?? [], ...currentQuestion.appearance_config.questionBottomBlocks ?? []].some((block) => block.type === "button" && block.buttonAction === "continue")) && currentQuestion.appearance_config.buttonPosition === "before_question" && <div className="flex justify-end"><button type="button" disabled={completing} onClick={() => void handleNextClick()} className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold shadow-sm transition-transform active:scale-98 disabled:opacity-60 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{completing ? "Finalizando..." : currentQuestion.appearance_config.buttonText || "Continuar"}<ArrowRight className="h-4 w-4" /></button></div>}
+                  {questionPendingLoadingIndex < 0 && <QuestionRenderer
                     question={currentQuestion}
                     theme={theme}
                     value={answers[currentQuestion.id]}
@@ -1305,9 +1348,11 @@ export function QuizPlayer({
                     onSelectRating={handleSelectRating}
                     onTextChange={handleTextChange}
                     onSubmitEnter={() => void handleNextClick()}
-                  />
+                  />}
 
-                  {(currentQuestion.appearance_config.questionBottomBlocks ?? []).map((block) => {
+                  {questionBottomCanvasBlocks.map((block, blockIndex) => {
+                    if (questionBottomPendingLoadingIndex >= 0 && blockIndex > questionBottomPendingLoadingIndex) return null;
+                    if (block.type === "loading") return <TimedCanvasLoadingBlock key={block.id} block={block} color={theme.buttonColor} onComplete={completeCanvasLoading} />;
                     if (block.type === "columns") return <CanvasColumns key={block.id} layout={block.columnsLayout} mutedTextColor={theme.mutedTextColor} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} />;
                     if (block.type === "title") return <CanvasTitleBlock key={block.id} block={block} className={`break-words font-bold ${textSizes.title}`} answerVariables={answerVariables} />;
                     if (block.type === "text") return <CanvasTextBlock key={block.id} block={block} className={textSizes.description} color={theme.mutedTextColor} answerVariables={answerVariables} />;
@@ -1325,7 +1370,7 @@ export function QuizPlayer({
                     return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                   })}
 
-                  <div className="flex items-center justify-between gap-3 pt-2">
+                  {questionPendingLoadingIndex < 0 && questionBottomPendingLoadingIndex < 0 && <div className="flex items-center justify-between gap-3 pt-2">
                     {settings.allowBackNavigation &&
                     (currentIndex > 0 || showStartScreen) ? (
                       <button
@@ -1372,7 +1417,7 @@ export function QuizPlayer({
                             "Continuar"}
                       <ArrowRight className="h-4 w-4" />
                     </button>}
-                  </div>
+                  </div>}
                 </motion.div>
               )}
 
