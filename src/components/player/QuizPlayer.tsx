@@ -59,9 +59,30 @@ interface BreakdownHistory extends BreakdownContinuation {
   screens: QuizBreakdownScreen[];
 }
 
-function CanvasColumns({ layout, mutedTextColor, transformText }: { layout?: QuizColumnLayoutBlock; mutedTextColor: string; transformText: (text: string) => string }) {
+function CanvasColumns({ layout, mutedTextColor, transformText, transformHtml = (html) => html }: { layout?: QuizColumnLayoutBlock; mutedTextColor: string; transformText: (text: string) => string; transformHtml?: (html: string) => string }) {
   if (!layout) return null;
-  return <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))` }}>{layout.items.map((item) => <div key={item.id} className="min-w-0">{item.type === "image" ? item.imageUrl ? <QuizMedia url={item.imageUrl} alt={item.text || "Imagem da coluna"} className="h-36 w-full rounded-xl object-cover" /> : null : <p className="whitespace-pre-wrap" style={{ color: mutedTextColor }}>{transformText(item.text)}</p>}</div>)}</div>;
+  return <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))` }}>{layout.items.map((item) => <div key={item.id} className="min-w-0">{item.type === "image" ? item.imageUrl ? <QuizMedia url={item.imageUrl} alt={item.text || "Imagem da coluna"} className="h-36 w-full rounded-xl object-cover" /> : null : item.type === "video" ? item.imageUrl ? <QuizMedia url={item.imageUrl} alt="Vídeo da coluna" className="aspect-video w-full rounded-xl bg-black object-contain" /> : null : item.html ? <div style={{ color: mutedTextColor }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(transformHtml(item.html)) }} /> : <p className="whitespace-pre-wrap" style={{ color: mutedTextColor }}>{transformText(item.text)}</p>}</div>)}</div>;
+}
+
+function CanvasTextBlock({ block, className, color, answerVariables }: { block: { content: string; contentHtml?: string }; className: string; color: string; answerVariables: Record<string, string> }) {
+  return block.contentHtml
+    ? <div className={className} style={{ color }} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(block.contentHtml, answerVariables)) }} />
+    : <p className={`whitespace-pre-line ${className}`} style={{ color }}>{interpolateAnswerVariables(block.content, answerVariables)}</p>;
+}
+
+function CanvasArguments({ block, theme, answerVariables }: { block: { content: string; argumentColor?: string; argumentSymbol?: "check" | "star" | "arrow" | "plus" }; theme: { buttonColor: string; borderColor: string }; answerVariables: Record<string, string> }) {
+  const color = block.argumentColor ?? theme.buttonColor;
+  const symbol = block.argumentSymbol === "star" ? "★" : block.argumentSymbol === "arrow" ? "→" : block.argumentSymbol === "plus" ? "+" : "✓";
+  return <ul className="space-y-2 text-left text-sm">{block.content.split("\n").filter(Boolean).map((line, index) => <li key={index} className="rounded-xl border p-3" style={{ borderColor: color || theme.borderColor, color }}>{symbol} {interpolateAnswerVariables(line, answerVariables)}</li>)}</ul>;
+}
+
+function CanvasActionButton({ block, theme, answerVariables, onContinue }: { block: { id: string; content: string; url?: string; buttonAction?: "link" | "continue"; buttonColor?: string; buttonTextColor?: string; buttonAlign?: "left" | "center" | "right" }; theme: { buttonColor: string; buttonTextColor: string }; answerVariables: Record<string, string>; onContinue: () => void }) {
+  const style = { backgroundColor: block.buttonColor ?? theme.buttonColor, color: block.buttonTextColor ?? theme.buttonTextColor };
+  const alignment = block.buttonAlign === "left" ? "mr-auto" : block.buttonAlign === "right" ? "ml-auto" : "mx-auto";
+  const className = `inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold ${alignment}`;
+  const label = interpolateAnswerVariables(block.content || (block.buttonAction === "continue" ? "Continuar" : "Saiba mais"), answerVariables);
+  if (block.buttonAction === "continue") return <button type="button" onClick={onContinue} className={className} style={style}>{label}<ArrowRight className="h-4 w-4" /></button>;
+  return /^https?:\/\//i.test(block.url ?? "") ? <a href={block.url} target="_blank" rel="noreferrer" className={className} style={style}>{label}</a> : <span className={`${className} opacity-60`} style={style}>{label}</span>;
 }
 
 export function QuizPlayer({
@@ -994,24 +1015,22 @@ export function QuizPlayer({
                   transition={{ duration: 0.2 }}
                   className="text-center space-y-5"
                 >
-                  {settings.welcome.buttonPosition === "before_content" && <div className="pt-1"><button type="button" onClick={handleStartQuiz} className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{settings.welcome.buttonText || "Começar"}<ArrowRight className="h-4 w-4" /></button></div>}
+                  {!settings.welcome.canvasBlocks?.some((block) => block.type === "button" && block.buttonAction === "continue") && settings.welcome.buttonPosition === "before_content" && <div className="pt-1"><button type="button" onClick={handleStartQuiz} className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{settings.welcome.buttonText || "Começar"}<ArrowRight className="h-4 w-4" /></button></div>}
                   {settings.welcome.enabled ? (
                     <>
                       {Array.isArray(settings.welcome.canvasBlocks) ? settings.welcome.canvasBlocks.map((block) => {
                         if (block.type === "columns") return <CanvasColumns key={block.id} layout={block.columnsLayout} mutedTextColor={theme.mutedTextColor} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} />;
                         if (block.type === "title") return <h1 key={block.id} className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`}>{interpolateAnswerVariables(block.content, answerVariables)}</h1>;
-                        if (block.type === "text") return <p key={block.id} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content, answerVariables)}</p>;
+                        if (block.type === "text") return <CanvasTextBlock key={block.id} block={block} className={textSizes.description} color={theme.mutedTextColor} answerVariables={answerVariables} />;
                         if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem do quiz"} className="mx-auto max-h-56 w-full rounded-xl object-cover" autoPlay /> : null;
                         if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo do quiz" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
                         if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
                         if (block.type === "button") {
-                          const label = interpolateAnswerVariables(block.content || "Saiba mais", answerVariables);
-                          const style = { backgroundColor: theme.buttonColor, color: theme.buttonTextColor };
-                          return /^https?:\/\//i.test(block.url ?? "") ? <a key={block.id} href={block.url} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold" style={style}>{label}</a> : <span key={block.id} className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold opacity-60" style={style}>{label}</span>;
+                          return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={handleStartQuiz} />;
                         }
                         if (block.type === "divider") return <hr key={block.id} className="border-slate-200" />;
                         if (block.type === "alert") return <div key={block.id} className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm text-amber-950">{interpolateAnswerVariables(block.content, answerVariables)}</div>;
-                        if (block.type === "arguments") return <ul key={block.id} className="space-y-2 text-left text-sm text-slate-700">{block.content.split("\n").filter(Boolean).map((line, index) => <li key={index} className="rounded-xl border p-3" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(line, answerVariables)}</li>)}</ul>;
+                        if (block.type === "arguments") return <CanvasArguments key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                         if (block.type === "testimonial") return <blockquote key={block.id} className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700">{interpolateAnswerVariables(block.content, answerVariables)}</blockquote>;
                         if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></div>;
                         return <div key={block.id} className="overflow-x-auto rounded-xl"><table className="w-full border-collapse text-left text-sm"><thead><tr>{(block.tableHeaders ?? []).map((cell, index) => <th key={index} className="border px-3 py-2 font-semibold" style={{ borderColor: theme.borderColor, backgroundColor: `${theme.backgroundColor}` }}>{interpolateAnswerVariables(cell, answerVariables)}</th>)}</tr></thead><tbody>{(block.tableRows ?? []).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, columnIndex) => <td key={columnIndex} className="border px-3 py-2" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(cell, answerVariables)}</td>)}</tr>)}</tbody></table></div>;
@@ -1092,7 +1111,7 @@ export function QuizPlayer({
                     </div>
                   )}
 
-                  {settings.welcome.buttonPosition !== "before_content" && <div className="pt-1">
+                  {!settings.welcome.canvasBlocks?.some((block) => block.type === "button" && block.buttonAction === "continue") && settings.welcome.buttonPosition !== "before_content" && <div className="pt-1">
                     <button
                       type="button"
                       onClick={handleStartQuiz}
@@ -1146,22 +1165,20 @@ export function QuizPlayer({
                         transition={{ duration: 0.45, ease: "easeOut" }}
                         className="space-y-5"
                       >
-                    {currentBreakdown.buttonPosition === "before_content" && <button type="button" onClick={handleContinueBreakdown} className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{currentBreakdown.buttonText || "Continuar"}<ArrowRight className="h-4 w-4" /></button>}
+                    {!currentBreakdown.canvasBlocks?.some((block) => block.type === "button" && block.buttonAction === "continue") && currentBreakdown.buttonPosition === "before_content" && <button type="button" onClick={handleContinueBreakdown} className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{currentBreakdown.buttonText || "Continuar"}<ArrowRight className="h-4 w-4" /></button>}
                     {(currentBreakdown.canvasBlocks ?? []).map((block) => {
                       if (block.type === "columns") return <CanvasColumns key={block.id} layout={block.columnsLayout} mutedTextColor={theme.mutedTextColor} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} />;
                       if (block.type === "title") return <h2 key={block.id} className={`break-words font-bold ${textSizes.title}`}>{interpolateAnswerVariables(block.content, answerVariables)}</h2>;
-                      if (block.type === "text") return <p key={block.id} className={textSizes.description} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content, answerVariables)}</p>;
+                      if (block.type === "text") return <CanvasTextBlock key={block.id} block={block} className={textSizes.description} color={theme.mutedTextColor} answerVariables={answerVariables} />;
                       if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem"} className="mx-auto max-h-72 w-full rounded-xl object-cover" /> : null;
                       if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
                       if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
                       if (block.type === "button") {
-                        const label = interpolateAnswerVariables(block.content || "Saiba mais", answerVariables);
-                        const style = { backgroundColor: theme.buttonColor, color: theme.buttonTextColor };
-                        return /^https?:\/\//i.test(block.url ?? "") ? <a key={block.id} href={block.url} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold" style={style}>{label}</a> : <span key={block.id} className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold opacity-60" style={style}>{label}</span>;
+                        return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={handleContinueBreakdown} />;
                       }
                       if (block.type === "divider") return <hr key={block.id} className="border-slate-200" />;
                       if (block.type === "alert") return <div key={block.id} className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm text-amber-950">{interpolateAnswerVariables(block.content, answerVariables)}</div>;
-                      if (block.type === "arguments") return <ul key={block.id} className="space-y-2 text-left text-sm">{block.content.split("\n").filter(Boolean).map((line, index) => <li key={index} className="rounded-xl border p-3" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(line, answerVariables)}</li>)}</ul>;
+                      if (block.type === "arguments") return <CanvasArguments key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                       if (block.type === "testimonial") return <blockquote key={block.id} className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700">{interpolateAnswerVariables(block.content, answerVariables)}</blockquote>;
                       if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></div>;
                       return <div key={block.id} className="overflow-x-auto rounded-xl"><table className="w-full border-collapse text-left text-sm"><thead><tr>{(block.tableHeaders ?? []).map((cell, index) => <th key={index} className="border px-3 py-2 font-semibold" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(cell, answerVariables)}</th>)}</tr></thead><tbody>{(block.tableRows ?? []).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, columnIndex) => <td key={columnIndex} className="border px-3 py-2" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(cell, answerVariables)}</td>)}</tr>)}</tbody></table></div>;
@@ -1201,7 +1218,7 @@ export function QuizPlayer({
                       <p key={key} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(item.text, answerVariables)}</p>
                     );
                     })}
-                  {currentBreakdown.buttonPosition !== "before_content" && <button
+                  {!currentBreakdown.canvasBlocks?.some((block) => block.type === "button" && block.buttonAction === "continue") && currentBreakdown.buttonPosition !== "before_content" && <button
                     type="button"
                     onClick={handleContinueBreakdown}
                     className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer"
@@ -1240,23 +1257,21 @@ export function QuizPlayer({
                   {(currentQuestion.appearance_config.canvasBlocks ?? []).map((block) => {
                     if (block.type === "columns") return <CanvasColumns key={block.id} layout={block.columnsLayout} mutedTextColor={theme.mutedTextColor} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} />;
                     if (block.type === "title") return <h2 key={block.id} className={`break-words font-bold ${textSizes.title}`}>{interpolateAnswerVariables(block.content, answerVariables)}</h2>;
-                    if (block.type === "text") return <p key={block.id} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content, answerVariables)}</p>;
+                    if (block.type === "text") return <CanvasTextBlock key={block.id} block={block} className={textSizes.description} color={theme.mutedTextColor} answerVariables={answerVariables} />;
                     if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem"} className="mx-auto max-h-72 w-full rounded-xl object-cover" /> : null;
                     if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
                     if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
                     if (block.type === "button") {
-                      const label = interpolateAnswerVariables(block.content || "Saiba mais", answerVariables);
-                      const style = { backgroundColor: theme.buttonColor, color: theme.buttonTextColor };
-                      return /^https?:\/\//i.test(block.url ?? "") ? <a key={block.id} href={block.url} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold" style={style}>{label}</a> : <span key={block.id} className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold opacity-60" style={style}>{label}</span>;
+                      return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={() => void handleNextClick()} />;
                     }
                     if (block.type === "divider") return <hr key={block.id} className="border-slate-200" />;
                     if (block.type === "alert") return <div key={block.id} className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm text-amber-950">{interpolateAnswerVariables(block.content, answerVariables)}</div>;
-                    if (block.type === "arguments") return <ul key={block.id} className="space-y-2 text-left text-sm">{block.content.split("\n").filter(Boolean).map((line, index) => <li key={index} className="rounded-xl border p-3" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(line, answerVariables)}</li>)}</ul>;
+                    if (block.type === "arguments") return <CanvasArguments key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                     if (block.type === "testimonial") return <blockquote key={block.id} className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700">{interpolateAnswerVariables(block.content, answerVariables)}</blockquote>;
                     if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></div>;
                     return <div key={block.id} className="overflow-x-auto"><table className="w-full border-collapse text-left text-sm"><thead><tr>{(block.tableHeaders ?? []).map((cell, index) => <th key={index} className="border px-3 py-2 font-semibold" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(cell, answerVariables)}</th>)}</tr></thead><tbody>{(block.tableRows ?? []).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, columnIndex) => <td key={columnIndex} className="border px-3 py-2" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(cell, answerVariables)}</td>)}</tr>)}</tbody></table></div>;
                   })}
-                  {currentQuestion.appearance_config.buttonPosition === "before_question" && <div className="flex justify-end"><button type="button" disabled={completing} onClick={() => void handleNextClick()} className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold shadow-sm transition-transform active:scale-98 disabled:opacity-60 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{completing ? "Finalizando..." : currentQuestion.appearance_config.buttonText || "Continuar"}<ArrowRight className="h-4 w-4" /></button></div>}
+                    {!([...currentQuestion.appearance_config.canvasBlocks ?? [], ...currentQuestion.appearance_config.questionBottomBlocks ?? []].some((block) => block.type === "button" && block.buttonAction === "continue")) && currentQuestion.appearance_config.buttonPosition === "before_question" && <div className="flex justify-end"><button type="button" disabled={completing} onClick={() => void handleNextClick()} className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold shadow-sm transition-transform active:scale-98 disabled:opacity-60 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{completing ? "Finalizando..." : currentQuestion.appearance_config.buttonText || "Continuar"}<ArrowRight className="h-4 w-4" /></button></div>}
                   <QuestionRenderer
                     question={currentQuestion}
                     theme={theme}
@@ -1272,18 +1287,16 @@ export function QuizPlayer({
                   {(currentQuestion.appearance_config.questionBottomBlocks ?? []).map((block) => {
                     if (block.type === "columns") return <CanvasColumns key={block.id} layout={block.columnsLayout} mutedTextColor={theme.mutedTextColor} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} />;
                     if (block.type === "title") return <h2 key={block.id} className={`break-words font-bold ${textSizes.title}`}>{interpolateAnswerVariables(block.content, answerVariables)}</h2>;
-                    if (block.type === "text") return <p key={block.id} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content, answerVariables)}</p>;
+                    if (block.type === "text") return <CanvasTextBlock key={block.id} block={block} className={textSizes.description} color={theme.mutedTextColor} answerVariables={answerVariables} />;
                     if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem"} className="mx-auto max-h-72 w-full rounded-xl object-cover" /> : null;
                     if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
                     if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
                     if (block.type === "button") {
-                      const label = interpolateAnswerVariables(block.content || "Saiba mais", answerVariables);
-                      const style = { backgroundColor: theme.buttonColor, color: theme.buttonTextColor };
-                      return /^https?:\/\//i.test(block.url ?? "") ? <a key={block.id} href={block.url} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold" style={style}>{label}</a> : <span key={block.id} className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold opacity-60" style={style}>{label}</span>;
+                      return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={() => void handleNextClick()} />;
                     }
                     if (block.type === "divider") return <hr key={block.id} className="border-slate-200" />;
                     if (block.type === "alert") return <div key={block.id} className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm text-amber-950">{interpolateAnswerVariables(block.content, answerVariables)}</div>;
-                    if (block.type === "arguments") return <ul key={block.id} className="space-y-2 text-left text-sm">{block.content.split("\n").filter(Boolean).map((line, index) => <li key={index} className="rounded-xl border p-3" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(line, answerVariables)}</li>)}</ul>;
+                    if (block.type === "arguments") return <CanvasArguments key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                     if (block.type === "testimonial") return <blockquote key={block.id} className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700">{interpolateAnswerVariables(block.content, answerVariables)}</blockquote>;
                     if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></div>;
                     return <div key={block.id} className="overflow-x-auto"><table className="w-full border-collapse text-left text-sm"><thead><tr>{(block.tableHeaders ?? []).map((cell, index) => <th key={index} className="border px-3 py-2 font-semibold" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(cell, answerVariables)}</th>)}</tr></thead><tbody>{(block.tableRows ?? []).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, columnIndex) => <td key={columnIndex} className="border px-3 py-2" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(cell, answerVariables)}</td>)}</tr>)}</tbody></table></div>;
@@ -1309,7 +1322,7 @@ export function QuizPlayer({
                       <span />
                     )}
 
-                    {currentQuestion.appearance_config.buttonPosition !== "before_question" && <button
+                    {!([...currentQuestion.appearance_config.canvasBlocks ?? [], ...currentQuestion.appearance_config.questionBottomBlocks ?? []].some((block) => block.type === "button" && block.buttonAction === "continue")) && currentQuestion.appearance_config.buttonPosition !== "before_question" && <button
                       type="button"
                       disabled={completing}
                       onClick={() => void handleNextClick()}

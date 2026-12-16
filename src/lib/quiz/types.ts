@@ -81,11 +81,18 @@ export interface QuizCanvasBlock {
   id: string;
   type: "title" | "text" | "image" | "video" | "audio" | "button" | "table" | "columns" | "divider" | "alert" | "arguments" | "testimonial" | "faq";
   content: string;
+  contentHtml?: string;
   imageUrl?: string;
   url?: string;
   tableHeaders?: string[];
   tableRows?: string[][];
   columnsLayout?: QuizColumnLayoutBlock;
+  argumentColor?: string;
+  argumentSymbol?: "check" | "star" | "arrow" | "plus";
+  buttonAction?: "link" | "continue";
+  buttonColor?: string;
+  buttonTextColor?: string;
+  buttonAlign?: "left" | "center" | "right";
 }
 
 export interface EndingScreenConfig {
@@ -108,7 +115,7 @@ export interface EndingScreenConfig {
 export interface QuizColumnLayoutBlock {
   id: string;
   columns: 2 | 3;
-  items: { id: string; type: "text" | "image"; text: string; imageUrl: string | null }[];
+  items: { id: string; type: "text" | "image" | "video"; text: string; html?: string; imageUrl: string | null }[];
 }
 
 export interface QuizReportCategory {
