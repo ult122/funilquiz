@@ -1083,7 +1083,7 @@ export function QuizPlayer({
                   transition={{ duration: 0.2 }}
                   className="text-center space-y-5"
                 >
-                  {!settings.welcome.canvasBlocks?.some((block) => block.type === "button" && block.buttonAction === "continue") && settings.welcome.buttonPosition === "before_content" && <div className="pt-1"><button type="button" onClick={handleStartQuiz} className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{settings.welcome.buttonText || "Começar"}<ArrowRight className="h-4 w-4" /></button></div>}
+                  {!settings.welcome.canvasBlocks?.some((block) => block.type === "button") && settings.welcome.buttonPosition === "before_content" && <div className="pt-1"><button type="button" onClick={handleStartQuiz} className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{settings.welcome.buttonText || "Começar"}<ArrowRight className="h-4 w-4" /></button></div>}
                   {settings.welcome.enabled ? (
                     <>
                       {Array.isArray(settings.welcome.canvasBlocks) ? welcomeCanvasBlocks.map((block, blockIndex) => {
@@ -1181,7 +1181,7 @@ export function QuizPlayer({
                     </div>
                   )}
 
-                  {welcomePendingLoadingIndex < 0 && !settings.welcome.canvasBlocks?.some((block) => block.type === "button" && block.buttonAction === "continue") && settings.welcome.buttonPosition !== "before_content" && <div className="pt-1">
+                  {welcomePendingLoadingIndex < 0 && !settings.welcome.canvasBlocks?.some((block) => block.type === "button") && settings.welcome.buttonPosition !== "before_content" && <div className="pt-1">
                     <button
                       type="button"
                       onClick={handleStartQuiz}
@@ -1236,7 +1236,7 @@ export function QuizPlayer({
                         transition={{ duration: 0.45, ease: "easeOut" }}
                         className="space-y-5"
                       >
-                    {!currentBreakdown.canvasBlocks?.some((block) => block.type === "button" && block.buttonAction === "continue") && currentBreakdown.buttonPosition === "before_content" && <button type="button" onClick={handleContinueBreakdown} className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{currentBreakdown.buttonText || "Continuar"}<ArrowRight className="h-4 w-4" /></button>}
+                    {!currentBreakdown.canvasBlocks?.some((block) => block.type === "button") && currentBreakdown.buttonPosition === "before_content" && <button type="button" onClick={handleContinueBreakdown} className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{currentBreakdown.buttonText || "Continuar"}<ArrowRight className="h-4 w-4" /></button>}
                     {breakdownCanvasBlocks.map((block, blockIndex) => {
                       if (breakdownPendingLoadingIndex >= 0 && blockIndex > breakdownPendingLoadingIndex) return null;
                       if (block.type === "loading") return <TimedCanvasLoadingBlock key={block.id} block={block} color={theme.buttonColor} onComplete={completeCanvasLoading} />;
@@ -1291,7 +1291,7 @@ export function QuizPlayer({
                       <p key={key} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(item.text, answerVariables)}</p>
                     );
                     })}
-                    {breakdownPendingLoadingIndex < 0 && !currentBreakdown.canvasBlocks?.some((block) => block.type === "button" && block.buttonAction === "continue") && currentBreakdown.buttonPosition !== "before_content" && <button
+                    {breakdownPendingLoadingIndex < 0 && !currentBreakdown.canvasBlocks?.some((block) => block.type === "button") && currentBreakdown.buttonPosition !== "before_content" && <button
                     type="button"
                     onClick={handleContinueBreakdown}
                     className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer"
@@ -1346,7 +1346,7 @@ export function QuizPlayer({
                     if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}>{block.contentHtml ? <CanvasRichContent block={block} answerVariables={answerVariables} /> : <><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></>}</div>;
                     return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                   })}
-                    {questionPendingLoadingIndex < 0 && !([...currentQuestion.appearance_config.canvasBlocks ?? [], ...currentQuestion.appearance_config.questionBottomBlocks ?? []].some((block) => block.type === "button" && block.buttonAction === "continue")) && currentQuestion.appearance_config.buttonPosition === "before_question" && <div className="flex justify-end"><button type="button" disabled={completing} onClick={() => void handleNextClick()} className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold shadow-sm transition-transform active:scale-98 disabled:opacity-60 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{completing ? "Finalizando..." : currentQuestion.appearance_config.buttonText || "Continuar"}<ArrowRight className="h-4 w-4" /></button></div>}
+                    {questionPendingLoadingIndex < 0 && !([...currentQuestion.appearance_config.canvasBlocks ?? [], ...currentQuestion.appearance_config.questionBottomBlocks ?? []].some((block) => block.type === "button")) && currentQuestion.appearance_config.buttonPosition === "before_question" && <div className="flex justify-end"><button type="button" disabled={completing} onClick={() => void handleNextClick()} className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold shadow-sm transition-transform active:scale-98 disabled:opacity-60 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{completing ? "Finalizando..." : currentQuestion.appearance_config.buttonText || "Continuar"}<ArrowRight className="h-4 w-4" /></button></div>}
                   {questionPendingLoadingIndex < 0 && <QuestionRenderer
                     question={currentQuestion}
                     theme={theme}
@@ -1399,7 +1399,7 @@ export function QuizPlayer({
                       <span />
                     )}
 
-                    {!([...currentQuestion.appearance_config.canvasBlocks ?? [], ...currentQuestion.appearance_config.questionBottomBlocks ?? []].some((block) => block.type === "button" && block.buttonAction === "continue")) && currentQuestion.appearance_config.buttonPosition !== "before_question" && <button
+                    {!([...currentQuestion.appearance_config.canvasBlocks ?? [], ...currentQuestion.appearance_config.questionBottomBlocks ?? []].some((block) => block.type === "button")) && currentQuestion.appearance_config.buttonPosition !== "before_question" && <button
                       type="button"
                       disabled={completing}
                       onClick={() => void handleNextClick()}
