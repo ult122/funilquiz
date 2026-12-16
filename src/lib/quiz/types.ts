@@ -85,7 +85,9 @@ export interface QuizCanvasBlock {
   imageUrl?: string;
   url?: string;
   tableHeaders?: string[];
+  tableHeadersHtml?: string[];
   tableRows?: string[][];
+  tableRowsHtml?: string[][];
   columnsLayout?: QuizColumnLayoutBlock;
   argumentColor?: string;
   argumentSymbol?: "check" | "star" | "arrow" | "plus";
@@ -243,6 +245,7 @@ export interface QuizOption {
   question_id: string;
   position: number;
   label: string;
+  labelHtml?: string;
   value: string;
   image_url: string | null;
   score: number;

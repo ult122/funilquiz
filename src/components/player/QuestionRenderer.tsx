@@ -101,7 +101,7 @@ export function QuestionRenderer({
                     {letter}
                   </span>
                 )}
-                <span className="flex-1 font-medium">{opt.label}</span>
+                <span className="flex-1 font-medium">{opt.labelHtml ? <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(opt.labelHtml, variables)) }} /> : opt.label}</span>
                 {isSelected && (
                   <Check
                     className="h-5 w-5 shrink-0"
