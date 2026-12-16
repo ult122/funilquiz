@@ -15,7 +15,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowLeft, ArrowRight, BadgeAlert, Check, Eye, GripVertical, Heading, Image as ImageIcon, Loader2, MessageCircle, MousePointerClick, Music2, PanelsTopLeft, Plus, Rows3, Save, SeparatorHorizontal, ShieldQuestion, ThumbsUp, Type, Trash2, Video, Globe } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeAlert, Check, Copy, Eye, GripVertical, Heading, Image as ImageIcon, Loader2, MessageCircle, MousePointerClick, Music2, PanelsTopLeft, Plus, Rows3, Save, SeparatorHorizontal, ShieldQuestion, ThumbsUp, Type, Trash2, Video, Globe } from "lucide-react";
 import { QUESTION_TYPE_META, type QuestionType, type QuizBreakdownScreen, type QuizCanvasBlock, type QuizColumnLayoutBlock, type QuizQuestion, type QuizRecord, type QuizSettingsConfig, type QuizThemeConfig } from "@/lib/quiz/types";
 import { mergeSettingsConfig } from "@/lib/quiz/themes";
 import { getAutoContrastColors } from "@/lib/quiz/themeStyles";
@@ -60,6 +60,30 @@ function createBlock(type: BlockType): QuizCanvasBlock {
   if (type === "faq") return { id, type, content: "Sua pergunta?\nEscreva a resposta aqui." };
   if (type === "loading") return { id, type, content: "", loadingDurationSeconds: 5, loadingIndicatorStyle: "linear" };
   return { id, type, content: "" };
+}
+
+function cloneCanvasBlocks(blocks: QuizCanvasBlock[] = []) {
+  return blocks.map((block) => ({
+    ...structuredClone(block),
+    id: crypto.randomUUID(),
+    ...(block.columnsLayout ? {
+      columnsLayout: {
+        ...structuredClone(block.columnsLayout),
+        id: crypto.randomUUID(),
+        items: block.columnsLayout.items.map((item) => ({ ...item, id: crypto.randomUUID() })),
+      },
+    } : {}),
+  }));
+}
+
+function remapContentOrder(order: string[] | undefined, idMaps: Record<string, Map<string, string>>) {
+  return order?.map((key) => {
+    const separator = key.indexOf(":");
+    if (separator < 0) return key;
+    const kind = key.slice(0, separator);
+    const oldId = key.slice(separator + 1);
+    return idMaps[kind]?.has(oldId) ? `${kind}:${idMaps[kind].get(oldId)}` : key;
+  });
 }
 
 function PaletteItem({ item, onAdd }: { item: (typeof PALETTE)[number]; onAdd: (type: BlockType) => void }) {
@@ -371,6 +395,52 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
     setSaveState("dirty");
   }
 
+  function duplicateQuestion(questionId: string) {
+    const sourceIndex = questions.findIndex((question) => question.id === questionId);
+    const source = questions[sourceIndex];
+    if (!source) return;
+    const id = crypto.randomUUID();
+    const textIds = new Map<string, string>();
+    const imageIds = new Map<string, string>();
+    const extraTexts = source.appearance_config.extraTexts?.map((item) => {
+      const nextId = crypto.randomUUID();
+      textIds.set(item.id, nextId);
+      return { ...structuredClone(item), id: nextId };
+    });
+    const extraImages = source.appearance_config.extraImages?.map((item) => {
+      const nextId = crypto.randomUUID();
+      imageIds.set(item.id, nextId);
+      return { ...item, id: nextId };
+    });
+    const canvasBlocks = cloneCanvasBlocks(blocksByStep[questionId] ?? source.appearance_config.canvasBlocks ?? []);
+    const questionBottomBlocks = cloneCanvasBlocks(bottomBlocksByStep[questionId] ?? source.appearance_config.questionBottomBlocks ?? []);
+    const appearanceConfig = {
+      ...structuredClone(source.appearance_config),
+      ...(extraTexts ? { extraTexts } : {}),
+      ...(extraImages ? { extraImages } : {}),
+      ...(source.appearance_config.contentOrder ? { contentOrder: remapContentOrder(source.appearance_config.contentOrder, { text: textIds, "extra-image": imageIds }) } : {}),
+      ...(source.appearance_config.flowPosition ? { flowPosition: { x: source.appearance_config.flowPosition.x + 32, y: source.appearance_config.flowPosition.y + 32 } } : {}),
+      canvasBlocks,
+      questionBottomBlocks,
+    };
+    const duplicate: QuizQuestion = {
+      ...structuredClone(source),
+      id,
+      position: sourceIndex + 1,
+      title: `${source.title || "Pergunta"} (cópia)`,
+      appearance_config: appearanceConfig,
+      validation_config: structuredClone(source.validation_config),
+      behavior_config: structuredClone(source.behavior_config),
+      options: source.options.map((option, position) => ({ ...structuredClone(option), id: crypto.randomUUID(), question_id: id, position })),
+    };
+    setQuestions((current) => [...current.slice(0, sourceIndex + 1), duplicate, ...current.slice(sourceIndex + 1)].map((question, position) => ({ ...question, position })));
+    setBlocksByStep((current) => ({ ...current, [id]: canvasBlocks }));
+    setBottomBlocksByStep((current) => ({ ...current, [id]: questionBottomBlocks }));
+    setActiveStep(id);
+    setSelectedId(null);
+    setSaveState("dirty");
+  }
+
   function addBreakdown() {
     const selectedBreakdown = activeBreakdown;
     const screen: QuizBreakdownScreen = {
@@ -385,6 +455,48 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
     setSettings((current) => ({ ...current, breakdowns: [...current.breakdowns, screen] }));
     setBlocksByStep((current) => ({ ...current, [`breakdown:${screen.id}`]: [] }));
     setActiveStep(`breakdown:${screen.id}`);
+    setSelectedId(null);
+    setSaveState("dirty");
+  }
+
+  function duplicateBreakdown(breakdownId: string) {
+    const sourceIndex = settings.breakdowns.findIndex((screen) => screen.id === breakdownId);
+    const source = settings.breakdowns[sourceIndex];
+    if (!source) return;
+    const id = crypto.randomUUID();
+    const textIds = new Map<string, string>();
+    const imageIds = new Map<string, string>();
+    const columnIds = new Map<string, string>();
+    const extraTexts = source.extraTexts?.map((item) => {
+      const nextId = crypto.randomUUID();
+      textIds.set(item.id, nextId);
+      return { ...structuredClone(item), id: nextId };
+    });
+    const extraImages = source.extraImages?.map((item) => {
+      const nextId = crypto.randomUUID();
+      imageIds.set(item.id, nextId);
+      return { ...item, id: nextId };
+    });
+    const columnBlocks = source.columnBlocks?.map((block) => {
+      const nextId = crypto.randomUUID();
+      columnIds.set(block.id, nextId);
+      return { ...structuredClone(block), id: nextId, items: block.items.map((item) => ({ ...item, id: crypto.randomUUID() })) };
+    });
+    const canvasBlocks = cloneCanvasBlocks(blocksByStep[`breakdown:${breakdownId}`] ?? source.canvasBlocks ?? []);
+    const duplicate: QuizBreakdownScreen = {
+      ...structuredClone(source),
+      id,
+      title: `${source.title || "Breaking Down"} (cópia)`,
+      ...(extraTexts ? { extraTexts } : {}),
+      ...(extraImages ? { extraImages } : {}),
+      ...(columnBlocks ? { columnBlocks } : {}),
+      ...(source.contentOrder ? { contentOrder: remapContentOrder(source.contentOrder, { text: textIds, "extra-image": imageIds, columns: columnIds }) } : {}),
+      ...(source.flowPosition ? { flowPosition: { x: source.flowPosition.x + 32, y: source.flowPosition.y + 32 } } : {}),
+      canvasBlocks,
+    };
+    setSettings((current) => ({ ...current, breakdowns: [...current.breakdowns.slice(0, sourceIndex + 1), duplicate, ...current.breakdowns.slice(sourceIndex + 1)] }));
+    setBlocksByStep((current) => ({ ...current, [`breakdown:${id}`]: canvasBlocks }));
+    setActiveStep(`breakdown:${id}`);
     setSelectedId(null);
     setSaveState("dirty");
   }
@@ -530,7 +642,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
 
   function renderFlowItem(entry: (typeof flowItems)[number], index: number) {
     const itemId = `flow:${entry.kind}:${entry.item.id}`;
-    return <SortableFlowItem key={itemId} id={itemId}>{entry.kind === "question" ? <div className={`flex items-center gap-1 rounded-lg ${activeStep === entry.item.id ? "bg-sky-50 ring-1 ring-sky-200" : "hover:bg-slate-50"}`}><button type="button" onClick={() => { setActiveStep(entry.item.id); setSelectedId(null); }} className={`min-w-0 flex-1 truncate px-3 py-2.5 text-left text-xs ${activeStep === entry.item.id ? "text-sky-800" : "text-slate-600"}`}><span className="mr-2 text-slate-400">{String(questions.findIndex((question) => question.id === entry.item.id) + 1).padStart(2, "0")}</span>{entry.item.title || "Pergunta sem título"}</button><div className="flex shrink-0 pr-1"><button type="button" disabled={index === 0} onClick={() => moveFlowItem(index, -1)} aria-label="Mover pergunta para cima" className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↑</button><button type="button" disabled={index === flowItems.length - 1} onClick={() => moveFlowItem(index, 1)} aria-label="Mover pergunta para baixo" className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↓</button><button type="button" onClick={() => removeQuestion(entry.item.id)} aria-label="Excluir pergunta" title="Excluir pergunta" className="flex h-8 w-7 items-center justify-center rounded text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-3.5 w-3.5" /></button></div></div> : <div className={`flex items-center gap-1 rounded-lg ${activeStep === `breakdown:${entry.item.id}` ? "bg-violet-50 ring-1 ring-violet-200" : "hover:bg-violet-50"}`}><button type="button" onClick={() => { setActiveStep(`breakdown:${entry.item.id}`); setSelectedId(null); }} className={`min-w-0 flex-1 truncate px-3 py-2.5 text-left text-xs ${activeStep === `breakdown:${entry.item.id}` ? "text-violet-800" : "text-violet-700"}`}>✦ {entry.item.title || "Breaking Down"}</button><div className="flex shrink-0 pr-1"><button type="button" disabled={index === 0} onClick={() => moveFlowItem(index, -1)} aria-label="Mover Breaking Down para cima" className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↑</button><button type="button" disabled={index === flowItems.length - 1} onClick={() => moveFlowItem(index, 1)} aria-label="Mover Breaking Down para baixo" className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↓</button><button type="button" onClick={() => removeBreakdown(entry.item.id)} aria-label="Excluir tela Breaking Down" title="Excluir tela Breaking Down" className="flex h-8 w-7 items-center justify-center rounded text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-3.5 w-3.5" /></button></div></div>}</SortableFlowItem>;
+    return <SortableFlowItem key={itemId} id={itemId}>{entry.kind === "question" ? <div className={`flex items-center gap-1 rounded-lg ${activeStep === entry.item.id ? "bg-sky-50 ring-1 ring-sky-200" : "hover:bg-slate-50"}`}><button type="button" onClick={() => { setActiveStep(entry.item.id); setSelectedId(null); }} className={`min-w-0 flex-1 truncate px-3 py-2.5 text-left text-xs ${activeStep === entry.item.id ? "text-sky-800" : "text-slate-600"}`}><span className="mr-2 text-slate-400">{String(questions.findIndex((question) => question.id === entry.item.id) + 1).padStart(2, "0")}</span>{entry.item.title || "Pergunta sem título"}</button><div className="flex shrink-0 pr-1"><button type="button" disabled={index === 0} onClick={() => moveFlowItem(index, -1)} aria-label="Mover pergunta para cima" className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↑</button><button type="button" disabled={index === flowItems.length - 1} onClick={() => moveFlowItem(index, 1)} aria-label="Mover pergunta para baixo" className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↓</button><button type="button" onClick={() => duplicateQuestion(entry.item.id)} aria-label="Duplicar pergunta" title="Duplicar pergunta" className="flex h-8 w-7 items-center justify-center rounded text-slate-500 hover:bg-sky-50 hover:text-sky-700"><Copy className="h-3.5 w-3.5" /></button><button type="button" onClick={() => removeQuestion(entry.item.id)} aria-label="Excluir pergunta" title="Excluir pergunta" className="flex h-8 w-7 items-center justify-center rounded text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-3.5 w-3.5" /></button></div></div> : <div className={`flex items-center gap-1 rounded-lg ${activeStep === `breakdown:${entry.item.id}` ? "bg-violet-50 ring-1 ring-violet-200" : "hover:bg-violet-50"}`}><button type="button" onClick={() => { setActiveStep(`breakdown:${entry.item.id}`); setSelectedId(null); }} className={`min-w-0 flex-1 truncate px-3 py-2.5 text-left text-xs ${activeStep === `breakdown:${entry.item.id}` ? "text-violet-800" : "text-violet-700"}`}>✦ {entry.item.title || "Breaking Down"}</button><div className="flex shrink-0 pr-1"><button type="button" disabled={index === 0} onClick={() => moveFlowItem(index, -1)} aria-label="Mover Breaking Down para cima" className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↑</button><button type="button" disabled={index === flowItems.length - 1} onClick={() => moveFlowItem(index, 1)} aria-label="Mover Breaking Down para baixo" className="h-8 w-7 rounded text-slate-500 hover:bg-white disabled:opacity-30">↓</button><button type="button" onClick={() => duplicateBreakdown(entry.item.id)} aria-label="Duplicar Breaking Down" title="Duplicar Breaking Down" className="flex h-8 w-7 items-center justify-center rounded text-slate-500 hover:bg-violet-100 hover:text-violet-800"><Copy className="h-3.5 w-3.5" /></button><button type="button" onClick={() => removeBreakdown(entry.item.id)} aria-label="Excluir tela Breaking Down" title="Excluir tela Breaking Down" className="flex h-8 w-7 items-center justify-center rounded text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-3.5 w-3.5" /></button></div></div>}</SortableFlowItem>;
   }
 
   function renderBlock(block: QuizCanvasBlock, zone: "above" | "below") {
