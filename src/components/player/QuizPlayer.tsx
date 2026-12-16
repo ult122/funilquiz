@@ -982,7 +982,13 @@ export function QuizPlayer({
                 >
                   {settings.welcome.enabled ? (
                     <>
-                      {getWelcomeContentOrder(settings.welcome).map((key) => {
+                      {Array.isArray(settings.welcome.canvasBlocks) ? settings.welcome.canvasBlocks.map((block) => {
+                        if (block.type === "title") return <h1 key={block.id} className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`}>{interpolateAnswerVariables(block.content, answerVariables)}</h1>;
+                        if (block.type === "text") return <p key={block.id} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content, answerVariables)}</p>;
+                        if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem do quiz"} className="mx-auto max-h-56 w-full rounded-xl object-cover" autoPlay /> : null;
+                        if (block.type === "divider") return <hr key={block.id} className="border-slate-200" />;
+                        return <div key={block.id} className="overflow-x-auto rounded-xl"><table className="w-full border-collapse text-left text-sm"><thead><tr>{(block.tableHeaders ?? []).map((cell, index) => <th key={index} className="border px-3 py-2 font-semibold" style={{ borderColor: theme.borderColor, backgroundColor: `${theme.backgroundColor}` }}>{interpolateAnswerVariables(cell, answerVariables)}</th>)}</tr></thead><tbody>{(block.tableRows ?? []).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, columnIndex) => <td key={columnIndex} className="border px-3 py-2" style={{ borderColor: theme.borderColor }}>{interpolateAnswerVariables(cell, answerVariables)}</td>)}</tr>)}</tbody></table></div>;
+                      }) : getWelcomeContentOrder(settings.welcome).map((key) => {
                         if (key === "image") return settings.welcome.imageUrl ? <QuizMedia key={key} url={settings.welcome.imageUrl} alt={settings.welcome.title} className="mx-auto max-h-56 rounded-xl object-cover" autoPlay /> : null;
                         if (key === "title") return settings.welcome.titleHtml ? (
                           <h1 key={key} className={`break-words [overflow-wrap:anywhere] font-bold leading-tight ${textSizes.title}`} dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(settings.welcome.titleHtml, answerVariables)) }} />

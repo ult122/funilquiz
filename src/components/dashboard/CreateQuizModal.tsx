@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Sparkles, FileText, ArrowRight, Check, Bot } from "lucide-react";
+import { Sparkles, FileText, ArrowRight, Check, Bot, PanelsTopLeft } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { QUIZ_TEMPLATES } from "@/lib/quiz/templates";
@@ -16,7 +16,7 @@ export function CreateQuizModal({
 }) {
   const router = useRouter();
   const [title, setTitle] = React.useState("");
-  const [creationMode, setCreationMode] = React.useState<"manual" | "ai">("manual");
+  const [creationMode, setCreationMode] = React.useState<"manual" | "ai" | "visual">("manual");
   const [selectedTemplateId, setSelectedTemplateId] = React.useState(
     QUIZ_TEMPLATES[0].id
   );
@@ -51,7 +51,7 @@ export function CreateQuizModal({
       onClose();
       setTitle("");
       setCreationMode("manual");
-      router.push(creationMode === "ai" ? `/quizzes/${data.quiz.id}/ai` : `/quizzes/${data.quiz.id}/edit`);
+      router.push(creationMode === "ai" ? `/quizzes/${data.quiz.id}/ai` : creationMode === "visual" ? `/quizzes/${data.quiz.id}/visual` : `/quizzes/${data.quiz.id}/edit`);
     } catch {
       setError("Falha de rede ao criar quiz. Tente novamente.");
     } finally {
@@ -91,7 +91,7 @@ export function CreateQuizModal({
           <legend className="mb-2 block text-sm font-medium text-slate-700">
             Como deseja criar?
           </legend>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             <button
               type="button"
               aria-pressed={creationMode === "manual"}
@@ -114,6 +114,18 @@ export function CreateQuizModal({
               <span>
                 <span className="block text-sm font-semibold text-slate-900">Quiz com IA</span>
                 <span className="mt-1 block text-xs leading-4 text-slate-500">Sua IA organiza as perguntas e imagens e monta o design.</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={creationMode === "visual"}
+              onClick={() => setCreationMode("visual")}
+              className={`flex min-h-20 items-start gap-3 rounded-xl border p-3.5 text-left transition-colors ${creationMode === "visual" ? "border-sky-300 bg-sky-50 ring-2 ring-sky-600/10" : "border-[#e5e5ea] bg-white hover:bg-slate-50"}`}
+            >
+              <PanelsTopLeft className="mt-0.5 h-5 w-5 shrink-0 text-sky-700" />
+              <span>
+                <span className="block text-sm font-semibold text-slate-900">Editor visual</span>
+                <span className="mt-1 block text-xs leading-4 text-slate-500">Arraste textos, imagens e tabelas para a página.</span>
               </span>
             </button>
           </div>
@@ -163,10 +175,15 @@ export function CreateQuizModal({
               );
             })}
           </div>
-        </div> : (
+        </div> : creationMode === "ai" ? (
           <div className="flex items-start gap-3 rounded-xl border border-violet-200 bg-violet-50/70 p-3.5 text-sm text-violet-950">
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
             <p className="text-xs leading-5">Você fornece as perguntas e as imagens à IA que já usa. Ela prepara a organização e o visual do quiz; depois você confere tudo no construtor antes de publicar.</p>
+          </div>
+        ) : (
+          <div className="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 text-sm text-sky-950">
+            <PanelsTopLeft className="mt-0.5 h-4 w-4 shrink-0" />
+            <p className="text-xs leading-5">Monte a tela de abertura em uma área visual: arraste blocos, organize a composição e ajuste cada elemento. Depois, continue no editor para configurar as perguntas.</p>
           </div>
         )}
 
@@ -181,7 +198,7 @@ export function CreateQuizModal({
             Cancelar
           </Button>
           <Button type="submit" loading={loading}>
-            {creationMode === "ai" ? "Continuar com Quiz com IA" : "Criar e abrir editor"}
+            {creationMode === "ai" ? "Continuar com Quiz com IA" : creationMode === "visual" ? "Criar e abrir editor visual" : "Criar e abrir editor"}
             <ArrowRight className="h-4 w-4" />
           </Button>
         </div>

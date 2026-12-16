@@ -1,0 +1,222 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { ArrowLeft, Check, GripVertical, Heading, Image as ImageIcon, Loader2, PanelsTopLeft, Plus, Rows3, Save, SeparatorHorizontal, Type, Trash2 } from "lucide-react";
+import type { QuizCanvasBlock, QuizRecord } from "@/lib/quiz/types";
+import { mergeSettingsConfig } from "@/lib/quiz/themes";
+import { QuizMedia } from "@/components/media/QuizMedia";
+
+type BlockType = QuizCanvasBlock["type"];
+const PALETTE: { type: BlockType; label: string; description: string; icon: typeof Type }[] = [
+  { type: "title", label: "Título", description: "Título principal", icon: Heading },
+  { type: "text", label: "Texto", description: "Parágrafo ou chamada", icon: Type },
+  { type: "image", label: "Imagem", description: "Foto, produto ou banner", icon: ImageIcon },
+  { type: "table", label: "Tabela", description: "Compare opções e dados", icon: Rows3 },
+  { type: "divider", label: "Divisor", description: "Separador visual", icon: SeparatorHorizontal },
+];
+
+function createBlock(type: BlockType): QuizCanvasBlock {
+  const id = crypto.randomUUID();
+  if (type === "title") return { id, type, content: "Novo título" };
+  if (type === "text") return { id, type, content: "Escreva seu texto aqui." };
+  if (type === "image") return { id, type, content: "", imageUrl: "" };
+  if (type === "table") return { id, type, content: "", tableHeaders: ["Item", "Descrição"], tableRows: [["Benefício", "Detalhe"]] };
+  return { id, type, content: "" };
+}
+
+function PaletteItem({ item, onAdd }: { item: (typeof PALETTE)[number]; onAdd: (type: BlockType) => void }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `palette:${item.type}`, data: { blockType: item.type } });
+  const Icon = item.icon;
+  return (
+    <button ref={setNodeRef} type="button" onClick={() => onAdd(item.type)} {...listeners} {...attributes}
+      className={`flex min-h-[58px] w-full touch-none items-center gap-3 rounded-xl border bg-white px-3 text-left transition hover:border-sky-300 hover:bg-sky-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${isDragging ? "opacity-40" : "border-slate-200"}`}>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700"><Icon className="h-4 w-4" /></span>
+      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-slate-900">{item.label}</span><span className="mt-0.5 block text-xs text-slate-500">{item.description}</span></span>
+      <Plus className="h-4 w-4 text-slate-400" />
+    </button>
+  );
+}
+
+function SortableCanvasBlock({ block, selected, onSelect, children }: { block: QuizCanvasBlock; selected: boolean; onSelect: () => void; children: React.ReactNode }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: block.id });
+  return (
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} onClick={onSelect}
+      className={`group relative cursor-pointer rounded-xl border-2 p-3 transition-colors ${selected ? "border-sky-500 bg-sky-50/40" : "border-transparent hover:border-slate-200"} ${isDragging ? "z-10 opacity-60 shadow-xl" : ""}`}>
+      <button type="button" {...attributes} {...listeners} onClick={(event) => event.stopPropagation()} aria-label="Arrastar bloco" className="absolute -left-3 top-1/2 z-10 flex h-8 w-7 -translate-y-1/2 touch-none items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 opacity-0 shadow-sm transition group-hover:opacity-100 focus:opacity-100"><GripVertical className="h-4 w-4" /></button>
+      {children}
+      {selected && <span className="absolute -top-2.5 left-3 rounded bg-sky-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">{block.type === "title" ? "Título" : block.type === "text" ? "Texto" : block.type === "image" ? "Imagem" : block.type === "table" ? "Tabela" : "Divisor"}</span>}
+    </div>
+  );
+}
+
+function DropCanvas({ children }: { children: React.ReactNode }) {
+  const { isOver, setNodeRef } = useDroppable({ id: "visual-canvas-drop" });
+  return <div ref={setNodeRef} className={`min-h-[580px] rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_18px_60px_-32px_rgba(15,23,42,.32)] transition sm:p-9 ${isOver ? "ring-4 ring-sky-300/70" : ""}`}>{children}</div>;
+}
+
+export function VisualQuizEditor({ initialQuiz, questionCount }: { initialQuiz: QuizRecord; questionCount: number }) {
+  const initialSettings = React.useMemo(() => mergeSettingsConfig(initialQuiz.settings_config), [initialQuiz.settings_config]);
+  const [settings, setSettings] = React.useState(initialSettings);
+  const [blocks, setBlocks] = React.useState<QuizCanvasBlock[]>(() => {
+    if (Array.isArray(initialSettings.welcome.canvasBlocks)) return initialSettings.welcome.canvasBlocks;
+    const defaults: QuizCanvasBlock[] = [
+      { id: "welcome-title", type: "title", content: initialSettings.welcome.title },
+      { id: "welcome-text", type: "text", content: initialSettings.welcome.description },
+    ];
+    if (initialSettings.welcome.imageUrl) defaults.push({ id: "welcome-image", type: "image", content: "", imageUrl: initialSettings.welcome.imageUrl });
+    return defaults;
+  });
+  const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const [saveState, setSaveState] = React.useState<"saved" | "dirty" | "saving" | "error">("saved");
+  const [message, setMessage] = React.useState<string | null>(null);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 7 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const selected = blocks.find((block) => block.id === selectedId) ?? null;
+
+  const addBlock = React.useCallback((type: BlockType, index = blocks.length) => {
+    const next = createBlock(type);
+    setBlocks((current) => [...current.slice(0, index), next, ...current.slice(index)]);
+    setSelectedId(next.id);
+    setSaveState("dirty");
+  }, [blocks.length]);
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over) return;
+    const paletteType = active.data.current?.blockType as BlockType | undefined;
+    if (paletteType) {
+      const targetIndex = blocks.findIndex((block) => block.id === String(over.id));
+      addBlock(paletteType, targetIndex < 0 ? blocks.length : targetIndex);
+      return;
+    }
+    if (active.id === over.id || String(over.id) === "visual-canvas-drop") return;
+    const from = blocks.findIndex((block) => block.id === String(active.id));
+    const to = blocks.findIndex((block) => block.id === String(over.id));
+    if (from >= 0 && to >= 0) {
+      setBlocks((current) => arrayMove(current, from, to));
+      setSaveState("dirty");
+    }
+  }
+
+  function updateSelected(patch: Partial<QuizCanvasBlock>) {
+    if (!selected) return;
+    setBlocks((current) => current.map((block) => block.id === selected.id ? { ...block, ...patch } : block));
+    setSaveState("dirty");
+  }
+
+  async function save() {
+    setSaveState("saving");
+    setMessage(null);
+    const nextSettings = { ...settings, welcome: { ...settings.welcome, canvasBlocks: blocks } };
+    try {
+      const response = await fetch(`/api/quizzes/${initialQuiz.id}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings_config: nextSettings }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Não foi possível salvar o editor.");
+      setSettings(nextSettings);
+      setSaveState("saved");
+      setMessage("Alterações salvas.");
+    } catch (error) {
+      setSaveState("error");
+      setMessage(error instanceof Error ? error.message : "Falha ao salvar.");
+    }
+  }
+
+  function removeSelected() {
+    if (!selected) return;
+    const remaining = blocks.filter((block) => block.id !== selected.id);
+    setBlocks(remaining);
+    setSelectedId(remaining[0]?.id ?? null);
+    setSaveState("dirty");
+  }
+
+  const selectedPaletteItem = selected ? PALETTE.find((item) => item.type === selected.type) : null;
+
+  return (
+    <main className="flex min-h-screen flex-col bg-[#f1f3f6] text-slate-900">
+      <header className="z-20 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link href="/dashboard" aria-label="Voltar ao painel" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"><ArrowLeft className="h-5 w-5" /></Link>
+          <div className="min-w-0"><p className="truncate text-sm font-semibold">{initialQuiz.title}</p><p className="text-xs text-slate-500">Editor visual · Tela de abertura</p></div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className={`hidden items-center gap-1.5 text-xs sm:inline-flex ${saveState === "error" ? "text-rose-600" : "text-slate-500"}`} aria-live="polite">
+            {saveState === "saving" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : saveState === "saved" ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : null}
+            {saveState === "saving" ? "Salvando" : saveState === "saved" ? "Salvo" : saveState === "error" ? "Erro ao salvar" : "Alterações não salvas"}
+          </span>
+          <Link href={`/quizzes/${initialQuiz.id}/edit`} className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">Editar perguntas</Link>
+          <button type="button" onClick={() => void save()} disabled={saveState === "saving"} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 disabled:opacity-50"><Save className="h-4 w-4" />Salvar</button>
+        </div>
+      </header>
+
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <div className="grid flex-1 grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)_280px]">
+        <aside className="border-b border-slate-200 bg-white p-4 lg:border-b-0 lg:border-r lg:p-5">
+          <div className="mb-4"><h1 className="text-sm font-bold">Elementos</h1><p className="mt-1 text-xs leading-5 text-slate-500">Arraste para a página ou selecione para adicionar.</p></div>
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
+              {PALETTE.map((item) => <PaletteItem key={item.type} item={item} onAdd={addBlock} />)}
+            </div>
+            <section className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <p className="text-xs font-semibold text-slate-800">Sua página</p>
+              <p className="mt-1 text-xs text-slate-500">Tela de abertura</p>
+              <p className="mt-3 text-xs text-slate-500">{blocks.length} {blocks.length === 1 ? "bloco" : "blocos"} · botão de início incluído</p>
+            </section>
+
+        </aside>
+            <section className="min-w-0 p-4 sm:p-7 lg:p-8">
+              <div className="mx-auto mb-3 flex max-w-[520px] items-center justify-between text-xs text-slate-500"><span>Prévia da página</span><span>Mobile · 390 px</span></div>
+              <div className="mx-auto max-w-[520px]">
+                <DropCanvas>
+                  <SortableContext items={blocks.map((block) => block.id)} strategy={verticalListSortingStrategy}>
+                    <div className="space-y-2">
+                      {blocks.map((block) => (
+                        <SortableCanvasBlock key={block.id} block={block} selected={block.id === selectedId} onSelect={() => setSelectedId(block.id)}>
+                          {block.type === "title" && <h2 className="whitespace-pre-wrap text-center text-2xl font-bold leading-tight text-slate-900">{block.content || "Seu título"}</h2>}
+                          {block.type === "text" && <p className="whitespace-pre-wrap text-center text-sm leading-6 text-slate-600">{block.content || "Seu texto"}</p>}
+                          {block.type === "image" && (block.imageUrl ? <QuizMedia url={block.imageUrl} alt={block.content || "Imagem do quiz"} className="mx-auto max-h-64 w-full rounded-xl object-cover" /> : <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-500"><ImageIcon className="mr-2 h-4 w-4" />Adicione o endereço da imagem</div>)}
+                          {block.type === "table" && <div className="overflow-x-auto"><table className="w-full border-collapse text-left text-xs"><thead><tr>{(block.tableHeaders ?? []).map((cell, index) => <th key={index} className="border border-slate-200 bg-slate-50 px-3 py-2 font-semibold">{cell}</th>)}</tr></thead><tbody>{(block.tableRows ?? []).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, columnIndex) => <td key={columnIndex} className="border border-slate-200 px-3 py-2">{cell}</td>)}</tr>)}</tbody></table></div>}
+                          {block.type === "divider" && <hr className="border-slate-200" />}
+                        </SortableCanvasBlock>
+                      ))}
+                      {blocks.length === 0 && <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-500"><PanelsTopLeft className="mb-3 h-7 w-7 text-slate-400" />Arraste seu primeiro bloco para cá</div>}
+                    </div>
+                  </SortableContext>
+                  <div className="mt-6 border-t border-slate-100 pt-5 text-center">
+                    {settings.welcome.showQuestionCount && <p className="mb-4 text-xs text-slate-400">{questionCount} {questionCount === 1 ? "pergunta" : "perguntas"} · respostas salvas automaticamente</p>}
+                    <div className="rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white">{settings.welcome.buttonText || "Começar agora"}</div>
+                  </div>
+                </DropCanvas>
+              </div>
+            </section>
+          <aside className="border-t border-slate-200 bg-white p-4 lg:border-l lg:border-t-0 lg:p-5">
+            {selected ? <>
+              <div className="mb-4 flex items-center justify-between"><div><h2 className="text-sm font-bold">Editar bloco</h2><p className="mt-1 text-xs text-slate-500">{selectedPaletteItem?.label}</p></div><button type="button" onClick={removeSelected} aria-label="Remover bloco" className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button></div>
+              {(selected.type === "title" || selected.type === "text") && <label className="block text-xs font-semibold text-slate-700">{selected.type === "title" ? "Texto do título" : "Conteúdo"}<textarea value={selected.content} onChange={(event) => updateSelected({ content: event.target.value })} rows={selected.type === "title" ? 3 : 6} className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" /></label>}
+              {selected.type === "image" && <><label className="block text-xs font-semibold text-slate-700">Endereço da imagem<input type="url" value={selected.imageUrl ?? ""} onChange={(event) => updateSelected({ imageUrl: event.target.value })} placeholder="https://..." className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" /></label><label className="mt-4 block text-xs font-semibold text-slate-700">Texto alternativo<input value={selected.content} onChange={(event) => updateSelected({ content: event.target.value })} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" /></label></>}
+              {selected.type === "table" && <div className="space-y-3"><p className="text-xs leading-5 text-slate-500">Use uma linha por registro e separe as colunas com |.</p><label className="block text-xs font-semibold text-slate-700">Tabela<textarea value={[selected.tableHeaders ?? [], ...(selected.tableRows ?? [])].map((row) => row.join(" | ")).join("\n")} onChange={(event) => { const rows = event.target.value.split("\n").map((row) => row.split("|").map((cell) => cell.trim())); updateSelected({ tableHeaders: rows[0] ?? [], tableRows: rows.slice(1) }); }} rows={8} className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-3 py-2.5 font-mono text-xs font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" /></label></div>}
+              {selected.type === "divider" && <p className="text-sm leading-6 text-slate-600">Uma linha leve para separar seções da sua página.</p>}
+            </> : <div className="rounded-xl border border-dashed border-slate-200 p-5 text-center text-sm text-slate-500">Selecione um bloco na página para editar.</div>}
+            <label className="mt-5 block text-xs font-semibold text-slate-700">Botão de início<input value={settings.welcome.buttonText} onChange={(event) => { setSettings((current) => ({ ...current, welcome: { ...current.welcome, buttonText: event.target.value } })); setSaveState("dirty"); }} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" /></label>
+            {message && <p className={`mt-4 rounded-lg px-3 py-2 text-xs ${saveState === "error" ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`} role="status">{message}</p>}
+            <div className="mt-6 rounded-xl bg-sky-50 p-3 text-xs leading-5 text-sky-900">A composição salva aparece na tela de abertura do quiz. Use “Editar perguntas” para montar as etapas e alternativas.</div>
+          </aside>
+        </div>
+      </DndContext>
+    </main>
+  );
+}

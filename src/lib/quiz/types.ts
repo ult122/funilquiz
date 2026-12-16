@@ -72,6 +72,16 @@ export interface WelcomeScreenConfig {
   extraTexts?: { id: string; text: string; html?: string }[];
   extraImages?: { id: string; imageUrl: string | null }[];
   columnBlocks?: QuizColumnLayoutBlock[];
+  canvasBlocks?: QuizCanvasBlock[];
+}
+
+export interface QuizCanvasBlock {
+  id: string;
+  type: "title" | "text" | "image" | "table" | "divider";
+  content: string;
+  imageUrl?: string;
+  tableHeaders?: string[];
+  tableRows?: string[][];
 }
 
 export interface EndingScreenConfig {
