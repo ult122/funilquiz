@@ -15,7 +15,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowLeft, ArrowRight, BadgeAlert, Check, CircleAlert, CircleCheck, CircleHelp, Copy, Eye, Flag, GripVertical, Heading, Image as ImageIcon, Info, Lightbulb, Loader2, MessageCircle, MousePointerClick, Music2, PanelsTopLeft, Plus, Rows3, Save, SeparatorHorizontal, ShieldAlert, ShieldQuestion, SlidersHorizontal, ThumbsUp, TriangleAlert, Type, Trash2, Video, Globe } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeAlert, Check, CircleAlert, CircleCheck, CircleHelp, Copy, Eye, Flag, GripVertical, Heading, Image as ImageIcon, Info, Lightbulb, Loader2, Map as MapIcon, MessageCircle, MousePointerClick, Music2, PanelsTopLeft, Plus, Rows3, Save, SeparatorHorizontal, ShieldAlert, ShieldQuestion, SlidersHorizontal, ThumbsUp, TriangleAlert, Type, Trash2, Video, Globe, ZoomIn, ZoomOut } from "lucide-react";
 import { QUESTION_TYPE_META, type QuestionType, type QuizBreakdownScreen, type QuizCanvasBlock, type QuizColumnLayoutBlock, type QuizQuestion, type QuizRecord, type QuizSettingsConfig, type QuizThemeConfig } from "@/lib/quiz/types";
 import { mergeSettingsConfig } from "@/lib/quiz/themes";
 import { getAutoContrastColors } from "@/lib/quiz/themeStyles";
@@ -225,7 +225,7 @@ function PaletteItem({ item, onAdd }: { item: (typeof PALETTE)[number]; onAdd: (
 function SortableCanvasBlock({ block, selected, onSelect, children }: { block: QuizCanvasBlock; selected: boolean; onSelect: () => void; children: React.ReactNode }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: block.id });
   return (
-    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} onClick={onSelect}
+    <div ref={setNodeRef} data-preview-block={block.id} style={{ transform: CSS.Transform.toString(transform), transition }} onClick={onSelect}
       className={`group relative cursor-pointer rounded-xl border-2 p-3 transition-colors ${selected ? "border-sky-500 bg-sky-50/40" : "border-transparent hover:border-slate-200"} ${isDragging ? "z-10 opacity-60 shadow-xl" : ""}`}>
       <button type="button" {...attributes} {...listeners} onClick={(event) => event.stopPropagation()} aria-label="Arrastar bloco" className="absolute -left-3 top-1/2 z-10 flex h-8 w-7 -translate-y-1/2 touch-none items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 opacity-0 shadow-sm transition group-hover:opacity-100 focus:opacity-100"><GripVertical className="h-4 w-4" /></button>
       {children}
@@ -241,7 +241,7 @@ function DropCanvas({ children, backgroundColor, fullBleed }: { children: React.
 
 function QuestionAnchor({ children, onRectChange }: { children: React.ReactNode; onRectChange: (rect: DOMRect | null) => void }) {
   const { isOver, setNodeRef } = useDroppable({ id: "visual-question-anchor" });
-  return <div ref={(node) => { setNodeRef(node); onRectChange(node?.getBoundingClientRect() ?? null); }} className={`rounded-2xl transition-shadow ${isOver ? "ring-4 ring-violet-300/70" : ""}`}>{children}</div>;
+  return <div data-preview-question ref={(node) => { setNodeRef(node); onRectChange(node?.getBoundingClientRect() ?? null); }} className={`rounded-2xl transition-shadow ${isOver ? "ring-4 ring-violet-300/70" : ""}`}>{children}</div>;
 }
 
 function ColumnMediaDropTarget({ blockId, itemId, children }: { blockId: string; itemId: string; children: React.ReactNode }) {
@@ -277,7 +277,10 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
   const [fullBleed, setFullBleed] = React.useState(initialFullBleed);
   const [activeStep, setActiveStep] = React.useState("welcome");
   const [settingsPanelOpen, setSettingsPanelOpen] = React.useState(false);
-  const [questionType, setQuestionType] = React.useState<QuestionType>("single_choice");
+  const [previewZoom, setPreviewZoom] = React.useState(1);
+  const [showPreviewMap, setShowPreviewMap] = React.useState(false);
+  const previewScrollRef = React.useRef<HTMLElement>(null);
+  const [questionType, setQuestionType] = React.useState<QuestionType | "breaking_down">("single_choice");
   const [blocksByStep, setBlocksByStep] = React.useState<Record<string, QuizCanvasBlock[]>>(() => {
     const questionBlocks = Object.fromEntries(initialQuestions.map((question) => [question.id, question.appearance_config.canvasBlocks ?? []]));
     const breakdownBlocks = Object.fromEntries(initialSettings.breakdowns.map((screen) => [`breakdown:${screen.id}`, screen.canvasBlocks ?? []]));
@@ -311,6 +314,31 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
   const [message, setMessage] = React.useState<string | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 7 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const selected = [...blocks, ...bottomBlocks].find((block) => block.id === selectedId) ?? null;
+  const previewMapItems = [
+    ...blocks.map((block) => ({ id: block.id, kind: "block" as const, blockType: block.type, label: PALETTE.find((item) => item.type === block.type)?.label ?? "Elemento", zone: "above" as const })),
+    ...(activeBreakdown ? [{ id: "breakdown-content", kind: "breakdown" as const, blockType: "breakdown", label: "Conteúdo Breaking Down", zone: "above" as const }] : []),
+    ...(activeQuestion ? [{ id: "visual-question-anchor", kind: "question" as const, blockType: "question", label: "Pergunta", zone: "above" as const }] : []),
+    ...bottomBlocks.map((block) => ({ id: block.id, kind: "block" as const, blockType: block.type, label: PALETTE.find((item) => item.type === block.type)?.label ?? "Elemento", zone: "below" as const })),
+  ];
+
+  function focusPreviewMapItem(item: (typeof previewMapItems)[number]) {
+    if (item.kind === "block") {
+      setSelectedId(item.id);
+      setSelectedZone(item.zone);
+    } else {
+      setSelectedId(null);
+    }
+    window.requestAnimationFrame(() => {
+      const preview = previewScrollRef.current;
+      const nodes = item.kind === "block" ? preview?.querySelectorAll<HTMLElement>("[data-preview-block]") : null;
+      const target = item.kind === "question"
+        ? preview?.querySelector<HTMLElement>("[data-preview-question]")
+        : item.kind === "breakdown"
+          ? preview?.querySelector<HTMLElement>("[data-preview-breakdown-content]")
+          : nodes ? [...nodes].find((node) => node.dataset.previewBlock === item.id) : null;
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
 
   function updateBlocks(updater: (current: QuizCanvasBlock[]) => QuizCanvasBlock[], zone: "above" | "below" = selectedZone) {
     const setBlocks = zone === "above" ? setBlocksByStep : setBottomBlocksByStep;
@@ -494,6 +522,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
   const selectedPaletteItem = selected ? PALETTE.find((item) => item.type === selected.type) : null;
 
   function addQuestion() {
+    if (questionType === "breaking_down") return;
     const id = crypto.randomUUID();
     const hasOptions = QUESTION_TYPE_META[questionType].hasOptions;
     const newQuestion: QuizQuestion = {
@@ -567,6 +596,11 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
 
   function addBreakdown() {
     const selectedBreakdown = activeBreakdown;
+    const afterQuestionId = activeStep === "welcome"
+      ? null
+      : selectedBreakdown
+        ? selectedBreakdown.afterQuestionId
+        : activeQuestion?.id ?? questions.at(-1)?.id ?? null;
     const screen: QuizBreakdownScreen = {
       id: crypto.randomUUID(),
       title: "",
@@ -574,13 +608,18 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
       imageUrl: null,
       buttonText: "Continuar",
       hideContentCard: fullBleed,
-      afterQuestionId: selectedBreakdown?.afterQuestionId ?? activeQuestion?.id ?? questions.at(-1)?.id ?? null,
+      afterQuestionId,
     };
     setSettings((current) => ({ ...current, breakdowns: [...current.breakdowns, screen] }));
     setBlocksByStep((current) => ({ ...current, [`breakdown:${screen.id}`]: [] }));
     setActiveStep(`breakdown:${screen.id}`);
     setSelectedId(null);
     setSaveState("dirty");
+  }
+
+  function addSelectedFrame() {
+    if (questionType === "breaking_down") addBreakdown();
+    else addQuestion();
   }
 
   function duplicateBreakdown(breakdownId: string) {
@@ -784,7 +823,12 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
   }
 
   return (
-    <main style={{ backgroundColor: theme.backgroundColor }} className="flex min-h-screen flex-col text-slate-900">
+    <main style={{ backgroundColor: theme.backgroundColor }} onClickCapture={(event) => {
+      if (!settingsPanelOpen) return;
+      const target = event.target;
+      if (target instanceof Element && (target.closest("[data-quiz-settings-panel]") || target.closest("[data-quiz-settings-trigger]"))) return;
+      setSettingsPanelOpen(false);
+    }} className="flex min-h-screen flex-col text-slate-900">
       <header className="z-20 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/dashboard" aria-label="Voltar ao painel" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"><ArrowLeft className="h-5 w-5" /></Link>
@@ -822,17 +866,39 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
                   {flowItems.map(renderFlowItem)}
                 </SortableContext>
               </div>
-              <label className="mt-3 block text-xs font-medium text-slate-600">Tipo de pergunta<select value={questionType} onChange={(event) => setQuestionType(event.target.value as QuestionType)} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-sky-500">{(["single_choice", "multiple_choice", "image_choice", "image_question", "short_text", "long_text", "name", "email", "phone", "number", "date", "rating"] as QuestionType[]).map((type) => <option key={type} value={type}>{QUESTION_TYPE_META[type].label}</option>)}</select></label>
-              <button type="button" onClick={addQuestion} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-black"><Plus className="h-4 w-4" />Novo quadro de pergunta</button>
-              <button type="button" onClick={addBreakdown} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-violet-200 bg-violet-50 px-3 text-xs font-semibold text-violet-800 hover:bg-violet-100"><Plus className="h-4 w-4" />Nova tela Breaking Down</button>
+              <label className="mt-3 block text-xs font-medium text-slate-600">Tipo de quadro<select value={questionType} onChange={(event) => setQuestionType(event.target.value as QuestionType | "breaking_down")} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-sky-500"><option value="breaking_down">Breaking Down</option>{(["single_choice", "multiple_choice", "image_choice", "image_question", "short_text", "long_text", "name", "email", "phone", "number", "date", "rating"] as QuestionType[]).map((type) => <option key={type} value={type}>{QUESTION_TYPE_META[type].label}</option>)}</select></label>
+              <button type="button" onClick={addSelectedFrame} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-black"><Plus className="h-4 w-4" />Novo quadro</button>
               <button type="button" onClick={addContinueButton} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 text-xs font-semibold text-sky-800 hover:bg-sky-100"><Plus className="h-4 w-4" />Adicionar Continuar arrastável</button>
-              <button type="button" onClick={() => { setSettingsPanelOpen(true); setSelectedId(null); }} className={`mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border px-3 text-xs font-semibold ${settingsPanelOpen ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}><SlidersHorizontal className="h-4 w-4" />Configuração &amp; comportamento</button>
+              <button type="button" data-quiz-settings-trigger onClick={() => { setSettingsPanelOpen((open) => !open); setSelectedId(null); }} className={`mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border px-3 text-xs font-semibold ${settingsPanelOpen ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}><SlidersHorizontal className="h-4 w-4" />Configuração &amp; comportamento</button>
             </section>
 
         </aside>
-            <section className="min-w-0 p-4 overscroll-contain sm:p-7 lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto lg:p-8">
+            <section ref={previewScrollRef} className="min-w-0 overflow-x-auto p-4 overscroll-contain sm:p-7 lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto lg:p-8">
               <div className="mx-auto mb-3 flex max-w-[520px] items-center justify-between text-xs text-slate-500"><span>Prévia da página</span><span>Mobile · 390 px</span></div>
-              <div className="mx-auto max-w-[520px]">
+              <div className="relative z-20 mx-auto mb-2 flex max-w-[520px] justify-end">
+                <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+                  <button type="button" aria-label="Diminuir zoom da prévia" title="Diminuir zoom" disabled={previewZoom <= 0.5} onClick={() => setPreviewZoom((value) => Math.max(0.5, Math.round((value - 0.1) * 10) / 10))} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-40"><ZoomOut className="h-4 w-4" /></button>
+                  <button type="button" aria-label="Restaurar zoom em 100%" title="Restaurar zoom" onClick={() => setPreviewZoom(1)} className="min-w-12 rounded-lg px-1 py-1.5 text-[11px] font-semibold tabular-nums text-slate-700 hover:bg-slate-100">{Math.round(previewZoom * 100)}%</button>
+                  <button type="button" aria-label="Aumentar zoom da prévia" title="Aumentar zoom" disabled={previewZoom >= 1.5} onClick={() => setPreviewZoom((value) => Math.min(1.5, Math.round((value + 0.1) * 10) / 10))} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-40"><ZoomIn className="h-4 w-4" /></button>
+                  <span className="mx-0.5 h-5 w-px bg-slate-200" />
+                  <button type="button" aria-label="Abrir minimapa da prévia" aria-expanded={showPreviewMap} onClick={() => setShowPreviewMap((open) => !open)} className={`flex h-8 items-center gap-1.5 rounded-lg px-2 text-[11px] font-semibold ${showPreviewMap ? "bg-sky-50 text-sky-800" : "text-slate-600 hover:bg-slate-100"}`}><MapIcon className="h-4 w-4" />Minimapa</button>
+                </div>
+                {showPreviewMap && <div className="absolute right-0 top-full mt-2 w-48 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
+                  <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-500">Mapa deste quadro</p>
+                  <div className="max-h-64 space-y-1 overflow-y-auto">
+                    {previewMapItems.length === 0 ? <p className="rounded-lg bg-slate-50 p-2 text-[11px] text-slate-500">Adicione elementos para vê-los aqui.</p> : previewMapItems.map((item, index) => {
+                      const isSelected = item.kind === "question" ? !selectedId : selectedId === item.id;
+                      const blockHeight = item.kind === "question" ? "h-3" : item.blockType === "image" || item.blockType === "video" ? "h-5" : item.blockType === "text" || item.blockType === "arguments" ? "h-4" : "h-2.5";
+                      return <button key={`${item.kind}:${item.id}`} type="button" title={`${index + 1}. ${item.label}`} onClick={() => focusPreviewMapItem(item)} className={`flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left transition ${isSelected ? "bg-sky-50 ring-1 ring-sky-200" : "hover:bg-slate-50"}`}>
+                        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${item.kind === "question" ? "bg-violet-500" : "bg-slate-300"}`} />
+                        <span className={`block w-12 shrink-0 rounded-sm ${blockHeight} ${item.kind === "question" ? "bg-violet-200" : item.blockType === "image" || item.blockType === "video" ? "bg-sky-200" : "bg-slate-200"}`} />
+                        <span className="truncate text-[10px] font-medium text-slate-600">{item.label}</span>
+                      </button>;
+                    })}
+                  </div>
+                </div>}
+              </div>
+              <div className="mx-auto max-w-[520px]" style={{ zoom: previewZoom }}>
                 <DropCanvas backgroundColor={theme.surfaceColor} fullBleed={fullBleed}>
                   <SortableContext items={[...blocks.map((block) => block.id), ...(activeQuestion ? ["visual-question-anchor"] : []), ...bottomBlocks.map((block) => block.id)]} strategy={verticalListSortingStrategy}>
                     <div className="space-y-2">
@@ -845,7 +911,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
                       {bottomBlocks.map((block) => renderBlock(block, "below"))}
                     </div>
                   </SortableContext>
-                  {activeBreakdown && <div className="mx-auto mt-3 max-w-md space-y-4 rounded-2xl p-5 text-center">{activeBreakdown.showLoadingIndicator && <BreakdownLoadingIndicator color={theme.buttonColor} progress={0} style={activeBreakdown.loadingIndicatorStyle} />}{!blocks.some((block) => block.type === "button") && activeBreakdown.buttonPosition === "before_content" && <span style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor }} className="inline-flex rounded-xl px-5 py-3 text-sm font-semibold">{activeBreakdown.buttonText || "Continuar"}</span>}{activeBreakdown.imageUrl && <QuizMedia url={activeBreakdown.imageUrl} alt={activeBreakdown.title} className="mx-auto max-h-64 w-full rounded-xl object-cover" />}{activeBreakdown.title.trim() && (activeBreakdown.titleHtml ? <h2 style={{ color: theme.textColor }} className="text-2xl font-bold" dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(activeBreakdown.titleHtml) }} /> : <h2 style={{ color: theme.textColor }} className="text-2xl font-bold">{activeBreakdown.title}</h2>)}{activeBreakdown.description && (activeBreakdown.descriptionHtml ? <p style={{ color: theme.mutedTextColor }} className="whitespace-pre-wrap text-sm leading-6" dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(activeBreakdown.descriptionHtml) }} /> : <p style={{ color: theme.mutedTextColor }} className="whitespace-pre-wrap text-sm leading-6">{activeBreakdown.description}</p>)}{!blocks.some((block) => block.type === "button") && activeBreakdown.buttonPosition !== "before_content" && <span style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor }} className="inline-flex rounded-xl px-5 py-3 text-sm font-semibold">{activeBreakdown.buttonText || "Continuar"}</span>}</div>}
+                  {activeBreakdown && <div data-preview-breakdown-content className="mx-auto mt-3 max-w-md space-y-4 rounded-2xl p-5 text-center">{activeBreakdown.showLoadingIndicator && <BreakdownLoadingIndicator color={theme.buttonColor} progress={0} style={activeBreakdown.loadingIndicatorStyle} />}{!blocks.some((block) => block.type === "button") && activeBreakdown.buttonPosition === "before_content" && <span style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor }} className="inline-flex rounded-xl px-5 py-3 text-sm font-semibold">{activeBreakdown.buttonText || "Continuar"}</span>}{activeBreakdown.imageUrl && <QuizMedia url={activeBreakdown.imageUrl} alt={activeBreakdown.title} className="mx-auto max-h-64 w-full rounded-xl object-cover" />}{activeBreakdown.title.trim() && (activeBreakdown.titleHtml ? <h2 style={{ color: theme.textColor }} className="text-2xl font-bold" dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(activeBreakdown.titleHtml) }} /> : <h2 style={{ color: theme.textColor }} className="text-2xl font-bold">{activeBreakdown.title}</h2>)}{activeBreakdown.description && (activeBreakdown.descriptionHtml ? <p style={{ color: theme.mutedTextColor }} className="whitespace-pre-wrap text-sm leading-6" dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(activeBreakdown.descriptionHtml) }} /> : <p style={{ color: theme.mutedTextColor }} className="whitespace-pre-wrap text-sm leading-6">{activeBreakdown.description}</p>)}{!blocks.some((block) => block.type === "button") && activeBreakdown.buttonPosition !== "before_content" && <span style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor }} className="inline-flex rounded-xl px-5 py-3 text-sm font-semibold">{activeBreakdown.buttonText || "Continuar"}</span>}</div>}
                   {!activeBreakdown && !blocks.some((block) => block.type === "button") && !bottomBlocks.some((block) => block.type === "button") && !(activeStep === "welcome" && settings.welcome.buttonPosition === "before_content") && !(activeQuestion?.appearance_config.buttonPosition === "before_question") && <div className="mt-6 border-t border-slate-100 pt-5 text-center">
                     {activeStep === "welcome" && settings.welcome.showQuestionCount && <p className="mb-4 text-xs text-slate-400">{questions.length} {questions.length === 1 ? "pergunta" : "perguntas"} · respostas salvas automaticamente</p>}
                     <div style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor }} className="rounded-xl px-5 py-3 text-sm font-semibold">{activeQuestion ? activeQuestion.appearance_config.buttonText || "Continuar" : settings.welcome.buttonText || "Começar agora"}</div>
@@ -854,8 +920,8 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
               </div>
             </section>
           <aside className="border-t border-slate-200 bg-white p-4 lg:border-l lg:border-t-0 lg:p-5">
-            {settingsPanelOpen ? <div className="space-y-5">
-              <div className="flex items-center justify-between"><div><h2 className="text-sm font-bold">Configuração &amp; comportamento</h2><p className="mt-1 text-xs text-slate-500">Preferências gerais deste quiz.</p></div><button type="button" onClick={() => setSettingsPanelOpen(false)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Voltar ao editor</button></div>
+            {settingsPanelOpen ? <div data-quiz-settings-panel className="space-y-5">
+              <div><h2 className="text-sm font-bold">Configuração &amp; comportamento</h2><p className="mt-1 text-xs text-slate-500">Preferências gerais deste quiz.</p></div>
               <section className="space-y-3 border-b border-slate-200 pb-5">
                 <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Configuração quiz</h3>
                 <label className="block text-xs font-semibold text-slate-700">Tempo para considerar abandono (minutos)<input type="number" min={1} max={1440} step={1} value={settings.inactivityTimeoutMinutes} onChange={(event) => { setSettings((current) => ({ ...current, inactivityTimeoutMinutes: Math.min(1440, Math.max(1, Number(event.target.value) || 30)) })); setSaveState("dirty"); }} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal" /><span className="mt-1 block text-[11px] font-normal leading-4 text-slate-500">Define quantos minutos sem atividade devem passar para a sessão ser considerada abandonada.</span></label>
