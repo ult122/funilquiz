@@ -15,7 +15,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowLeft, ArrowRight, BadgeAlert, Check, CircleAlert, CircleCheck, CircleHelp, Copy, Eye, Flag, GripVertical, Heading, Image as ImageIcon, Info, Lightbulb, Loader2, MessageCircle, MousePointerClick, Music2, PanelsTopLeft, Plus, Rows3, Save, SeparatorHorizontal, ShieldAlert, ShieldQuestion, ThumbsUp, TriangleAlert, Type, Trash2, Video, Globe } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeAlert, Check, CircleAlert, CircleCheck, CircleHelp, Copy, Eye, Flag, GripVertical, Heading, Image as ImageIcon, Info, Lightbulb, Loader2, MessageCircle, MousePointerClick, Music2, PanelsTopLeft, Plus, Rows3, Save, SeparatorHorizontal, ShieldAlert, ShieldQuestion, SlidersHorizontal, ThumbsUp, TriangleAlert, Type, Trash2, Video, Globe } from "lucide-react";
 import { QUESTION_TYPE_META, type QuestionType, type QuizBreakdownScreen, type QuizCanvasBlock, type QuizColumnLayoutBlock, type QuizQuestion, type QuizRecord, type QuizSettingsConfig, type QuizThemeConfig } from "@/lib/quiz/types";
 import { mergeSettingsConfig } from "@/lib/quiz/themes";
 import { getAutoContrastColors } from "@/lib/quiz/themeStyles";
@@ -24,8 +24,16 @@ import { BreakdownLoadingIndicator } from "@/components/player/BreakdownLoadingI
 import { ImageUploadField } from "@/components/editor/ImageUploadField";
 import { RichTextEditor } from "@/components/editor/RichTextEditor";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
+import { normalizeCustomDomain, normalizeGoogleAdsConversionId, normalizeGoogleAdsConversionLabel, normalizeMetaPixelId } from "@/lib/quiz/tracking";
 
 type BlockType = QuizCanvasBlock["type"];
+
+type QuizDomainInfo = {
+  domain: { hostname: string; status: "pending" | "active"; verification: { domain: string; type: string; value: string; reason?: string }[] } | null;
+  subdomainHostname: string | null;
+  domainsConfigured: boolean;
+  featureAvailable?: boolean;
+};
 
 function HelpTooltip({ text }: { text: string }) {
   const [open, setOpen] = React.useState(false);
@@ -51,6 +59,81 @@ function HelpTooltip({ text }: { text: string }) {
     <button type="button" aria-label="Mais informações" aria-expanded={open} onClick={() => setOpen((value) => !value)} className="inline-flex h-5 w-5 items-center justify-center rounded-full text-slate-400 hover:text-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"><CircleHelp className="h-4 w-4" /></button>
     <span role="tooltip" className={`absolute right-0 top-full z-40 mt-2 w-56 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-[11px] font-normal leading-4 text-slate-700 shadow-lg transition-opacity ${open ? "visible opacity-100" : "invisible opacity-0"}`}>{text}</span>
   </span>;
+}
+
+function QuizDomainSettings({ quizId, canManage }: { quizId: string; canManage: boolean }) {
+  const [info, setInfo] = React.useState<QuizDomainInfo | null>(null);
+  const [hostname, setHostname] = React.useState("");
+  const [loading, setLoading] = React.useState(true);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [message, setMessage] = React.useState<string | null>(null);
+  const invalidHostname = Boolean(hostname) && !normalizeCustomDomain(hostname);
+
+  React.useEffect(() => {
+    if (!canManage) {
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    void fetch(`/api/quizzes/${quizId}/domain`)
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error ?? "Não foi possível carregar o domínio.");
+        if (!active) return;
+        setInfo(result as QuizDomainInfo);
+        setHostname(result.domain?.hostname ?? "");
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(reason instanceof Error ? reason.message : "Não foi possível carregar o domínio.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [canManage, quizId]);
+
+  async function submit(action: "add" | "verify" | "remove") {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const response = await fetch(action === "verify" ? `/api/quizzes/${quizId}/domain/verify` : `/api/quizzes/${quizId}/domain`, {
+        method: action === "remove" ? "DELETE" : "POST",
+        ...(action === "add" ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hostname }) } : {}),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Não foi possível atualizar o domínio.");
+      setInfo((current) => current ? { ...current, domain: result.domain ?? null } : current);
+      setHostname(result.domain?.hostname ?? (action === "remove" ? "" : hostname));
+      setMessage(action === "remove" ? "Domínio removido." : action === "verify" ? "Verificação solicitada." : "Domínio cadastrado.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Não foi possível atualizar o domínio.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!canManage) return <p className="text-xs leading-5 text-slate-500">Somente a pessoa proprietária do quiz pode configurar o domínio.</p>;
+  if (loading) return <p className="text-xs text-slate-500">Carregando domínio...</p>;
+  if (!info) return <p role="alert" className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{error ?? "Não foi possível carregar o domínio."}</p>;
+  if (info.featureAvailable === false) return <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs leading-5 text-violet-950"><p className="font-semibold">Domínio próprio disponível nos planos pagos</p><a href="/planos" className="mt-2 inline-block font-semibold underline">Ver planos</a></div>;
+
+  return <div className="space-y-3">
+    {info.subdomainHostname && <div className="rounded-lg bg-slate-50 p-3 text-xs"><p className="font-semibold text-slate-700">Subdomínio gratuito</p><a href={`https://${info.subdomainHostname}`} target="_blank" rel="noreferrer" className="mt-1 block break-all text-sky-700 underline">https://{info.subdomainHostname}</a></div>}
+    <p className="text-xs font-semibold text-slate-700">Domínio próprio</p>
+    {info.domain ? <div className="space-y-2 rounded-lg border border-slate-200 p-3 text-xs">
+      <a href={`https://${info.domain.hostname}`} target="_blank" rel="noreferrer" className="break-all text-sky-700 underline">https://{info.domain.hostname}</a>
+      <p className={info.domain.status === "active" ? "text-emerald-700" : "text-amber-700"}>{info.domain.status === "active" ? "Ativo" : "Aguardando configuração do DNS"}</p>
+      {info.domain.verification.map((record) => <p key={`${record.domain}:${record.type}:${record.value}`} className="break-all font-mono text-[10px] text-slate-600">{record.type} {record.domain} → {record.value}</p>)}
+      {info.domain.status === "pending" && <button type="button" disabled={busy || !info.domainsConfigured} onClick={() => void submit("verify")} className="min-h-9 w-full rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 disabled:opacity-50">Verificar DNS</button>}
+      <button type="button" disabled={busy} onClick={() => void submit("remove")} className="min-h-9 w-full rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700 disabled:opacity-50">Remover domínio</button>
+    </div> : <>
+      <label className="block text-xs font-medium text-slate-700">Domínio ou subdomínio<input type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-invalid={invalidHostname} value={hostname} onChange={(event) => setHostname(event.target.value)} placeholder="quiz.suaempresa.com.br" className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-200 px-3 text-xs" />{invalidHostname && <span className="mt-1 block text-[11px] text-rose-600">Informe um domínio válido, sem https:// ou caminho.</span>}</label>
+      <button type="button" disabled={busy || !hostname || invalidHostname || !info.domainsConfigured} onClick={() => void submit("add")} className="min-h-10 w-full rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white disabled:opacity-50">{busy ? "Conectando..." : "Conectar domínio"}</button>
+      {!info.domainsConfigured && <p className="text-[11px] leading-4 text-amber-700">A integração de domínios ainda não está configurada no servidor.</p>}
+    </>}
+    {error && <p role="alert" className="rounded-lg bg-rose-50 p-2 text-[11px] text-rose-700">{error}</p>}
+    {message && <p role="status" className="rounded-lg bg-emerald-50 p-2 text-[11px] text-emerald-700">{message}</p>}
+  </div>;
 }
 
 const PALETTE: { type: BlockType; label: string; description: string; icon: typeof Type }[] = [
@@ -171,7 +254,7 @@ function SortableFlowItem({ id, children }: { id: string; children: React.ReactN
   return <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={`group relative ${isDragging ? "z-10 opacity-60" : ""}`}><button type="button" {...attributes} {...listeners} onClick={(event) => event.stopPropagation()} aria-label="Arrastar quadro" className="absolute -left-1 top-1/2 z-10 flex h-7 w-5 -translate-y-1/2 touch-none items-center justify-center rounded text-slate-400 opacity-0 transition group-hover:opacity-100 focus:opacity-100"><GripVertical className="h-3.5 w-3.5" /></button><div className="pl-3">{children}</div></div>;
 }
 
-export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQuiz: QuizRecord; initialQuestions: QuizQuestion[] }) {
+export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking, canManageDomain }: { initialQuiz: QuizRecord; initialQuestions: QuizQuestion[]; canUseTracking: boolean; canManageDomain: boolean }) {
   const initialSettings = React.useMemo(() => mergeSettingsConfig(initialQuiz.settings_config), [initialQuiz.settings_config]);
   const legacyFullBleed = Boolean(initialSettings.welcome.hideContentCard)
     && initialQuestions.every((question) => question.appearance_config.hideContentCard === true);
@@ -193,6 +276,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
   const [questions, setQuestions] = React.useState(initialQuestions);
   const [fullBleed, setFullBleed] = React.useState(initialFullBleed);
   const [activeStep, setActiveStep] = React.useState("welcome");
+  const [settingsPanelOpen, setSettingsPanelOpen] = React.useState(false);
   const [questionType, setQuestionType] = React.useState<QuestionType>("single_choice");
   const [blocksByStep, setBlocksByStep] = React.useState<Record<string, QuizCanvasBlock[]>>(() => {
     const questionBlocks = Object.fromEntries(initialQuestions.map((question) => [question.id, question.appearance_config.canvasBlocks ?? []]));
@@ -742,6 +826,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
               <button type="button" onClick={addQuestion} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-black"><Plus className="h-4 w-4" />Novo quadro de pergunta</button>
               <button type="button" onClick={addBreakdown} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-violet-200 bg-violet-50 px-3 text-xs font-semibold text-violet-800 hover:bg-violet-100"><Plus className="h-4 w-4" />Nova tela Breaking Down</button>
               <button type="button" onClick={addContinueButton} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 text-xs font-semibold text-sky-800 hover:bg-sky-100"><Plus className="h-4 w-4" />Adicionar Continuar arrastável</button>
+              <button type="button" onClick={() => { setSettingsPanelOpen(true); setSelectedId(null); }} className={`mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border px-3 text-xs font-semibold ${settingsPanelOpen ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}><SlidersHorizontal className="h-4 w-4" />Configuração &amp; comportamento</button>
             </section>
 
         </aside>
@@ -769,6 +854,28 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
               </div>
             </section>
           <aside className="border-t border-slate-200 bg-white p-4 lg:border-l lg:border-t-0 lg:p-5">
+            {settingsPanelOpen ? <div className="space-y-5">
+              <div className="flex items-center justify-between"><div><h2 className="text-sm font-bold">Configuração &amp; comportamento</h2><p className="mt-1 text-xs text-slate-500">Preferências gerais deste quiz.</p></div><button type="button" onClick={() => setSettingsPanelOpen(false)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Voltar ao editor</button></div>
+              <section className="space-y-3 border-b border-slate-200 pb-5">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Configuração quiz</h3>
+                <label className="block text-xs font-semibold text-slate-700">Tempo para considerar abandono (minutos)<input type="number" min={1} max={1440} step={1} value={settings.inactivityTimeoutMinutes} onChange={(event) => { setSettings((current) => ({ ...current, inactivityTimeoutMinutes: Math.min(1440, Math.max(1, Number(event.target.value) || 30)) })); setSaveState("dirty"); }} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal" /><span className="mt-1 block text-[11px] font-normal leading-4 text-slate-500">Define quantos minutos sem atividade devem passar para a sessão ser considerada abandonada.</span></label>
+              </section>
+              <section className="space-y-3 border-b border-slate-200 pb-5">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">LGPD e Privacidade</h3>
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700"><input type="checkbox" checked={settings.privacy.requireConsent} onChange={(event) => { const requireConsent = event.target.checked; setSettings((current) => ({ ...current, privacy: { ...current.privacy, enabled: requireConsent || current.privacy.enabled, requireConsent } })); setSaveState("dirty"); }} className="mt-0.5 h-4 w-4 accent-sky-600" /><span>Exigir aceite explícito antes de iniciar</span></label>
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700"><input type="checkbox" checked={settings.allowBackNavigation} onChange={(event) => { setSettings((current) => ({ ...current, allowBackNavigation: event.target.checked })); setSaveState("dirty"); }} className="mt-0.5 h-4 w-4 accent-sky-600" /><span>Permitir voltar para perguntas anteriores</span></label>
+              </section>
+              <section className="space-y-3 border-b border-slate-200 pb-5">
+                <div><h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Rastreamento</h3><p className="mt-1 text-sm font-semibold text-slate-700">Rastreamento de conversões</p><p className="mt-1 text-[11px] leading-4 text-slate-500">Configure os pixels deste quiz. Eles registram a visualização e, quando aplicável, a conclusão como lead. A prévia não envia eventos.</p></div>
+                {!canUseTracking ? <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs leading-5 text-violet-950"><p className="font-semibold">Rastreamento disponível nos planos pagos</p><a href="/planos" className="mt-2 inline-block font-semibold underline">Ver planos</a></div> : <>
+                  <label className="block text-xs font-medium text-slate-700">ID do Pixel da Meta<input type="text" inputMode="numeric" value={settings.tracking.metaPixelId} onChange={(event) => { setSettings((current) => ({ ...current, tracking: { ...current.tracking, metaPixelId: event.target.value } })); setSaveState("dirty"); }} placeholder="Ex.: 123456789012345" className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm" />{settings.tracking.metaPixelId && !normalizeMetaPixelId(settings.tracking.metaPixelId) && <span className="mt-1 block text-[11px] text-rose-600">Informe apenas o ID numérico do Pixel da Meta.</span>}</label>
+                  <label className="block text-xs font-medium text-slate-700">ID de conversão do Google Ads<input type="text" value={settings.tracking.googleAdsConversionId} onChange={(event) => { setSettings((current) => ({ ...current, tracking: { ...current.tracking, googleAdsConversionId: event.target.value } })); setSaveState("dirty"); }} placeholder="Ex.: AW-123456789" className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm" />{settings.tracking.googleAdsConversionId && !normalizeGoogleAdsConversionId(settings.tracking.googleAdsConversionId) && <span className="mt-1 block text-[11px] text-rose-600">Informe um ID válido no formato AW-123456789.</span>}</label>
+                  <label className="block text-xs font-medium text-slate-700">Rótulo da conversão (opcional)<input type="text" value={settings.tracking.googleAdsConversionLabel} onChange={(event) => { setSettings((current) => ({ ...current, tracking: { ...current.tracking, googleAdsConversionLabel: event.target.value } })); setSaveState("dirty"); }} placeholder="Rótulo da ação de conversão" className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm" /><span className="mt-1 block text-[11px] leading-4 text-slate-500">Sem rótulo, o Google Ads não envia o evento de conversão.</span>{settings.tracking.googleAdsConversionLabel && !normalizeGoogleAdsConversionLabel(settings.tracking.googleAdsConversionLabel) && <span className="mt-1 block text-[11px] text-rose-600">O rótulo deve ter entre 1 e 256 caracteres.</span>}</label>
+                </>}
+              </section>
+              <section className="space-y-3 pb-3"><h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Domínio</h3><QuizDomainSettings quizId={initialQuiz.id} canManage={canManageDomain} /></section>
+              {message && <p className={`rounded-lg px-3 py-2 text-xs ${saveState === "error" ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`} role="status">{message}</p>}
+            </div> : <>
             <section className="mb-6 border-b border-slate-200 pb-5">
               <h2 className="text-sm font-bold">Fundo geral</h2>
               <p className="mt-1 text-xs leading-5 text-slate-500">A cor aparece atrás de todos os quadros do quiz.</p>
@@ -778,12 +885,11 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
               <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700"><label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5"><input type="checkbox" checked={Boolean(theme.autoTextContrast)} onChange={(event) => setAutoTextContrast(event.target.checked)} className="mt-0.5 h-4 w-4 accent-sky-600" /><span className="font-semibold">Inverter cor do texto</span></label><HelpTooltip text="Texto claro em fundo escuro e texto escuro em fundo claro." /></div>
               <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700"><label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5"><input type="checkbox" checked={fullBleed} onChange={(event) => setFullBleedMode(event.target.checked)} className="mt-0.5 h-4 w-4 accent-sky-600" /><span className="font-semibold">Retirar card branco</span></label><HelpTooltip text="O fundo passa também por trás dos elementos em todos os quadros." /></div>
             </section>
-            <section className="mb-6 space-y-3 border-b border-slate-200 pb-5">
+            {activeStep === "welcome" && <section className="mb-6 space-y-3 border-b border-slate-200 pb-5">
               <h2 className="text-sm font-bold">Configurações do quiz</h2>
               <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700"><input type="checkbox" checked={settings.welcome.enabled} onChange={(event) => { setSettings((current) => ({ ...current, welcome: { ...current.welcome, enabled: event.target.checked } })); setSaveState("dirty"); }} className="mt-0.5 h-4 w-4 accent-sky-600" /><span><span className="block font-semibold">Exibir tela inicial antes das perguntas</span><span className="text-slate-500">Desative para começar direto na primeira pergunta.</span></span></label>
               <label className={`flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700 ${settings.welcome.enabled ? "cursor-pointer" : "cursor-not-allowed opacity-50"}`}><input type="checkbox" checked={settings.welcome.showQuestionCount} disabled={!settings.welcome.enabled} onChange={(event) => { setSettings((current) => ({ ...current, welcome: { ...current.welcome, showQuestionCount: event.target.checked } })); setSaveState("dirty"); }} className="mt-0.5 h-4 w-4 accent-sky-600" /><span>Mostrar quantidade de perguntas</span></label>
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700"><input type="checkbox" checked={settings.allowBackNavigation} onChange={(event) => { setSettings((current) => ({ ...current, allowBackNavigation: event.target.checked })); setSaveState("dirty"); }} className="mt-0.5 h-4 w-4 accent-sky-600" /><span>Permitir voltar para perguntas anteriores</span></label>
-            </section>
+            </section>}
             {activeBreakdown && selected && <button type="button" onClick={() => setSelectedId(null)} className="mb-4 w-full rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-100">Voltar às configurações do Breaking Down</button>}
             {activeBreakdown && !selected ? <section className="space-y-4">
               <div className="flex items-center justify-between"><div><h2 className="text-sm font-bold">Editar Breaking Down</h2><p className="mt-1 text-xs text-slate-500">A tela aparecerá no fluxo do quiz.</p></div><button type="button" onClick={removeActiveBreakdown} aria-label="Excluir tela Breaking Down" className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button></div>
@@ -815,6 +921,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
             {activeStep === "welcome" && <><label className="mt-5 block text-xs font-semibold text-slate-700">Botão de início<input value={settings.welcome.buttonText} onChange={(event) => { setSettings((current) => ({ ...current, welcome: { ...current.welcome, buttonText: event.target.value } })); setSaveState("dirty"); }} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" /></label><label className="mt-3 block text-xs font-semibold text-slate-700">Posição do botão<select value={settings.welcome.buttonPosition ?? "after_content"} onChange={(event) => { setSettings((current) => ({ ...current, welcome: { ...current.welcome, buttonPosition: event.target.value as "before_content" | "after_content" } })); setSaveState("dirty"); }} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal"><option value="before_content">Antes do conteúdo</option><option value="after_content">Depois do conteúdo</option></select></label></>}
             {message && <p className={`mt-4 rounded-lg px-3 py-2 text-xs ${saveState === "error" ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`} role="status">{message}</p>}
             <div className="mt-6 rounded-xl bg-sky-50 p-3 text-xs leading-5 text-sky-900">Os blocos ficam nesta etapa do quiz. Arraste para organizar a ordem, selecione para editar e abra a prévia para testar a jornada completa.</div>
+            </>}
           </aside>
         </div>
       </DndContext>
