@@ -103,6 +103,7 @@ export interface QuizCanvasBlock {
   buttonTextColor?: string;
   buttonAlign?: "left" | "center" | "right";
   buttonSize?: "small" | "medium" | "large";
+  buttonWidth?: "auto" | "wide" | "full";
   buttonEmoji?: string;
 }
 
@@ -239,6 +240,10 @@ export interface QuestionAppearanceConfig {
   columns?: 1 | 2 | 3;
   buttonText?: string;
   buttonPosition?: "before_question" | "after_question";
+  buttonSize?: "small" | "medium" | "large";
+  buttonWidth?: "auto" | "wide" | "full";
+  buttonColor?: string;
+  buttonTextColor?: string;
   flowPosition?: { x: number; y: number };
   flowDetached?: boolean;
   /** Chave usada para referenciar a resposta em textos com {{variavel}}. */

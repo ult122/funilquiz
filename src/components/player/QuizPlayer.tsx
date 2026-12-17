@@ -136,11 +136,12 @@ function CanvasArguments({ block, theme, answerVariables }: { block: { content: 
   return <ul className="space-y-2 text-left text-sm">{block.contentHtml ? <li className="rounded-xl border p-3" style={{ borderColor: color || theme.borderColor, color }}><span className="mr-2 font-bold">{symbol}</span><span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(block.contentHtml, answerVariables)) }} /></li> : block.content.split("\n").filter(Boolean).map((line, index) => <li key={index} className="rounded-xl border p-3" style={{ borderColor: color || theme.borderColor, color }}>{symbol} {interpolateAnswerVariables(line, answerVariables)}</li>)}</ul>;
 }
 
-function CanvasActionButton({ block, theme, answerVariables, onContinue }: { block: { id: string; content: string; contentHtml?: string; url?: string; buttonAction?: "link" | "continue"; buttonColor?: string; buttonTextColor?: string; buttonAlign?: "left" | "center" | "right"; buttonSize?: "small" | "medium" | "large"; buttonEmoji?: string }; theme: { buttonColor: string; buttonTextColor: string }; answerVariables: Record<string, string>; onContinue: () => void }) {
+function CanvasActionButton({ block, theme, answerVariables, onContinue }: { block: { id: string; content: string; contentHtml?: string; url?: string; buttonAction?: "link" | "continue"; buttonColor?: string; buttonTextColor?: string; buttonAlign?: "left" | "center" | "right"; buttonSize?: "small" | "medium" | "large"; buttonWidth?: "auto" | "wide" | "full"; buttonEmoji?: string }; theme: { buttonColor: string; buttonTextColor: string }; answerVariables: Record<string, string>; onContinue: () => void }) {
   const style = { backgroundColor: block.buttonColor ?? theme.buttonColor, color: block.buttonTextColor ?? theme.buttonTextColor };
   const alignment = block.buttonAlign === "left" ? "mr-auto" : block.buttonAlign === "right" ? "ml-auto" : "mx-auto";
-  const size = block.buttonSize === "small" ? "px-3 py-2 text-xs" : block.buttonSize === "large" ? "px-7 py-4 text-base" : "px-5 py-3 text-sm";
-  const className = `inline-flex items-center justify-center gap-2 rounded-xl ${size} font-semibold ${alignment}`;
+  const size = block.buttonSize === "small" ? "min-h-9 px-3 py-2 text-xs" : block.buttonSize === "large" ? "min-h-14 px-7 py-4 text-base" : "min-h-12 px-5 py-3 text-sm";
+  const width = block.buttonWidth === "full" ? "w-full" : block.buttonWidth === "wide" ? "w-3/4" : "w-fit";
+  const className = `inline-flex items-center justify-center gap-2 rounded-xl ${width} ${size} font-semibold ${alignment}`;
   const label = interpolateAnswerVariables(block.content || (block.buttonAction === "continue" ? "Continuar" : "Saiba mais"), answerVariables);
   const content = <>{block.buttonEmoji && <span aria-hidden="true">{block.buttonEmoji}</span>}{block.contentHtml ? <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(block.contentHtml, answerVariables)) }} /> : label}{block.buttonAction === "continue" && <ArrowRight className="h-4 w-4" />}</>;
   if (block.buttonAction === "continue") return <button type="button" onClick={onContinue} className={className} style={style}>{content}</button>;
@@ -1365,7 +1366,7 @@ export function QuizPlayer({
                     if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}>{block.contentHtml ? <CanvasRichContent block={block} answerVariables={answerVariables} /> : <><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></>}</div>;
                     return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                   })}
-                    {questionPendingLoadingIndex < 0 && !([...currentQuestion.appearance_config.canvasBlocks ?? [], ...currentQuestion.appearance_config.questionBottomBlocks ?? []].some((block) => block.type === "button")) && currentQuestion.appearance_config.buttonPosition === "before_question" && <div className="flex justify-end"><button type="button" disabled={completing} onClick={() => void handleNextClick()} className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold shadow-sm transition-transform active:scale-98 disabled:opacity-60 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{completing ? "Finalizando..." : currentQuestion.appearance_config.buttonText || "Continuar"}<ArrowRight className="h-4 w-4" /></button></div>}
+                    {questionPendingLoadingIndex < 0 && !([...currentQuestion.appearance_config.canvasBlocks ?? [], ...currentQuestion.appearance_config.questionBottomBlocks ?? []].some((block) => block.type === "button")) && currentQuestion.appearance_config.buttonPosition === "before_question" && <div className="flex justify-end"><button type="button" disabled={completing} onClick={() => void handleNextClick()} className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold shadow-sm transition-transform active:scale-98 disabled:opacity-60 cursor-pointer ${currentQuestion.appearance_config.buttonWidth === "full" ? "w-full" : currentQuestion.appearance_config.buttonWidth === "wide" ? "w-3/4" : "w-fit"} ${currentQuestion.appearance_config.buttonSize === "small" ? "min-h-9 px-4 py-2 text-xs" : currentQuestion.appearance_config.buttonSize === "large" ? "min-h-14 px-7 py-4 text-base" : "min-h-12 px-6 py-3 text-sm"}`} style={{ backgroundColor: currentQuestion.appearance_config.buttonColor ?? theme.buttonColor, color: currentQuestion.appearance_config.buttonTextColor ?? theme.buttonTextColor, borderRadius: btnRadius }}>{completing ? "Finalizando..." : currentQuestion.appearance_config.buttonText || "Continuar"}<ArrowRight className="h-4 w-4" /></button></div>}
                   {questionPendingLoadingIndex < 0 && <QuestionRenderer
                     question={currentQuestion}
                     theme={theme}
@@ -1422,10 +1423,10 @@ export function QuizPlayer({
                       type="button"
                       disabled={completing}
                       onClick={() => void handleNextClick()}
-                      className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold shadow-sm transition-transform active:scale-98 disabled:opacity-60 cursor-pointer"
+                      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold shadow-sm transition-transform active:scale-98 disabled:opacity-60 cursor-pointer ${currentQuestion.appearance_config.buttonWidth === "full" ? "w-full" : currentQuestion.appearance_config.buttonWidth === "wide" ? "w-3/4" : "w-fit"} ${currentQuestion.appearance_config.buttonSize === "small" ? "min-h-9 px-4 py-2 text-xs" : currentQuestion.appearance_config.buttonSize === "large" ? "min-h-14 px-7 py-4 text-base" : "min-h-12 px-6 py-3 text-sm"}`}
                       style={{
-                        backgroundColor: theme.buttonColor,
-                        color: theme.buttonTextColor,
+                        backgroundColor: currentQuestion.appearance_config.buttonColor ?? theme.buttonColor,
+                        color: currentQuestion.appearance_config.buttonTextColor ?? theme.buttonTextColor,
                         borderRadius: btnRadius,
                       }}
                     >

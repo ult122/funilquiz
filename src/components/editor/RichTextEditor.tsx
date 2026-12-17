@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Bold, Italic, Underline, Palette, CaseSensitive, RotateCcw, ChevronDown, ChevronUp, AlignHorizontalSpaceAround, AlignVerticalSpaceAround, AlignLeft, AlignCenter, AlignRight, AlignJustify, IndentDecrease, IndentIncrease, X, CircleHelp } from "lucide-react";
+import { Bold, Italic, Underline, Palette, Highlighter, CaseSensitive, RotateCcw, ChevronDown, ChevronUp, AlignHorizontalSpaceAround, AlignVerticalSpaceAround, AlignLeft, AlignCenter, AlignRight, AlignJustify, IndentDecrease, IndentIncrease, X, CircleHelp } from "lucide-react";
 import { escapeHtmlText } from "@/lib/quiz/answerVariables";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 
@@ -398,6 +398,7 @@ export function RichTextEditor({
 
   function wrapSelectionWithStyle(styles: {
     color?: string;
+    backgroundColor?: string;
     fontFamily?: string;
     fontSize?: string;
     letterSpacing?: string;
@@ -802,6 +803,10 @@ export function RichTextEditor({
               document.body
             )}
           </div>
+          <label className="relative flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#e5e5ea] bg-white text-slate-600 shadow-sm hover:bg-slate-50" title="Destacar fundo do trecho selecionado" aria-label="Cor de fundo do trecho selecionado">
+            <Highlighter className="h-4 w-4" />
+            <input type="color" aria-label="Escolher cor de destaque do texto" defaultValue="#22c55e" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onMouseDown={rememberSelection} onChange={(event) => { wrapSelectionWithStyle({ backgroundColor: event.target.value, borderRadius: "2px", padding: "0 2px" }); }} />
+          </label>
           <div className="relative">
             <button
               ref={spacingTriggerRef}
