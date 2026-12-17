@@ -69,6 +69,7 @@ export function RichTextEditor({
   const [activeFormatting, setActiveFormatting] = React.useState({ bold: false, italic: false, underline: false });
   const [collapsed, setCollapsed] = React.useState(defaultCollapsed);
   const [colorPopoverOpen, setColorPopoverOpen] = React.useState(false);
+  const [customHexColor, setCustomHexColor] = React.useState(DEFAULT_TEXT_COLOR);
   const [colorPopoverStyle, setColorPopoverStyle] = React.useState<React.CSSProperties>({ left: 12, top: 12, width: 224 });
   const [helpOpen, setHelpOpen] = React.useState(false);
   const [helpPopoverStyle, setHelpPopoverStyle] = React.useState<React.CSSProperties>({ left: 12, top: 12, width: 288 });
@@ -483,6 +484,7 @@ export function RichTextEditor({
   }
 
   function applyPickerColor(color: string) {
+    setCustomHexColor(color);
     const targets = colorTargetsRef.current.filter((target) => target.isConnected);
     if (targets.length) {
       for (const target of targets) target.style.color = color;
@@ -777,10 +779,18 @@ export function RichTextEditor({
                   <span className="text-xs font-semibold text-[#1d1d1f]">Cor do texto</span>
                   <button type="button" aria-label="Fechar cores" className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" onClick={() => setColorPopoverOpen(false)}><X className="h-3.5 w-3.5" /></button>
                 </div>
-                <label className="mb-3 flex cursor-pointer items-center justify-between rounded-lg border border-[#e5e5ea] px-2.5 py-2 text-[11px] font-medium text-slate-600 hover:bg-slate-50">
-                  Personalizar cor
-                  <input type="color" aria-label="Personalizar cor do texto" defaultValue={DEFAULT_TEXT_COLOR} className="h-7 w-8 cursor-pointer rounded border-0 bg-transparent p-0" onPointerDown={startColorPicker} onBlur={() => { colorPickerActiveRef.current = false; }} onChange={(event) => applyPickerColor(event.target.value)} />
-                </label>
+                <div className="mb-3 space-y-2 rounded-lg border border-[#e5e5ea] p-2.5">
+                  <label className="block text-[11px] font-medium text-slate-600" htmlFor={`${panelId}-text-color-hex`}>Personalizar cor · HEX</label>
+                  <input id={`${panelId}-text-color-hex`} type="text" inputMode="text" autoCapitalize="characters" spellCheck={false} aria-label="Cor do texto em hexadecimal" value={customHexColor.toUpperCase()} onPointerDown={rememberSelection} onChange={(event) => {
+                    const next = event.target.value.trim();
+                    setCustomHexColor(next);
+                    if (/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(next)) {
+                      const normalized = next.length === 4 ? `#${next[1]}${next[1]}${next[2]}${next[2]}${next[3]}${next[3]}` : next;
+                      applyPickerColor(normalized);
+                    }
+                  }} placeholder="#1F2937" className="h-9 w-full rounded-md border border-[#d1d1d6] bg-white px-2.5 font-mono text-xs text-slate-800 outline-none focus:border-[#007aff] focus:ring-2 focus:ring-[#007aff]/15" />
+                  <label className="flex cursor-pointer items-center justify-between text-[10px] font-medium text-slate-500">Abrir seletor visual<input type="color" aria-label="Abrir seletor visual de cores" value={/^#(?:[\da-f]{6})$/i.test(customHexColor) ? customHexColor : DEFAULT_TEXT_COLOR} className="h-7 w-8 cursor-pointer rounded border-0 bg-transparent p-0" onPointerDown={startColorPicker} onBlur={() => { colorPickerActiveRef.current = false; }} onChange={(event) => applyPickerColor(event.target.value)} /></label>
+                </div>
                 <p className="mb-2 text-[10px] font-medium text-slate-500">Cores padrão</p>
                 <div className="grid grid-cols-5 gap-2">
                   {TEXT_COLOR_PRESETS.map(({ name, value }) => (
