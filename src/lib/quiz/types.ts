@@ -102,6 +102,8 @@ export interface QuizCanvasBlock {
   buttonColor?: string;
   buttonTextColor?: string;
   buttonAlign?: "left" | "center" | "right";
+  buttonSize?: "small" | "medium" | "large";
+  buttonEmoji?: string;
 }
 
 export interface EndingScreenConfig {
@@ -165,6 +167,7 @@ export interface QuizBreakdownScreen {
   extraImages?: { id: string; imageUrl: string | null }[];
   columnBlocks?: QuizColumnLayoutBlock[];
   canvasBlocks?: QuizCanvasBlock[];
+  canvasBottomBlocks?: QuizCanvasBlock[];
   hideContentCard?: boolean;
   afterQuestionId: string | null;
   flowPosition?: { x: number; y: number };

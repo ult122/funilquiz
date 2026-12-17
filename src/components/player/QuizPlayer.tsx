@@ -136,13 +136,14 @@ function CanvasArguments({ block, theme, answerVariables }: { block: { content: 
   return <ul className="space-y-2 text-left text-sm">{block.contentHtml ? <li className="rounded-xl border p-3" style={{ borderColor: color || theme.borderColor, color }}><span className="mr-2 font-bold">{symbol}</span><span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(block.contentHtml, answerVariables)) }} /></li> : block.content.split("\n").filter(Boolean).map((line, index) => <li key={index} className="rounded-xl border p-3" style={{ borderColor: color || theme.borderColor, color }}>{symbol} {interpolateAnswerVariables(line, answerVariables)}</li>)}</ul>;
 }
 
-function CanvasActionButton({ block, theme, answerVariables, onContinue }: { block: { id: string; content: string; contentHtml?: string; url?: string; buttonAction?: "link" | "continue"; buttonColor?: string; buttonTextColor?: string; buttonAlign?: "left" | "center" | "right" }; theme: { buttonColor: string; buttonTextColor: string }; answerVariables: Record<string, string>; onContinue: () => void }) {
+function CanvasActionButton({ block, theme, answerVariables, onContinue }: { block: { id: string; content: string; contentHtml?: string; url?: string; buttonAction?: "link" | "continue"; buttonColor?: string; buttonTextColor?: string; buttonAlign?: "left" | "center" | "right"; buttonSize?: "small" | "medium" | "large"; buttonEmoji?: string }; theme: { buttonColor: string; buttonTextColor: string }; answerVariables: Record<string, string>; onContinue: () => void }) {
   const style = { backgroundColor: block.buttonColor ?? theme.buttonColor, color: block.buttonTextColor ?? theme.buttonTextColor };
   const alignment = block.buttonAlign === "left" ? "mr-auto" : block.buttonAlign === "right" ? "ml-auto" : "mx-auto";
-  const className = `inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold ${alignment}`;
+  const size = block.buttonSize === "small" ? "px-3 py-2 text-xs" : block.buttonSize === "large" ? "px-7 py-4 text-base" : "px-5 py-3 text-sm";
+  const className = `inline-flex items-center justify-center gap-2 rounded-xl ${size} font-semibold ${alignment}`;
   const label = interpolateAnswerVariables(block.content || (block.buttonAction === "continue" ? "Continuar" : "Saiba mais"), answerVariables);
-  const content = block.contentHtml ? <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(block.contentHtml, answerVariables)) }} /> : label;
-  if (block.buttonAction === "continue") return <button type="button" onClick={onContinue} className={className} style={style}>{content}<ArrowRight className="h-4 w-4" /></button>;
+  const content = <>{block.buttonEmoji && <span aria-hidden="true">{block.buttonEmoji}</span>}{block.contentHtml ? <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(block.contentHtml, answerVariables)) }} /> : label}{block.buttonAction === "continue" && <ArrowRight className="h-4 w-4" />}</>;
+  if (block.buttonAction === "continue") return <button type="button" onClick={onContinue} className={className} style={style}>{content}</button>;
   return /^https?:\/\//i.test(block.url ?? "") ? <a href={block.url} target="_blank" rel="noreferrer" className={className} style={style}>{content}</a> : <span className={`${className} opacity-60`} style={style}>{content}</span>;
 }
 
@@ -555,6 +556,7 @@ export function QuizPlayer({
   const welcomeCanvasBlocks = settings.welcome.canvasBlocks ?? [];
   const welcomePendingLoadingIndex = findPendingCanvasLoading(welcomeCanvasBlocks, completedCanvasLoadingIds);
   const breakdownCanvasBlocks = currentBreakdown?.canvasBlocks ?? [];
+  const breakdownCanvasBottomBlocks = currentBreakdown?.canvasBottomBlocks ?? [];
   const breakdownPendingLoadingIndex = findPendingCanvasLoading(breakdownCanvasBlocks, completedCanvasLoadingIds);
   const questionCanvasBlocks = currentQuestion?.appearance_config.canvasBlocks ?? [];
   const questionBottomCanvasBlocks = currentQuestion?.appearance_config.questionBottomBlocks ?? [];
@@ -1252,7 +1254,7 @@ export function QuizPlayer({
                         transition={{ duration: 0.45, ease: "easeOut" }}
                         className="space-y-5"
                       >
-                    {!currentBreakdown.canvasBlocks?.some((block) => block.type === "button") && currentBreakdown.buttonPosition === "before_content" && <button type="button" onClick={handleContinueBreakdown} className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{currentBreakdown.buttonText || "Continuar"}<ArrowRight className="h-4 w-4" /></button>}
+                    {!([...breakdownCanvasBlocks, ...breakdownCanvasBottomBlocks].some((block) => block.type === "button")) && currentBreakdown.buttonPosition === "before_content" && <button type="button" onClick={handleContinueBreakdown} className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer" style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor, borderRadius: btnRadius }}>{currentBreakdown.buttonText || "Continuar"}<ArrowRight className="h-4 w-4" /></button>}
                     {breakdownCanvasBlocks.map((block, blockIndex) => {
                       if (breakdownPendingLoadingIndex >= 0 && blockIndex > breakdownPendingLoadingIndex) return null;
                       if (block.type === "loading") return <TimedCanvasLoadingBlock key={block.id} block={block} color={theme.buttonColor} onComplete={completeCanvasLoading} />;
@@ -1307,7 +1309,7 @@ export function QuizPlayer({
                       <p key={key} className={`whitespace-pre-line ${textSizes.description}`} style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(item.text, answerVariables)}</p>
                     );
                     })}
-                    {breakdownPendingLoadingIndex < 0 && !currentBreakdown.canvasBlocks?.some((block) => block.type === "button") && currentBreakdown.buttonPosition !== "before_content" && <button
+                    {breakdownPendingLoadingIndex < 0 && !([...breakdownCanvasBlocks, ...breakdownCanvasBottomBlocks].some((block) => block.type === "button")) && currentBreakdown.buttonPosition !== "before_content" && <button
                     type="button"
                     onClick={handleContinueBreakdown}
                     className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold shadow-sm transition-transform active:scale-98 cursor-pointer"
@@ -1320,6 +1322,7 @@ export function QuizPlayer({
                     {currentBreakdown.buttonText || "Continuar"}
                     <ArrowRight className="h-4 w-4" />
                   </button>}
+                    {breakdownPendingLoadingIndex < 0 && breakdownCanvasBottomBlocks.map((block) => block.type === "button" ? <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={handleContinueBreakdown} /> : null)}
                       </motion.div>
                     )}
                   </AnimatePresence>
