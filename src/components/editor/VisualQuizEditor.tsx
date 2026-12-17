@@ -875,29 +875,6 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
         </aside>
             <section ref={previewScrollRef} className="min-w-0 overflow-x-auto p-4 overscroll-contain sm:p-7 lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto lg:p-8">
               <div className="mx-auto mb-3 flex max-w-[520px] items-center justify-between text-xs text-slate-500"><span>Prévia da página</span><span>Mobile · 390 px</span></div>
-              <div className="relative z-20 mx-auto mb-2 flex max-w-[520px] justify-end">
-                <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
-                  <button type="button" aria-label="Diminuir zoom da prévia" title="Diminuir zoom" disabled={previewZoom <= 0.5} onClick={() => setPreviewZoom((value) => Math.max(0.5, Math.round((value - 0.1) * 10) / 10))} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-40"><ZoomOut className="h-4 w-4" /></button>
-                  <button type="button" aria-label="Restaurar zoom em 100%" title="Restaurar zoom" onClick={() => setPreviewZoom(1)} className="min-w-12 rounded-lg px-1 py-1.5 text-[11px] font-semibold tabular-nums text-slate-700 hover:bg-slate-100">{Math.round(previewZoom * 100)}%</button>
-                  <button type="button" aria-label="Aumentar zoom da prévia" title="Aumentar zoom" disabled={previewZoom >= 1.5} onClick={() => setPreviewZoom((value) => Math.min(1.5, Math.round((value + 0.1) * 10) / 10))} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-40"><ZoomIn className="h-4 w-4" /></button>
-                  <span className="mx-0.5 h-5 w-px bg-slate-200" />
-                  <button type="button" aria-label="Abrir minimapa da prévia" aria-expanded={showPreviewMap} onClick={() => setShowPreviewMap((open) => !open)} className={`flex h-8 items-center gap-1.5 rounded-lg px-2 text-[11px] font-semibold ${showPreviewMap ? "bg-sky-50 text-sky-800" : "text-slate-600 hover:bg-slate-100"}`}><MapIcon className="h-4 w-4" />Minimapa</button>
-                </div>
-                {showPreviewMap && <div className="absolute right-0 top-full mt-2 w-48 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
-                  <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-500">Mapa deste quadro</p>
-                  <div className="max-h-64 space-y-1 overflow-y-auto">
-                    {previewMapItems.length === 0 ? <p className="rounded-lg bg-slate-50 p-2 text-[11px] text-slate-500">Adicione elementos para vê-los aqui.</p> : previewMapItems.map((item, index) => {
-                      const isSelected = item.kind === "question" ? !selectedId : selectedId === item.id;
-                      const blockHeight = item.kind === "question" ? "h-3" : item.blockType === "image" || item.blockType === "video" ? "h-5" : item.blockType === "text" || item.blockType === "arguments" ? "h-4" : "h-2.5";
-                      return <button key={`${item.kind}:${item.id}`} type="button" title={`${index + 1}. ${item.label}`} onClick={() => focusPreviewMapItem(item)} className={`flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left transition ${isSelected ? "bg-sky-50 ring-1 ring-sky-200" : "hover:bg-slate-50"}`}>
-                        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${item.kind === "question" ? "bg-violet-500" : "bg-slate-300"}`} />
-                        <span className={`block w-12 shrink-0 rounded-sm ${blockHeight} ${item.kind === "question" ? "bg-violet-200" : item.blockType === "image" || item.blockType === "video" ? "bg-sky-200" : "bg-slate-200"}`} />
-                        <span className="truncate text-[10px] font-medium text-slate-600">{item.label}</span>
-                      </button>;
-                    })}
-                  </div>
-                </div>}
-              </div>
               <div className="mx-auto max-w-[520px]" style={{ zoom: previewZoom }}>
                 <DropCanvas backgroundColor={theme.surfaceColor} fullBleed={fullBleed}>
                   <SortableContext items={[...blocks.map((block) => block.id), ...(activeQuestion ? ["visual-question-anchor"] : []), ...bottomBlocks.map((block) => block.id)]} strategy={verticalListSortingStrategy}>
@@ -917,6 +894,26 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
                     <div style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor }} className="rounded-xl px-5 py-3 text-sm font-semibold">{activeQuestion ? activeQuestion.appearance_config.buttonText || "Continuar" : settings.welcome.buttonText || "Começar agora"}</div>
                   </div>}
                 </DropCanvas>
+              </div>
+              <div className="mx-auto mt-4 max-w-[520px]">
+                <div className="flex justify-center"><div className="flex items-center gap-1 rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.45)] backdrop-blur">
+                  <button type="button" aria-label="Diminuir zoom da prévia" title="Diminuir zoom" disabled={previewZoom <= 0.5} onClick={() => setPreviewZoom((value) => Math.max(0.5, Math.round((value - 0.1) * 10) / 10))} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-35"><ZoomOut className="h-4 w-4" /></button>
+                  <button type="button" aria-label="Restaurar zoom em 100%" title="Restaurar zoom" onClick={() => setPreviewZoom(1)} className="min-w-14 rounded-xl px-2 py-2 text-xs font-bold tabular-nums text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">{Math.round(previewZoom * 100)}%</button>
+                  <button type="button" aria-label="Aumentar zoom da prévia" title="Aumentar zoom" disabled={previewZoom >= 1.5} onClick={() => setPreviewZoom((value) => Math.min(1.5, Math.round((value + 0.1) * 10) / 10))} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-35"><ZoomIn className="h-4 w-4" /></button>
+                  <span className="mx-1 h-6 w-px bg-slate-200" /><button type="button" aria-label="Abrir minimapa da prévia" aria-expanded={showPreviewMap} onClick={() => setShowPreviewMap((open) => !open)} className={`flex min-h-10 items-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${showPreviewMap ? "bg-sky-50 text-sky-800" : "text-slate-600 hover:bg-slate-100"}`}><MapIcon className="h-4 w-4" />Minimapa</button>
+                </div></div>
+                {showPreviewMap && <section aria-label="Minimapa da página" className="mx-auto mt-3 max-w-md rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_12px_34px_-20px_rgba(15,23,42,0.5)]">
+                  <div className="mb-3 flex items-center justify-between gap-3"><div><h2 className="text-xs font-bold text-slate-800">Estrutura da página</h2><p className="mt-0.5 text-[11px] text-slate-500">Selecione um bloco para ir até ele na prévia.</p></div><span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold tabular-nums text-slate-500">{previewMapItems.length} itens</span></div>
+                  <div className="mx-auto max-h-72 max-w-[280px] space-y-1.5 overflow-y-auto rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-200/70">
+                    {previewMapItems.length === 0 ? <p className="rounded-lg border border-dashed border-slate-300 bg-white p-4 text-center text-[11px] text-slate-500">Adicione elementos para montar a página.</p> : previewMapItems.map((item, index) => {
+                      const isSelected = item.kind === "question" ? !selectedId : selectedId === item.id;
+                      const blockHeight = item.kind === "question" ? "h-8" : item.blockType === "image" || item.blockType === "video" ? "h-12" : item.blockType === "text" || item.blockType === "arguments" ? "h-9" : "h-6";
+                      const blockColor = item.kind === "question" ? "border-violet-200 bg-violet-50" : item.blockType === "image" || item.blockType === "video" ? "border-sky-200 bg-sky-50" : "border-slate-200 bg-white";
+                      return <button key={`${item.kind}:${item.id}`} type="button" title={`${index + 1}. ${item.label}`} onClick={() => focusPreviewMapItem(item)} className={`group flex min-h-11 w-full items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${isSelected ? "border-sky-300 bg-sky-50 shadow-sm" : "border-transparent hover:border-slate-200 hover:bg-white"}`}><span className="w-5 shrink-0 text-right text-[10px] font-semibold tabular-nums text-slate-400">{index + 1}</span><span className={`flex flex-1 items-center rounded-md border px-2 ${blockHeight} ${blockColor} ${isSelected ? "ring-1 ring-sky-300" : ""}`}><span className={`h-1.5 w-2/3 rounded-full ${item.kind === "question" ? "bg-violet-300" : item.blockType === "image" || item.blockType === "video" ? "bg-sky-200" : "bg-slate-200"}`} /></span><span className={`w-24 truncate text-[10px] font-medium ${isSelected ? "text-sky-800" : "text-slate-600"}`}>{item.label}</span></button>;
+                    })}
+                  </div>
+                  <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[10px] text-slate-500"><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-slate-300" />Conteúdo</span><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-sky-300" />Imagem ou vídeo</span><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-violet-400" />Pergunta</span></div>
+                </section>}
               </div>
             </section>
           <aside className="border-t border-slate-200 bg-white p-4 lg:border-l lg:border-t-0 lg:p-5">
