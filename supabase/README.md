@@ -20,6 +20,7 @@
    - `supabase/migrations/013_mcp_apply_quiz_design.sql`
    - `supabase/migrations/014_quizzes_insert_owner.sql`
    - `supabase/migrations/015_audio_uploads.sql`
+   - `supabase/migrations/016_audio_mime_types.sql`
 4. Em Authentication -> URL Configuration, configure o Site URL de produção e os Redirect URLs para `/api/auth/callback` em produção e desenvolvimento local.
 
 Configure `PLATFORM_ADMIN_EMAILS` no servidor com os e-mails de administradores iniciais. Cadastros novos recebem o papel de cliente. A área `/admin` gerencia contas e funções administrativas.
@@ -30,7 +31,7 @@ A terceira migration concede privilégios SQL ao papel `authenticated` e a RLS r
 
 O bucket público `quiz-assets` aceita imagens e vídeos MP4/WebM. Vídeos são enviados diretamente ao Supabase Storage por URL temporária e têm limite de 20 MB por arquivo.
 
-O bucket `quiz-assets` tambem aceita MP3, M4A, WAV, OGG, WebM, AAC e FLAC pela migration `015_audio_uploads.sql`, com limite de 20 MB por arquivo.
+O bucket `quiz-assets` tambem aceita MP3, M4A, WAV, OGG, WebM, AAC e FLAC pelas migrations `015_audio_uploads.sql` e `016_audio_mime_types.sql`, com limite de 20 MB por arquivo. A migration 016 adiciona os MIME types de áudio sem remover os tipos de imagem e vídeo já permitidos.
 
 ## Planos e cobrança
 

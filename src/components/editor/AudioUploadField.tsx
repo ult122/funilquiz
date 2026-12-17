@@ -71,7 +71,10 @@ export function AudioUploadField({
           upsert: false,
         });
       if (uploadError) {
-        setError(uploadError.message);
+        const message = uploadError.message.toLowerCase();
+        setError(message.includes("mime type") && message.includes("not supported")
+          ? "O Supabase ainda não permite este formato de áudio. Aplique a migration 016_audio_mime_types.sql ao projeto Supabase e tente novamente."
+          : uploadError.message);
         return;
       }
       onChange(data.url);
