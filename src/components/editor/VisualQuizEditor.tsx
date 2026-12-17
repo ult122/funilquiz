@@ -29,9 +29,27 @@ type BlockType = QuizCanvasBlock["type"];
 
 function HelpTooltip({ text }: { text: string }) {
   const [open, setOpen] = React.useState(false);
-  return <span className="group relative inline-flex shrink-0">
+  const containerRef = React.useRef<HTMLSpanElement>(null);
+
+  React.useEffect(() => {
+    if (!open) return;
+    function handlePointerDown(event: PointerEvent) {
+      if (event.target instanceof Node && !containerRef.current?.contains(event.target)) setOpen(false);
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  return <span ref={containerRef} className="relative inline-flex shrink-0" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
     <button type="button" aria-label="Mais informações" aria-expanded={open} onClick={() => setOpen((value) => !value)} className="inline-flex h-5 w-5 items-center justify-center rounded-full text-slate-400 hover:text-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"><CircleHelp className="h-4 w-4" /></button>
-    <span role="tooltip" className={`absolute right-0 top-full z-40 mt-2 w-56 rounded-lg bg-slate-900 px-3 py-2 text-left text-[11px] font-normal leading-4 text-white shadow-lg transition-opacity ${open ? "visible opacity-100" : "invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"}`}>{text}</span>
+    <span role="tooltip" className={`absolute right-0 top-full z-40 mt-2 w-56 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-[11px] font-normal leading-4 text-slate-700 shadow-lg transition-opacity ${open ? "visible opacity-100" : "invisible opacity-0"}`}>{text}</span>
   </span>;
 }
 
@@ -508,7 +526,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
     const duplicate: QuizBreakdownScreen = {
       ...structuredClone(source),
       id,
-      title: `${source.title || "Breaking Down"} (cópia)`,
+      title: source.title,
       ...(extraTexts ? { extraTexts } : {}),
       ...(extraImages ? { extraImages } : {}),
       ...(columnBlocks ? { columnBlocks } : {}),
@@ -757,13 +775,13 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions }: { initialQui
               <label className="mt-3 flex min-h-10 items-center gap-3 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700">Cor de fundo<input aria-label="Cor de fundo geral do quiz" type="color" value={theme.backgroundColor} onChange={(event) => setBackgroundColor(event.target.value)} className="ml-auto h-8 w-12 cursor-pointer rounded border-0 bg-transparent p-0" /></label>
               <label className="mt-2 flex min-h-10 items-center gap-3 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700">Cor dos botões<input aria-label="Cor dos botões do quiz" type="color" value={theme.buttonColor} onChange={(event) => setButtonColor(event.target.value)} className="ml-auto h-8 w-12 cursor-pointer rounded border-0 bg-transparent p-0" /></label>
               <div className="mt-3 flex flex-wrap gap-2" aria-label="Cores de fundo sugeridas">{["#f8fafc", "#fff7ed", "#eff6ff", "#f5f3ff", "#ecfdf5", "#111827"].map((color) => <button key={color} type="button" onClick={() => setBackgroundColor(color)} aria-label={`Usar fundo ${color}`} title={color} className="h-7 w-7 rounded-full border border-slate-300 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" style={{ backgroundColor: color }} />)}</div>
-              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700"><label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5"><input type="checkbox" checked={Boolean(theme.autoTextContrast)} onChange={(event) => setAutoTextContrast(event.target.checked)} className="mt-0.5 h-4 w-4 accent-sky-600" /><span className="font-semibold">Inverter texto automaticamente</span></label><HelpTooltip text="Texto claro em fundo escuro e texto escuro em fundo claro." /></div>
-              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700"><label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5"><input type="checkbox" checked={fullBleed} onChange={(event) => setFullBleedMode(event.target.checked)} className="mt-0.5 h-4 w-4 accent-sky-600" /><span className="font-semibold">Pintar tudo, sem cartão branco</span></label><HelpTooltip text="O fundo passa também por trás dos elementos em todos os quadros." /></div>
+              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700"><label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5"><input type="checkbox" checked={Boolean(theme.autoTextContrast)} onChange={(event) => setAutoTextContrast(event.target.checked)} className="mt-0.5 h-4 w-4 accent-sky-600" /><span className="font-semibold">Inverter cor do texto</span></label><HelpTooltip text="Texto claro em fundo escuro e texto escuro em fundo claro." /></div>
+              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700"><label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5"><input type="checkbox" checked={fullBleed} onChange={(event) => setFullBleedMode(event.target.checked)} className="mt-0.5 h-4 w-4 accent-sky-600" /><span className="font-semibold">Retirar card branco</span></label><HelpTooltip text="O fundo passa também por trás dos elementos em todos os quadros." /></div>
             </section>
             {activeBreakdown && selected && <button type="button" onClick={() => setSelectedId(null)} className="mb-4 w-full rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-100">Voltar às configurações do Breaking Down</button>}
             {activeBreakdown && !selected ? <section className="space-y-4">
               <div className="flex items-center justify-between"><div><h2 className="text-sm font-bold">Editar Breaking Down</h2><p className="mt-1 text-xs text-slate-500">A tela aparecerá no fluxo do quiz.</p></div><button type="button" onClick={removeActiveBreakdown} aria-label="Excluir tela Breaking Down" className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button></div>
-              <RichTextEditor label="Título do Breaking Down" value={activeBreakdown.titleHtml ?? activeBreakdown.title} placeholder="Título" onChange={(html, text) => updateActiveBreakdown({ title: text, titleHtml: html })} />
+              <div><RichTextEditor label="Título do Breaking Down" value={activeBreakdown.titleHtml ?? activeBreakdown.title} placeholder="Título" onChange={(html, text) => updateActiveBreakdown({ title: text, titleHtml: html })} /><button type="button" onClick={() => updateActiveBreakdown({ title: "", titleHtml: "" })} className="mt-2 text-xs font-medium text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-rose-700">Apagar título</button></div>
               <RichTextEditor label="Texto do Breaking Down" value={activeBreakdown.descriptionHtml ?? activeBreakdown.description} placeholder="Texto" minHeight="min-h-24" onChange={(html, text) => updateActiveBreakdown({ description: text, descriptionHtml: html })} />
               <ImageUploadField quizId={initialQuiz.id} label="Imagem do Breaking Down" value={activeBreakdown.imageUrl} onChange={(imageUrl) => updateActiveBreakdown({ imageUrl })} />
               <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3"><input type="checkbox" checked={activeBreakdown.showLoadingIndicator ?? false} onChange={(event) => updateActiveBreakdown({ showLoadingIndicator: event.target.checked })} className="mt-0.5 h-4 w-4 accent-violet-600" /><span><span className="block text-xs font-medium text-slate-700">Mostrar carregamento antes das informações</span><span className="mt-1 block text-[11px] leading-4 text-slate-500">O conteúdo aparece quando o carregamento terminar.</span></span></label>
