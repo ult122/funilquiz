@@ -41,7 +41,7 @@ export function getQuestionContentOrder(question: QuizQuestion): string[] {
     : mediaPosition === "between"
       ? ["title", "description", "image", ...extras, ...extraImages, "answers"]
       : ["title", "description", ...extras, ...extraImages, "answers", "image"];
-  const showPrimaryMedia = question.appearance_config.hidePrimaryMedia ?? Boolean(question.media_url);
+  const showPrimaryMedia = Boolean(question.media_url) && question.appearance_config.hidePrimaryMedia !== true;
   const available = new Set(["title", "description", ...(showPrimaryMedia ? ["image"] : []), "answers", ...extras, ...extraImages]);
   const order = (question.appearance_config.contentOrder ?? fallback).filter((key) => available.has(key));
   const ordered = [...order];
