@@ -19,6 +19,7 @@
    - `supabase/migrations/012_mcp_oauth.sql`
    - `supabase/migrations/013_mcp_apply_quiz_design.sql`
    - `supabase/migrations/014_quizzes_insert_owner.sql`
+   - `supabase/migrations/015_audio_uploads.sql`
 4. Em Authentication -> URL Configuration, configure o Site URL de produção e os Redirect URLs para `/api/auth/callback` em produção e desenvolvimento local.
 
 Configure `PLATFORM_ADMIN_EMAILS` no servidor com os e-mails de administradores iniciais. Cadastros novos recebem o papel de cliente. A área `/admin` gerencia contas e funções administrativas.
@@ -28,6 +29,8 @@ No painel `/admin`, administradores podem conceder um plano manual a qualquer co
 A terceira migration concede privilégios SQL ao papel `authenticated` e a RLS restringe acesso aos dados do próprio usuário. A quarta concede privilégios ao `service_role`; use a chave desse papel apenas no servidor.
 
 O bucket público `quiz-assets` aceita imagens e vídeos MP4/WebM. Vídeos são enviados diretamente ao Supabase Storage por URL temporária e têm limite de 20 MB por arquivo.
+
+O bucket `quiz-assets` tambem aceita MP3, M4A, WAV, OGG, WebM, AAC e FLAC pela migration `015_audio_uploads.sql`, com limite de 20 MB por arquivo.
 
 ## Planos e cobrança
 
