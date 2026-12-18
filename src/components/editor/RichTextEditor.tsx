@@ -28,6 +28,16 @@ const TEXT_COLOR_PRESETS = [
   { name: "Roxo", value: "#7c3aed" },
   { name: "Rosa", value: "#db2777" },
 ];
+const HIGHLIGHT_COLOR_PRESETS = [
+  { name: "Amarelo", value: "#fef08a" },
+  { name: "Verde", value: "#bbf7d0" },
+  { name: "Azul", value: "#bfdbfe" },
+  { name: "Rosa", value: "#fbcfe8" },
+  { name: "Laranja", value: "#fed7aa" },
+  { name: "Roxo", value: "#ddd6fe" },
+  { name: "Cinza", value: "#e5e7eb" },
+  { name: "Vermelho", value: "#fecaca" },
+];
 
 export function RichTextEditor({
   label,
@@ -55,6 +65,8 @@ export function RichTextEditor({
   const spacingTriggerRef = React.useRef<HTMLButtonElement>(null);
   const colorPopoverRef = React.useRef<HTMLDivElement>(null);
   const colorTriggerRef = React.useRef<HTMLButtonElement>(null);
+  const highlightPopoverRef = React.useRef<HTMLDivElement>(null);
+  const highlightTriggerRef = React.useRef<HTMLButtonElement>(null);
   const helpTriggerRef = React.useRef<HTMLButtonElement>(null);
   const helpPopoverRef = React.useRef<HTMLSpanElement>(null);
   const helpTimerRef = React.useRef<number | null>(null);
@@ -69,6 +81,9 @@ export function RichTextEditor({
   const [activeFormatting, setActiveFormatting] = React.useState({ bold: false, italic: false, underline: false });
   const [collapsed, setCollapsed] = React.useState(defaultCollapsed);
   const [colorPopoverOpen, setColorPopoverOpen] = React.useState(false);
+  const [highlightPopoverOpen, setHighlightPopoverOpen] = React.useState(false);
+  const [highlightCustomColor, setHighlightCustomColor] = React.useState("#fef08a");
+  const [highlightPopoverStyle, setHighlightPopoverStyle] = React.useState<React.CSSProperties>({ left: 12, top: 12, width: 240 });
   const [customHexColor, setCustomHexColor] = React.useState(DEFAULT_TEXT_COLOR);
   const [colorPopoverStyle, setColorPopoverStyle] = React.useState<React.CSSProperties>({ left: 12, top: 12, width: 224 });
   const [helpOpen, setHelpOpen] = React.useState(false);
@@ -257,6 +272,43 @@ export function RichTextEditor({
       window.removeEventListener("scroll", positionColorPopover, true);
     };
   }, [colorPopoverOpen]);
+
+  React.useLayoutEffect(() => {
+    if (!highlightPopoverOpen) return;
+    function positionHighlightPopover() {
+      const trigger = highlightTriggerRef.current;
+      const popover = highlightPopoverRef.current;
+      if (!trigger || !popover) return;
+      const rect = trigger.getBoundingClientRect();
+      const padding = 12;
+      const width = Math.min(240, window.innerWidth - padding * 2);
+      const height = Math.min(popover.scrollHeight, window.innerHeight - padding * 2);
+      const left = Math.max(padding, Math.min(rect.left, window.innerWidth - width - padding));
+      const below = rect.bottom + 8;
+      const top = below + height <= window.innerHeight - padding
+        ? below
+        : Math.max(padding, Math.min(rect.top - height - 8, window.innerHeight - height - padding));
+      setHighlightPopoverStyle({ left, top, width });
+    }
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as Node;
+      if (!highlightPopoverRef.current?.contains(target) && !highlightTriggerRef.current?.contains(target)) setHighlightPopoverOpen(false);
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setHighlightPopoverOpen(false);
+    }
+    positionHighlightPopover();
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", positionHighlightPopover);
+    window.addEventListener("scroll", positionHighlightPopover, true);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", positionHighlightPopover);
+      window.removeEventListener("scroll", positionHighlightPopover, true);
+    };
+  }, [highlightPopoverOpen]);
 
   React.useLayoutEffect(() => {
     if (!spacingPopoverOpen) return;
@@ -508,6 +560,12 @@ export function RichTextEditor({
     colorTargetsRef.current = [];
     colorPickerActiveRef.current = false;
     applyPickerColor(color);
+  }
+
+  function applyHighlightColor(color: string) {
+    if (!restoreSelection()) return;
+    if (!wrapSelectionWithStyle({ backgroundColor: color, borderRadius: "2px", padding: "0 2px" })) return;
+    setHighlightPopoverOpen(false);
   }
 
   function updateSpacingStyle(
@@ -803,10 +861,24 @@ export function RichTextEditor({
               document.body
             )}
           </div>
-          <label className="relative flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#e5e5ea] bg-white text-slate-600 shadow-sm hover:bg-slate-50" title="Destacar fundo do trecho selecionado" aria-label="Cor de fundo do trecho selecionado">
-            <Highlighter className="h-4 w-4" />
-            <input type="color" aria-label="Escolher cor de destaque do texto" defaultValue="#22c55e" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onMouseDown={rememberSelection} onChange={(event) => { wrapSelectionWithStyle({ backgroundColor: event.target.value, borderRadius: "2px", padding: "0 2px" }); }} />
-          </label>
+          <div className="relative shrink-0">
+            <button ref={highlightTriggerRef} type="button" aria-label="Destacar fundo do trecho selecionado" title="Destacar fundo do trecho selecionado" aria-expanded={highlightPopoverOpen} aria-controls={`${panelId}-highlight-popover`} className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#e5e5ea] bg-white text-slate-600 shadow-sm hover:bg-slate-50" onMouseDown={(event) => { event.preventDefault(); rememberSelection(); }} onClick={() => setHighlightPopoverOpen((open) => !open)}>
+              <Highlighter className="h-4 w-4" />
+            </button>
+            {highlightPopoverOpen && typeof document !== "undefined" && createPortal(
+              <div ref={highlightPopoverRef} id={`${panelId}-highlight-popover`} role="dialog" aria-label="Escolher cor de destaque" style={highlightPopoverStyle} className="fixed z-[9999] max-h-[calc(100dvh-24px)] overflow-y-auto rounded-xl border border-[#e5e5ea] bg-white p-3 text-[#1d1d1f] shadow-[0_8px_24px_rgba(0,0,0,0.16)]">
+                <div className="mb-2 flex items-center justify-between"><span className="text-xs font-semibold">Cor de destaque</span><button type="button" aria-label="Fechar cores de destaque" className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" onClick={() => setHighlightPopoverOpen(false)}><X className="h-3.5 w-3.5" /></button></div>
+                <div className="grid grid-cols-4 gap-2">
+                  {HIGHLIGHT_COLOR_PRESETS.map(({ name, value }) => <button key={value} type="button" aria-label={`Destacar com ${name}`} title={name} className="h-8 rounded-lg border border-black/10 transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007aff]/50" style={{ backgroundColor: value }} onMouseDown={(event) => event.preventDefault()} onClick={() => applyHighlightColor(value)} />)}
+                </div>
+                <div className="mt-3 flex items-center gap-2 border-t border-[#e5e5ea] pt-3">
+                  <label className="flex min-w-0 flex-1 items-center gap-2 text-[11px] font-medium text-slate-600">Personalizar<input type="color" aria-label="Escolher cor personalizada do destaque" value={highlightCustomColor} className="h-8 w-10 cursor-pointer rounded border-0 bg-transparent p-0" onChange={(event) => setHighlightCustomColor(event.target.value)} /></label>
+                  <button type="button" className="rounded-lg bg-slate-900 px-3 py-2 text-[11px] font-semibold text-white hover:bg-slate-700" onMouseDown={(event) => event.preventDefault()} onClick={() => applyHighlightColor(highlightCustomColor)}>Aplicar</button>
+                </div>
+              </div>,
+              document.body
+            )}
+          </div>
           <div className="relative">
             <button
               ref={spacingTriggerRef}
