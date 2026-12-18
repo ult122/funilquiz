@@ -917,7 +917,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
       const target = event.target;
       if (target instanceof Element && (target.closest("[data-quiz-settings-panel]") || target.closest("[data-quiz-settings-trigger]"))) return;
       setSettingsPanelOpen(false);
-    }} className="flex min-h-screen flex-col text-slate-900 lg:h-dvh lg:min-h-0 lg:overflow-hidden">
+    }} className="flex min-h-screen flex-col text-slate-900 lg:h-[calc(100dvh-68px)] lg:min-h-0 lg:overflow-hidden">
       <header className="z-20 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/dashboard" aria-label="Voltar ao painel" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"><ArrowLeft className="h-5 w-5" /></Link>
@@ -939,7 +939,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
       <div className="grid flex-1 grid-cols-1 lg:min-h-0 lg:overflow-hidden lg:grid-cols-[250px_minmax(0,1fr)_280px]">
         <aside className="border-b border-slate-200 bg-white p-4 lg:min-h-0 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-5">
           <div className="mb-4"><h1 className="text-sm font-bold">Elementos</h1><p className="mt-1 text-xs leading-5 text-slate-500">Arraste para a página ou selecione para adicionar.</p></div>
-            <div aria-label="Elementos do quiz" className="grid max-h-[324px] grid-cols-1 gap-2 overflow-y-auto pr-1">
+            <div aria-label="Elementos do quiz" className="grid grid-cols-1 gap-2 pr-1">
               {PALETTE.map((item) => <PaletteItem key={item.type} item={item} onAdd={addBlock} />)}
             </div>
             <section className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -949,7 +949,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
             </section>
             <section className="mt-6">
               <div className="mb-2 flex items-center justify-between"><h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">Quadros</h2><span className="text-xs text-slate-400">{questions.length + settings.breakdowns.length + 1}</span></div>
-              <div className="max-h-[420px] space-y-1 overflow-y-auto overscroll-contain pr-1" aria-label="Lista rolável de quadros">
+              <div className="space-y-1 pr-1" aria-label="Lista de quadros">
                 <button type="button" onClick={() => { setActiveStep("welcome"); setSelectedId(null); }} className={`w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium ${activeStep === "welcome" ? "bg-sky-50 text-sky-800 ring-1 ring-sky-200" : "text-slate-600 hover:bg-slate-50"}`}>Abertura</button>
                 <SortableContext items={flowItems.map((entry) => `flow:${entry.kind}:${entry.item.id}`)} strategy={verticalListSortingStrategy}>
                   {flowItems.map(renderFlowItem)}
