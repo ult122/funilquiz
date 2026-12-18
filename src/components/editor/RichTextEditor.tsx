@@ -564,7 +564,42 @@ export function RichTextEditor({
 
   function applyHighlightColor(color: string) {
     if (!restoreSelection()) return;
-    if (!wrapSelectionWithStyle({ backgroundColor: color, borderRadius: "2px", padding: "0 2px" })) return;
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection?.rangeCount || selection.isCollapsed) return;
+    const segments = getSelectedTextSegments(editor, selection.getRangeAt(0));
+    if (!segments.length) return;
+    const selectedNodes = new Map<Text, Text>();
+    for (const segment of [...segments].reverse()) {
+      segment.node.splitText(segment.end);
+      const selected = segment.start > 0 ? segment.node.splitText(segment.start) : segment.node;
+      let parent = selected.parentElement;
+      let highlight: HTMLElement | null = null;
+      while (parent && parent !== editor) {
+        if (parent.dataset.richHighlight === "true" || (parent instanceof HTMLSpanElement && parent.style.backgroundColor && parent.style.borderRadius === "2px")) {
+          highlight = parent;
+          break;
+        }
+        parent = parent.parentElement;
+      }
+      if (highlight) {
+        highlight.dataset.richHighlight = "true";
+        highlight.style.backgroundColor = color;
+        highlight.style.borderRadius = "2px";
+        highlight.style.padding = "0 2px";
+      } else {
+        const wrapper = document.createElement("span");
+        wrapper.dataset.richHighlight = "true";
+        wrapper.style.backgroundColor = color;
+        wrapper.style.borderRadius = "2px";
+        wrapper.style.padding = "0 2px";
+        selected.parentNode?.insertBefore(wrapper, selected);
+        wrapper.appendChild(selected);
+      }
+      selectedNodes.set(segment.node, selected);
+    }
+    selectTextSegments(segments.map((segment) => selectedNodes.get(segment.node)!).filter(Boolean));
+    commit();
     setHighlightPopoverOpen(false);
   }
 
