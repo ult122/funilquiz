@@ -69,6 +69,8 @@ export function QuestionRenderer({
               <button
                 key={opt.id}
                 type="button"
+                role={isMultiple ? "checkbox" : undefined}
+                aria-checked={isMultiple ? isSelected : undefined}
                 onClick={() => onSelectChoice(opt.id, isMultiple)}
                 className={`group flex items-center gap-3 p-3.5 text-left transition-all cursor-pointer active:scale-[0.99] ${textSizes.option}`}
                 style={{
@@ -86,9 +88,26 @@ export function QuestionRenderer({
                       : "transparent",
                 }}
               >
+                {isMultiple && (
+                  <span
+                    aria-hidden="true"
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors"
+                    style={{
+                      borderColor: isSelected
+                        ? theme.buttonColor
+                        : theme.mutedTextColor,
+                      backgroundColor: isSelected
+                        ? theme.buttonColor
+                        : "transparent",
+                      color: theme.buttonTextColor,
+                    }}
+                  >
+                    {isSelected && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                  </span>
+                )}
                 {opt.image_url ? (
                   <QuizMedia url={opt.image_url} alt={opt.label} className="h-14 w-14 rounded-lg object-cover shrink-0" />
-                ) : (
+                ) : !isMultiple ? (
                   <span
                     className="flex h-7 w-7 items-center justify-center rounded-md text-xs font-bold shrink-0 transition-colors"
                     style={{
@@ -100,9 +119,9 @@ export function QuestionRenderer({
                   >
                     {letter}
                   </span>
-                )}
+                ) : null}
                 <span className="flex-1 font-medium">{opt.labelHtml ? <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(opt.labelHtml, variables)) }} /> : opt.label}</span>
-                {isSelected && (
+                {!isMultiple && isSelected && (
                   <Check
                     className="h-5 w-5 shrink-0"
                     style={{ color: theme.buttonColor }}
