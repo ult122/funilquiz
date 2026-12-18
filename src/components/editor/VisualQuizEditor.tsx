@@ -708,35 +708,23 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
     const source = settings.breakdowns[sourceIndex];
     if (!source) return;
     const id = crypto.randomUUID();
-    const textIds = new Map<string, string>();
-    const imageIds = new Map<string, string>();
-    const columnIds = new Map<string, string>();
-    const extraTexts = source.extraTexts?.map((item) => {
-      const nextId = crypto.randomUUID();
-      textIds.set(item.id, nextId);
-      return { ...structuredClone(item), id: nextId };
-    });
-    const extraImages = source.extraImages?.map((item) => {
-      const nextId = crypto.randomUUID();
-      imageIds.set(item.id, nextId);
-      return { ...item, id: nextId };
-    });
-    const columnBlocks = source.columnBlocks?.map((block) => {
-      const nextId = crypto.randomUUID();
-      columnIds.set(block.id, nextId);
-      return { ...structuredClone(block), id: nextId, items: block.items.map((item) => ({ ...item, id: crypto.randomUUID() })) };
-    });
-    const canvasBlocks = cloneCanvasBlocks(blocksByStep[`breakdown:${breakdownId}`] ?? source.canvasBlocks ?? []).map((block) => block.id.startsWith("default-button-") ? { ...block, id: `default-button-${id}` } : block);
-    const canvasBottomBlocks = cloneCanvasBlocks(bottomBlocksByStep[`breakdown:${breakdownId}`] ?? source.canvasBottomBlocks ?? []).map((block) => block.id.startsWith("default-button-") ? { ...block, id: `default-button-${id}` } : block);
+    const buttonPosition = source.buttonPosition ?? "after_content";
+    const buttonBlock = createStepButton(`default-button-${id}`, source.buttonText || "Continuar");
+    const canvasBlocks = buttonPosition === "before_content" ? [buttonBlock] : [];
+    const canvasBottomBlocks = buttonPosition === "after_content" ? [buttonBlock] : [];
     const duplicate: QuizBreakdownScreen = {
       ...structuredClone(source),
       id,
-      title: `${source.title || "Breaking Down"} (cópia)`,
+      title: "",
       titleHtml: undefined,
-      ...(extraTexts ? { extraTexts } : {}),
-      ...(extraImages ? { extraImages } : {}),
-      ...(columnBlocks ? { columnBlocks } : {}),
-      ...(source.contentOrder ? { contentOrder: remapContentOrder(source.contentOrder, { text: textIds, "extra-image": imageIds, columns: columnIds }) } : {}),
+      description: "",
+      descriptionHtml: undefined,
+      imageUrl: null,
+      extraTexts: [],
+      extraImages: [],
+      columnBlocks: [],
+      contentOrder: [],
+      showLoadingIndicator: false,
       ...(source.flowPosition ? { flowPosition: { x: source.flowPosition.x + 32, y: source.flowPosition.y + 32 } } : {}),
       canvasBlocks,
       canvasBottomBlocks,
@@ -971,7 +959,6 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
                       {activeStep === "welcome" && !blocks.some((block) => block.type === "button") && settings.welcome.buttonPosition === "before_content" && <div style={{ backgroundColor: theme.buttonColor, color: theme.buttonTextColor }} className="mx-auto w-fit rounded-xl px-5 py-3 text-sm font-semibold">{settings.welcome.buttonText || "Começar agora"}</div>}
                       {blocks.map((block) => renderBlock(block, "above"))}
                       {blocks.length === 0 && !activeBreakdown && <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-500"><PanelsTopLeft className="mb-3 h-7 w-7 text-slate-400" />Arraste seu primeiro bloco para cá</div>}
-                      {blocks.length === 0 && activeBreakdown && <div className="flex min-h-32 flex-col items-center justify-center rounded-2xl border border-dashed border-violet-300 bg-violet-50/50 text-center text-sm text-violet-700"><PanelsTopLeft className="mb-3 h-7 w-7" />Arraste elementos para adicionar ao Breaking Down</div>}
                       {activeQuestion?.appearance_config.buttonPosition === "before_question" && !blocks.some((block) => block.type === "button") && !bottomBlocks.some((block) => block.type === "button") && <div style={{ backgroundColor: activeQuestion.appearance_config.buttonColor ?? theme.buttonColor, color: activeQuestion.appearance_config.buttonTextColor ?? theme.buttonTextColor }} className={`ml-auto flex items-center justify-center rounded-xl font-semibold ${activeQuestion.appearance_config.buttonWidth === "full" ? "w-full" : activeQuestion.appearance_config.buttonWidth === "wide" ? "w-3/4" : "w-fit"} ${activeQuestion.appearance_config.buttonSize === "small" ? "min-h-9 px-4 py-2 text-xs" : activeQuestion.appearance_config.buttonSize === "large" ? "min-h-14 px-7 py-4 text-base" : "min-h-12 px-6 py-3 text-sm"}`}>{activeQuestion.appearance_config.buttonText || "Continuar"}<ArrowRight className="ml-2 h-4 w-4" /></div>}
                       {activeQuestion && <QuestionAnchor onRectChange={(rect) => { questionAnchorRect.current = rect; }}><div style={{ backgroundColor: fullBleed ? "transparent" : theme.surfaceColor }} className={`mt-4 rounded-2xl p-5 text-left ${fullBleed ? "border-0 shadow-none" : "border border-slate-200 shadow-sm"}`}><p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-sky-700">Pergunta {questions.findIndex((question) => question.id === activeQuestion.id) + 1}</p>{activeQuestion.media_url && activeQuestion.appearance_config.hidePrimaryMedia !== true && <QuizMedia url={activeQuestion.media_url} alt={activeQuestion.title} className="mx-auto mt-3 max-h-56 w-full rounded-xl object-cover" />}{activeQuestion.appearance_config.titleHtml ? <h2 style={{ color: theme.textColor }} className="text-lg font-bold" dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(activeQuestion.appearance_config.titleHtml) }} /> : <h2 style={{ color: theme.textColor }} className="text-lg font-bold">{activeQuestion.title}</h2>}{activeQuestion.description && (activeQuestion.appearance_config.descriptionHtml ? <p style={{ color: theme.mutedTextColor }} className="mt-2 text-sm" dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(activeQuestion.appearance_config.descriptionHtml) }} /> : <p style={{ color: theme.mutedTextColor }} className="mt-2 text-sm">{activeQuestion.description}</p>)}{activeQuestion.type === "image_choice" ? <div className="mt-4 grid grid-cols-2 gap-2">{activeQuestion.options.map((option) => <div key={option.id} className="overflow-hidden rounded-xl border border-slate-200 text-center">{option.image_url ? <QuizMedia url={option.image_url} alt={option.label} className="h-28 w-full object-cover" /> : <div className="flex h-28 items-center justify-center bg-slate-50 text-xs text-slate-400">Imagem da opção</div>}<p style={{ color: theme.mutedTextColor }} className="p-2 text-xs font-medium">{option.labelHtml ? <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(option.labelHtml) }} /> : option.label}</p></div>)}</div> : activeQuestion.options.length > 0 ? <div className="mt-4 space-y-2">{activeQuestion.options.map((option) => <div key={option.id} style={{ color: theme.mutedTextColor }} className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm">{option.labelHtml ? <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(option.labelHtml) }} /> : option.label}</div>)}</div> : <div style={{ color: theme.mutedTextColor }} className="mt-4 rounded-xl border border-slate-200 px-3 py-3 text-sm">Campo de resposta do participante</div>}</div></QuestionAnchor>}
                       {!activeBreakdown && bottomBlocks.map((block) => renderBlock(block, "below"))}
