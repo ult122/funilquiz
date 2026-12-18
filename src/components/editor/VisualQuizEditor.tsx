@@ -281,7 +281,6 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
   const [questions, setQuestions] = React.useState(initialQuestions);
   const [fullBleed, setFullBleed] = React.useState(initialFullBleed);
   const [activeStep, setActiveStep] = React.useState("welcome");
-  const [framePage, setFramePage] = React.useState(0);
   const [settingsPanelOpen, setSettingsPanelOpen] = React.useState(false);
   const [previewZoom, setPreviewZoom] = React.useState(1);
   const [showPreviewMap, setShowPreviewMap] = React.useState(true);
@@ -338,21 +337,6 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
     ]),
     ...settings.breakdowns.filter((screen) => screen.afterQuestionId !== null && !questions.some((question) => question.id === screen.afterQuestionId)).map((item) => ({ kind: "breakdown" as const, item })),
   ], [questions, settings.breakdowns]);
-  const totalFrameCount = flowItems.length + 1;
-  const framePageCount = Math.max(1, 1 + Math.ceil(Math.max(0, flowItems.length - 9) / 10));
-  const visibleFramePage = Math.min(framePage, framePageCount - 1);
-  const flowStartIndex = visibleFramePage === 0 ? 0 : 9 + (visibleFramePage - 1) * 10;
-  const visibleFlowItems = flowItems.slice(flowStartIndex, flowStartIndex + (visibleFramePage === 0 ? 9 : 10));
-  const firstVisibleFrame = visibleFramePage === 0 ? 1 : flowStartIndex + 2;
-  const lastVisibleFrame = Math.min(totalFrameCount, firstVisibleFrame + visibleFlowItems.length + (visibleFramePage === 0 ? 0 : -1));
-  React.useEffect(() => {
-    if (activeStep === "welcome") {
-      setFramePage(0);
-      return;
-    }
-    const activeFlowIndex = flowItems.findIndex((entry) => entry.kind === "question" ? entry.item.id === activeStep : `breakdown:${entry.item.id}` === activeStep);
-    if (activeFlowIndex >= 0) setFramePage(activeFlowIndex < 9 ? 0 : 1 + Math.floor((activeFlowIndex - 9) / 10));
-  }, [activeStep, flowItems]);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [selectedZone, setSelectedZone] = React.useState<"above" | "below">("above");
   const questionAnchorRect = React.useRef<DOMRect | null>(null);
@@ -961,16 +945,11 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
             <section className="mt-6">
               <div className="mb-2 flex items-center justify-between"><h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">Quadros</h2><span className="text-xs text-slate-400">{questions.length + settings.breakdowns.length + 1}</span></div>
               <div className="space-y-1 pr-1" aria-label="Lista de quadros">
-                {visibleFramePage === 0 && <button type="button" onClick={() => { setActiveStep("welcome"); setSelectedId(null); }} className={`w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium ${activeStep === "welcome" ? "bg-sky-50 text-sky-800 ring-1 ring-sky-200" : "text-slate-600 hover:bg-slate-50"}`}>Abertura</button>}
-                <SortableContext items={visibleFlowItems.map((entry) => `flow:${entry.kind}:${entry.item.id}`)} strategy={verticalListSortingStrategy}>
-                  {visibleFlowItems.map((entry, index) => renderFlowItem(entry, flowStartIndex + index))}
+                <button type="button" onClick={() => { setActiveStep("welcome"); setSelectedId(null); }} className={`w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium ${activeStep === "welcome" ? "bg-sky-50 text-sky-800 ring-1 ring-sky-200" : "text-slate-600 hover:bg-slate-50"}`}>Abertura</button>
+                <SortableContext items={flowItems.map((entry) => `flow:${entry.kind}:${entry.item.id}`)} strategy={verticalListSortingStrategy}>
+                  {flowItems.map(renderFlowItem)}
                 </SortableContext>
               </div>
-              {totalFrameCount > 10 && <div className="mt-2 flex items-center justify-between rounded-lg bg-slate-50 px-2 py-1.5">
-                <button type="button" onClick={() => setFramePage((page) => Math.max(0, page - 1))} disabled={visibleFramePage === 0} aria-label="Ver quadros anteriores" className="flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-white disabled:cursor-not-allowed disabled:opacity-35"><ArrowLeft className="h-4 w-4" /></button>
-                <span className="text-[11px] font-medium text-slate-500">Quadros {firstVisibleFrame}–{lastVisibleFrame} de {totalFrameCount}</span>
-                <button type="button" onClick={() => setFramePage((page) => Math.min(framePageCount - 1, page + 1))} disabled={visibleFramePage >= framePageCount - 1} aria-label="Ver próximos quadros" className="flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-white disabled:cursor-not-allowed disabled:opacity-35"><ArrowRight className="h-4 w-4" /></button>
-              </div>}
               <label className="mt-3 block text-xs font-medium text-slate-600">Tipo de quadro<select value={questionType} onChange={(event) => setQuestionType(event.target.value as QuestionType | "breaking_down")} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-sky-500"><option value="breaking_down">Breaking Down</option>{(["single_choice", "multiple_choice", "image_choice", "image_question", "short_text", "long_text", "name", "email", "phone", "number", "date", "rating"] as QuestionType[]).map((type) => <option key={type} value={type}>{QUESTION_TYPE_META[type].label}</option>)}</select></label>
               <button type="button" onClick={addSelectedFrame} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-black"><Plus className="h-4 w-4" />Novo quadro</button>
               <button type="button" data-quiz-settings-trigger onClick={() => { setSettingsPanelOpen((open) => !open); setSelectedId(null); }} className={`mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border px-3 text-xs font-semibold ${settingsPanelOpen ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}><SlidersHorizontal className="h-4 w-4" />Configuração &amp; comportamento</button>
