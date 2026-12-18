@@ -400,14 +400,6 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
     setSaveState("dirty");
   }, [activeStep, blocks.length, bottomBlocks.length]);
 
-  function addContinueButton() {
-    const next = { ...createBlock("button"), content: "Continuar", buttonAction: "continue" as const };
-    setBlocksByStep((current) => ({ ...current, [activeStep]: [...(current[activeStep] ?? []), next] }));
-    setSelectedId(next.id);
-    setSelectedZone("above");
-    setSaveState("dirty");
-  }
-
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (!over) return;
@@ -965,12 +957,11 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
               </div>
               <label className="mt-3 block text-xs font-medium text-slate-600">Tipo de quadro<select value={questionType} onChange={(event) => setQuestionType(event.target.value as QuestionType | "breaking_down")} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-sky-500"><option value="breaking_down">Breaking Down</option>{(["single_choice", "multiple_choice", "image_choice", "image_question", "short_text", "long_text", "name", "email", "phone", "number", "date", "rating"] as QuestionType[]).map((type) => <option key={type} value={type}>{QUESTION_TYPE_META[type].label}</option>)}</select></label>
               <button type="button" onClick={addSelectedFrame} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-black"><Plus className="h-4 w-4" />Novo quadro</button>
-              <button type="button" onClick={addContinueButton} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 text-xs font-semibold text-sky-800 hover:bg-sky-100"><Plus className="h-4 w-4" />Adicionar Continuar arrastável</button>
               <button type="button" data-quiz-settings-trigger onClick={() => { setSettingsPanelOpen((open) => !open); setSelectedId(null); }} className={`mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border px-3 text-xs font-semibold ${settingsPanelOpen ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}><SlidersHorizontal className="h-4 w-4" />Configuração &amp; comportamento</button>
             </section>
 
         </aside>
-            <section ref={previewScrollRef} onScroll={(event) => updatePreviewViewport(event.currentTarget)} className="min-w-0 overflow-x-auto p-4 overscroll-contain sm:p-7 lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto lg:p-8">
+            <section ref={previewScrollRef} onScroll={(event) => updatePreviewViewport(event.currentTarget)} className="min-w-0 overflow-x-auto p-4 overscroll-contain sm:p-7 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:p-8">
               <div className="mx-auto mb-3 flex max-w-[520px] items-center justify-between text-xs text-slate-500"><span>Prévia da página</span><span>Mobile · 390 px</span></div>
               <div className="mx-auto max-w-[520px]" style={{ zoom: previewZoom }}>
                 <DropCanvas backgroundColor={theme.surfaceColor} fullBleed={fullBleed}>
