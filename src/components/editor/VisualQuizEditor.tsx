@@ -961,7 +961,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
             </section>
 
         </aside>
-            <section ref={previewScrollRef} onScroll={(event) => updatePreviewViewport(event.currentTarget)} className="min-w-0 overflow-x-auto p-4 overscroll-contain sm:p-7 lg:h-full lg:min-h-0 lg:max-h-full lg:overflow-y-auto lg:p-8">
+            <section ref={previewScrollRef} onScroll={(event) => updatePreviewViewport(event.currentTarget)} className="preview-scrollbar-hidden min-w-0 overflow-x-auto p-4 overscroll-contain sm:p-7 lg:h-full lg:min-h-0 lg:max-h-full lg:overflow-y-auto lg:p-8">
               <div className="mx-auto mb-3 flex max-w-[520px] items-center justify-between text-xs text-slate-500"><span>Prévia da página</span><span>Mobile · 390 px</span></div>
               <div className="mx-auto max-w-[520px]" style={{ zoom: previewZoom }}>
                 <DropCanvas backgroundColor={theme.surfaceColor} fullBleed={fullBleed}>
