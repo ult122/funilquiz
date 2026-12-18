@@ -1323,7 +1323,21 @@ export function QuizPlayer({
                     {currentBreakdown.buttonText || "Continuar"}
                     <ArrowRight className="h-4 w-4" />
                   </button>}
-                    {breakdownPendingLoadingIndex < 0 && breakdownCanvasBottomBlocks.map((block) => block.type === "button" ? <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={handleContinueBreakdown} /> : null)}
+                    {breakdownPendingLoadingIndex < 0 && breakdownCanvasBottomBlocks.map((block) => {
+                      if (block.type === "title") return <CanvasTitleBlock key={block.id} block={block} className={`break-words font-bold ${textSizes.title}`} answerVariables={answerVariables} />;
+                      if (block.type === "text") return <CanvasTextBlock key={block.id} block={block} className={textSizes.description} color={theme.mutedTextColor} answerVariables={answerVariables} />;
+                      if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem"} className={`mx-auto w-full rounded-xl object-cover ${block.imageMinimized ? "max-h-28" : "max-h-72"}`} /> : null;
+                      if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
+                      if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
+                      if (block.type === "button") return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={handleContinueBreakdown} />;
+                      if (block.type === "divider") return <hr key={block.id} className="border-slate-200" />;
+                      if (block.type === "alert") return <CanvasAlertBlock key={block.id} block={block} answerVariables={answerVariables} />;
+                      if (block.type === "arguments") return <CanvasArguments key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
+                      if (block.type === "testimonial") return <blockquote key={block.id} className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700"><CanvasRichContent block={block} answerVariables={answerVariables} /></blockquote>;
+                      if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}>{block.contentHtml ? <CanvasRichContent block={block} answerVariables={answerVariables} /> : <><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></>}</div>;
+                      if (block.type === "columns") return <CanvasColumns key={block.id} layout={block.columnsLayout} mutedTextColor={theme.mutedTextColor} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} />;
+                      return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
+                    })}
                       </motion.div>
                     )}
                   </AnimatePresence>
