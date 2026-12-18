@@ -755,7 +755,7 @@ export function RichTextEditor({
               <RotateCcw className="h-4 w-4" />
             </button>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
           <select value={fontSize} aria-label="Tamanho da fonte" title="Tamanho da fonte" className="h-9 max-w-[92px] rounded-xl border border-[#e5e5ea] bg-white px-2 text-[11px] text-slate-700 shadow-sm outline-none" onMouseDown={rememberSelection} onChange={(event) => applyFontSize(event.target.value)}>
             <option value="" disabled>Tamanho</option>
             {SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size.replace("px", " px")}</option>)}
