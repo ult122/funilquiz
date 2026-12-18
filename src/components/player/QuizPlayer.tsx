@@ -601,6 +601,7 @@ export function QuizPlayer({
   const breakdownPendingLoadingIndex = findPendingCanvasLoading(breakdownCanvasBlocks, completedCanvasLoadingIds);
   const questionCanvasBlocks = currentQuestion?.appearance_config.canvasBlocks ?? [];
   const questionBottomCanvasBlocks = currentQuestion?.appearance_config.questionBottomBlocks ?? [];
+  const questionContinueButton = [...questionCanvasBlocks, ...questionBottomCanvasBlocks].find((block) => block.type === "button" && block.buttonAction === "continue");
   const questionPendingLoadingIndex = findPendingCanvasLoading(questionCanvasBlocks, completedCanvasLoadingIds);
   const questionBottomPendingLoadingIndex = findPendingCanvasLoading(questionBottomCanvasBlocks, completedCanvasLoadingIds);
   React.useEffect(() => {
@@ -1420,6 +1421,7 @@ export function QuizPlayer({
                     if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
                     if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
                     if (block.type === "button") {
+                      if (block.buttonAction === "continue") return null;
                       return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={() => void handleNextClick()} />;
                     }
                     if (block.type === "divider") return <hr key={block.id} className="border-slate-200" style={{ marginBlock: `${block.dividerSpacing ?? 24}px` }} />;
@@ -1432,7 +1434,6 @@ export function QuizPlayer({
                     if (block.type === "countdown") return <CanvasCountdownBlock key={block.id} block={block} />;
                     return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                   })}
-                    {questionPendingLoadingIndex < 0 && !([...currentQuestion.appearance_config.canvasBlocks ?? [], ...currentQuestion.appearance_config.questionBottomBlocks ?? []].some((block) => block.type === "button")) && currentQuestion.appearance_config.buttonPosition === "before_question" && <div className="flex justify-end"><button type="button" disabled={completing} onClick={() => void handleNextClick()} className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold shadow-sm transition-transform active:scale-98 disabled:opacity-60 cursor-pointer ${currentQuestion.appearance_config.buttonWidth === "full" ? "w-full" : currentQuestion.appearance_config.buttonWidth === "wide" ? "w-3/4" : "w-fit"} ${currentQuestion.appearance_config.buttonSize === "small" ? "min-h-9 px-4 py-2 text-xs" : currentQuestion.appearance_config.buttonSize === "large" ? "min-h-14 px-7 py-4 text-base" : "min-h-12 px-6 py-3 text-sm"}`} style={{ backgroundColor: currentQuestion.appearance_config.buttonColor ?? theme.buttonColor, color: currentQuestion.appearance_config.buttonTextColor ?? theme.buttonTextColor, borderRadius: btnRadius }}>{completing ? "Finalizando..." : currentQuestion.appearance_config.buttonText || "Continuar"}<ArrowRight className="h-4 w-4" /></button></div>}
                   {questionPendingLoadingIndex < 0 && <QuestionRenderer
                     question={currentQuestion}
                     theme={theme}
@@ -1455,6 +1456,7 @@ export function QuizPlayer({
                     if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
                     if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
                     if (block.type === "button") {
+                      if (block.buttonAction === "continue") return null;
                       return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={() => void handleNextClick()} />;
                     }
                     if (block.type === "divider") return <hr key={block.id} className="border-slate-200" style={{ marginBlock: `${block.dividerSpacing ?? 24}px` }} />;
@@ -1468,7 +1470,7 @@ export function QuizPlayer({
                     return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                   })}
 
-                  {questionPendingLoadingIndex < 0 && questionBottomPendingLoadingIndex < 0 && <div className="flex items-center justify-between gap-3 pt-2">
+                  {questionPendingLoadingIndex < 0 && questionBottomPendingLoadingIndex < 0 && <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 pt-2">
                     {settings.allowBackNavigation &&
                     (currentIndex > 0 || showStartScreen) ? (
                       <button
@@ -1488,11 +1490,11 @@ export function QuizPlayer({
                       <span />
                     )}
 
-                    {!([...currentQuestion.appearance_config.canvasBlocks ?? [], ...currentQuestion.appearance_config.questionBottomBlocks ?? []].some((block) => block.type === "button")) && currentQuestion.appearance_config.buttonPosition !== "before_question" && <button
+                    {questionContinueButton ? <div className={questionContinueButton.buttonAlign === "left" ? "col-start-2 justify-self-start" : questionContinueButton.buttonAlign === "center" ? "col-start-2 justify-self-center" : "col-start-3 justify-self-end"}><CanvasActionButton block={questionContinueButton} theme={theme} answerVariables={answerVariables} onContinue={() => void handleNextClick()} /></div> : <button
                       type="button"
                       disabled={completing}
                       onClick={() => void handleNextClick()}
-                      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold shadow-sm transition-transform active:scale-98 disabled:opacity-60 cursor-pointer ${currentQuestion.appearance_config.buttonWidth === "full" ? "w-full" : currentQuestion.appearance_config.buttonWidth === "wide" ? "w-3/4" : "w-fit"} ${currentQuestion.appearance_config.buttonSize === "small" ? "min-h-9 px-4 py-2 text-xs" : currentQuestion.appearance_config.buttonSize === "large" ? "min-h-14 px-7 py-4 text-base" : "min-h-12 px-6 py-3 text-sm"}`}
+                      className={`col-start-3 inline-flex items-center justify-self-end gap-2 rounded-xl font-semibold shadow-sm transition-transform active:scale-98 disabled:opacity-60 cursor-pointer ${currentQuestion.appearance_config.buttonWidth === "full" ? "w-full" : currentQuestion.appearance_config.buttonWidth === "wide" ? "w-3/4" : "w-fit"} ${currentQuestion.appearance_config.buttonSize === "small" ? "min-h-9 px-4 py-2 text-xs" : currentQuestion.appearance_config.buttonSize === "large" ? "min-h-14 px-7 py-4 text-base" : "min-h-12 px-6 py-3 text-sm"}`}
                       style={{
                         backgroundColor: currentQuestion.appearance_config.buttonColor ?? theme.buttonColor,
                         color: currentQuestion.appearance_config.buttonTextColor ?? theme.buttonTextColor,
