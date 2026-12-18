@@ -708,23 +708,35 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
     const source = settings.breakdowns[sourceIndex];
     if (!source) return;
     const id = crypto.randomUUID();
-    const buttonPosition = source.buttonPosition ?? "after_content";
-    const buttonBlock = createStepButton(`default-button-${id}`, source.buttonText || "Continuar");
-    const canvasBlocks = buttonPosition === "before_content" ? [buttonBlock] : [];
-    const canvasBottomBlocks = buttonPosition === "after_content" ? [buttonBlock] : [];
+    const textIds = new Map<string, string>();
+    const imageIds = new Map<string, string>();
+    const columnIds = new Map<string, string>();
+    const extraTexts = source.extraTexts?.map((item) => {
+      const nextId = crypto.randomUUID();
+      textIds.set(item.id, nextId);
+      return { ...structuredClone(item), id: nextId };
+    });
+    const extraImages = source.extraImages?.map((item) => {
+      const nextId = crypto.randomUUID();
+      imageIds.set(item.id, nextId);
+      return { ...item, id: nextId };
+    });
+    const columnBlocks = source.columnBlocks?.map((block) => {
+      const nextId = crypto.randomUUID();
+      columnIds.set(block.id, nextId);
+      return { ...structuredClone(block), id: nextId, items: block.items.map((item) => ({ ...item, id: crypto.randomUUID() })) };
+    });
+    const canvasBlocks = cloneCanvasBlocks(blocksByStep[`breakdown:${breakdownId}`] ?? source.canvasBlocks ?? []).map((block) => block.id.startsWith("default-button-") ? { ...block, id: `default-button-${id}` } : block);
+    const canvasBottomBlocks = cloneCanvasBlocks(bottomBlocksByStep[`breakdown:${breakdownId}`] ?? source.canvasBottomBlocks ?? []).map((block) => block.id.startsWith("default-button-") ? { ...block, id: `default-button-${id}` } : block);
     const duplicate: QuizBreakdownScreen = {
       ...structuredClone(source),
       id,
-      title: "",
-      titleHtml: undefined,
-      description: "",
-      descriptionHtml: undefined,
-      imageUrl: null,
-      extraTexts: [],
-      extraImages: [],
-      columnBlocks: [],
-      contentOrder: [],
-      showLoadingIndicator: false,
+      title: `${source.title || "Breaking Down"} (cópia)`,
+      titleHtml: source.titleHtml ? `${source.titleHtml} (cópia)` : undefined,
+      ...(extraTexts ? { extraTexts } : {}),
+      ...(extraImages ? { extraImages } : {}),
+      ...(columnBlocks ? { columnBlocks } : {}),
+      ...(source.contentOrder ? { contentOrder: remapContentOrder(source.contentOrder, { text: textIds, "extra-image": imageIds, columns: columnIds }) } : {}),
       ...(source.flowPosition ? { flowPosition: { x: source.flowPosition.x + 32, y: source.flowPosition.y + 32 } } : {}),
       canvasBlocks,
       canvasBottomBlocks,
@@ -1030,11 +1042,6 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
             {activeBreakdown && selected && <button type="button" onClick={() => setSelectedId(null)} className="mb-4 w-full rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-100">Voltar às configurações do Breaking Down</button>}
             {activeBreakdown && !selected ? <section className="space-y-4">
               <div className="flex items-center justify-between"><div><h2 className="text-sm font-bold">Editar Breaking Down</h2><p className="mt-1 text-xs text-slate-500">A tela aparecerá no fluxo do quiz.</p></div><button type="button" onClick={removeActiveBreakdown} aria-label="Excluir tela Breaking Down" className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button></div>
-              <div><RichTextEditor label="Título do Breaking Down" value={activeBreakdown.titleHtml ?? activeBreakdown.title} placeholder="Título" onChange={(html, text) => updateActiveBreakdown({ title: text, titleHtml: html })} /><button type="button" onClick={() => updateActiveBreakdown({ title: "", titleHtml: "" })} className="mt-2 text-xs font-medium text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-rose-700">Apagar título</button></div>
-              <RichTextEditor label="Texto do Breaking Down" value={activeBreakdown.descriptionHtml ?? activeBreakdown.description} placeholder="Texto" minHeight="min-h-24" onChange={(html, text) => updateActiveBreakdown({ description: text, descriptionHtml: html })} />
-              <ImageUploadField quizId={initialQuiz.id} label="Imagem do Breaking Down" value={activeBreakdown.imageUrl} onChange={(imageUrl) => updateActiveBreakdown({ imageUrl })} />
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3"><input type="checkbox" checked={activeBreakdown.showLoadingIndicator ?? false} onChange={(event) => updateActiveBreakdown({ showLoadingIndicator: event.target.checked })} className="mt-0.5 h-4 w-4 accent-violet-600" /><span><span className="block text-xs font-medium text-slate-700">Mostrar carregamento antes das informações</span><span className="mt-1 block text-[11px] leading-4 text-slate-500">O conteúdo aparece quando o carregamento terminar.</span></span></label>
-              {activeBreakdown.showLoadingIndicator && <div className="space-y-3 rounded-xl border border-slate-200 p-3"><label className="block text-xs font-semibold text-slate-700">Estilo do carregamento<select value={activeBreakdown.loadingIndicatorStyle ?? "linear"} onChange={(event) => updateActiveBreakdown({ loadingIndicatorStyle: event.target.value as "linear" | "circular" })} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal"><option value="linear">Barras e barra linear</option><option value="circular">Barra circular</option></select></label><label className="block text-xs font-semibold text-slate-700">Duração do carregamento (segundos)<input type="number" min={1} max={120} step={1} value={activeBreakdown.loadingDurationSeconds ?? 5} onChange={(event) => updateActiveBreakdown({ loadingDurationSeconds: Math.min(120, Math.max(1, Number(event.target.value) || 1)) })} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal" /></label><label className="flex cursor-pointer items-start gap-2.5 text-xs text-slate-700"><input type="checkbox" checked={activeBreakdown.showProgressBar ?? true} onChange={(event) => updateActiveBreakdown({ showProgressBar: event.target.checked })} className="mt-0.5 h-4 w-4 accent-violet-600" /><span>Manter indicador visível após 100%</span></label></div>}
               <label className="block text-xs font-semibold text-slate-700">Texto do botão<input value={activeBreakdown.buttonText} onChange={(event) => updateActiveBreakdown({ buttonText: event.target.value })} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal" /></label>
               <label className="block text-xs font-semibold text-slate-700">Posição do botão<select value={activeBreakdown.buttonPosition ?? "after_content"} onChange={(event) => updateActiveBreakdown({ buttonPosition: event.target.value as "before_content" | "after_content" })} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal"><option value="before_content">Antes do conteúdo</option><option value="after_content">Depois do conteúdo</option></select></label>
               <label className="block text-xs font-semibold text-slate-700">Posição no quiz<select value={activeBreakdown.afterQuestionId ?? ""} onChange={(event) => updateActiveBreakdown({ afterQuestionId: event.target.value || null })} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal"><option value="">Antes da primeira pergunta</option>{questions.map((question, index) => <option key={question.id} value={question.id}>Após pergunta {index + 1}: {question.title || "Sem título"}</option>)}</select></label>
