@@ -32,6 +32,7 @@ import { ThemeCustomizer } from "./ThemeCustomizer";
 import { Button } from "@/components/ui/Button";
 import { wouldCreateFlowCycle } from "@/lib/quiz/flow";
 import { RichTextEditor } from "./RichTextEditor";
+import { AnswerVariableConfig } from "./AnswerVariableConfig";
 import { getBreakdownContentOrder, getQuestionContentOrder } from "@/lib/quiz/breakdown";
 import { getEndingContentOrder, getWelcomeContentOrder } from "@/lib/quiz/contentColumns";
 import {
@@ -1643,12 +1644,24 @@ function QuestionProperties({
   }
 
   function removeOption(optId: string) {
-    onChange((prev) => ({
-      ...prev,
-      options: prev.options
-        .filter((o) => o.id !== optId)
-        .map((o, idx) => ({ ...o, position: idx })),
-    }));
+    onChange((prev) => {
+      let nextOutputs = prev.appearance_config.answerVariableOutputs;
+      if (nextOutputs && optId in nextOutputs) {
+        const copy = { ...nextOutputs };
+        delete copy[optId];
+        nextOutputs = Object.keys(copy).length > 0 ? copy : undefined;
+      }
+      return {
+        ...prev,
+        appearance_config: {
+          ...prev.appearance_config,
+          answerVariableOutputs: nextOutputs,
+        },
+        options: prev.options
+          .filter((o) => o.id !== optId)
+          .map((o, idx) => ({ ...o, position: idx })),
+      };
+    });
   }
 
   return (
@@ -1705,34 +1718,7 @@ function QuestionProperties({
         }))}
       />
 
-      <div className="rounded-xl border border-violet-200 bg-violet-50/50 p-3">
-        <label className="block text-xs font-medium text-slate-700 mb-1">
-          Variável desta resposta (opcional)
-        </label>
-        <input
-          type="text"
-          value={question.appearance_config.answerVariable ?? ""}
-          onChange={(event) => {
-            const variable = event.target.value
-              .trim()
-              .toLowerCase()
-              .replace(/[^a-z0-9_]/g, "")
-              .replace(/^[^a-z]+/, "");
-            onChange((prev) => ({
-              ...prev,
-              appearance_config: {
-                ...prev.appearance_config,
-                answerVariable: variable || undefined,
-              },
-            }));
-          }}
-          placeholder="ex.: elo"
-          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
-        />
-        <p className="mt-1.5 text-[10px] leading-4 text-slate-500">
-          Use letras, números e _. Depois insira <code>{"{{elo}}"}</code> em perguntas, descrições, explicações ou no resultado final.
-        </p>
-      </div>
+      <AnswerVariableConfig question={question} onChange={onChange} />
 
       <label className="flex items-center justify-between rounded-xl border border-slate-200 p-3 cursor-pointer">
         <span className="text-xs font-medium text-slate-800">

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getQuizWithQuestions } from "@/lib/quiz/queries";
 import { generateUniqueSlug } from "@/lib/utils/slug";
+import { remapAnswerVariableOutputs } from "@/lib/quiz/answerVariables";
 
 export async function POST(
   _request: Request,
@@ -53,6 +54,20 @@ export async function POST(
   }
 
   for (const q of source.questions) {
+    const optionIdMap = new Map<string, string>();
+    const clonedOptionIds = q.options.map((opt) => {
+      const nextId = crypto.randomUUID();
+      optionIdMap.set(opt.id, nextId);
+      return nextId;
+    });
+    const remappedOutputs = remapAnswerVariableOutputs(
+      q.appearance_config?.answerVariableOutputs,
+      optionIdMap
+    );
+    const nextAppearanceConfig = remappedOutputs
+      ? { ...q.appearance_config, answerVariableOutputs: remappedOutputs }
+      : q.appearance_config;
+
     const { data: clonedQuestion, error: qErr } = await admin
       .from("quiz_questions")
       .insert({
@@ -64,7 +79,7 @@ export async function POST(
         required: q.required,
         media_url: q.media_url,
         validation_config: q.validation_config,
-        appearance_config: q.appearance_config,
+        appearance_config: nextAppearanceConfig,
         behavior_config: q.behavior_config,
       })
       .select("id")
@@ -79,7 +94,8 @@ export async function POST(
     }
 
     if (q.options.length > 0) {
-      const clonedOptions = q.options.map((opt) => ({
+      const clonedOptions = q.options.map((opt, idx) => ({
+        id: clonedOptionIds[idx],
         question_id: clonedQuestion.id,
         position: opt.position,
         label: opt.label,

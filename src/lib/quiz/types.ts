@@ -267,6 +267,10 @@ export interface QuestionAppearanceConfig {
   flowDetached?: boolean;
   /** Chave usada para referenciar a resposta em textos com {{variavel}}. */
   answerVariable?: string;
+  /** Ativa textos de saída personalizados por alternativa ao chamar {{variavel}}. */
+  answerVariableCustomOutputsEnabled?: boolean;
+  /** Mapa option.id -> texto exibido apenas quando {{variavel}} for chamada. */
+  answerVariableOutputs?: Record<string, string>;
   canvasBlocks?: QuizCanvasBlock[];
   questionBottomBlocks?: QuizCanvasBlock[];
 }

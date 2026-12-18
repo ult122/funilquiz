@@ -34,6 +34,7 @@ import { EditorCanvas } from "./EditorCanvas";
 import { PropertiesPanel } from "./PropertiesPanel";
 import { QuizFlowCanvas } from "./QuizFlowCanvas";
 import { CollaboratorsDialog } from "./CollaboratorsDialog";
+import { remapAnswerVariableOutputs } from "@/lib/quiz/answerVariables";
 
 interface EditorSnapshot {
   title: string;
@@ -377,15 +378,31 @@ export function QuizEditor({
     const source = present.questions.find((q) => q.id === id);
     if (!source) return;
     const newId = crypto.randomUUID();
+    const optionIdMap = new Map<string, string>();
+    const clonedOptions = source.options.map((o) => {
+      const nextOptionId = crypto.randomUUID();
+      optionIdMap.set(o.id, nextOptionId);
+      return {
+        ...o,
+        id: nextOptionId,
+        question_id: newId,
+      };
+    });
+    const remappedOutputs = remapAnswerVariableOutputs(
+      source.appearance_config.answerVariableOutputs,
+      optionIdMap
+    );
     const cloned: QuizQuestion = {
       ...source,
       id: newId,
       title: `${source.title} (Cópia)`,
-      options: source.options.map((o) => ({
-        ...o,
-        id: crypto.randomUUID(),
-        question_id: newId,
-      })),
+      appearance_config: {
+        ...source.appearance_config,
+        ...(remappedOutputs
+          ? { answerVariableOutputs: remappedOutputs }
+          : {}),
+      },
+      options: clonedOptions,
     };
     const idx = present.questions.findIndex((q) => q.id === id);
     commitChange((curr) => {
