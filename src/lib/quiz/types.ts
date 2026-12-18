@@ -79,7 +79,7 @@ export interface WelcomeScreenConfig {
 
 export interface QuizCanvasBlock {
   id: string;
-  type: "title" | "text" | "image" | "video" | "audio" | "button" | "table" | "columns" | "divider" | "alert" | "arguments" | "testimonial" | "faq" | "loading" | "offer" | "contact" | "logo" | "guarantee" | "countdown";
+  type: "title" | "text" | "image" | "video" | "audio" | "button" | "table" | "columns" | "divider" | "alert" | "arguments" | "benefits" | "testimonial" | "faq" | "loading" | "offer" | "contact" | "logo" | "guarantee" | "countdown";
   content: string;
   contentHtml?: string;
   imageUrl?: string;
@@ -101,6 +101,11 @@ export interface QuizCanvasBlock {
   dividerSpacing?: number;
   offerPrice?: string;
   offerPreviousPrice?: string;
+  offerMode?: "cash" | "installments" | "both";
+  offerInstallmentCount?: number;
+  offerInstallmentPrice?: string;
+  benefitIcon?: "check" | "star" | "arrow" | "heart" | "shield";
+  benefitColor?: string;
   contactChannel?: "whatsapp" | "phone" | "email" | "link";
   contactValue?: string;
   guaranteeDays?: number;

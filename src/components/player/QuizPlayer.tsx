@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, ArrowRight, BadgeCheck, CircleAlert, CircleCheck, CircleDollarSign, ContactRound, ExternalLink, Flag, Info, Lightbulb, RotateCcw, Play, ShieldAlert, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, CircleAlert, CircleCheck, CircleDollarSign, ContactRound, ExternalLink, Flag, Heart, Info, Lightbulb, RotateCcw, Play, ShieldAlert, ShieldCheck, Star, TriangleAlert } from "lucide-react";
 import type {
   PublishedQuizSnapshot,
   QuizBreakdownScreen,
@@ -108,7 +108,7 @@ function CanvasTableBlock({ block, theme, answerVariables }: { block: QuizCanvas
 }
 
 function CanvasMarketingBlock({ block, theme, answerVariables }: { block: QuizCanvasBlock; theme: QuizThemeConfig; answerVariables: Record<string, string> }) {
-  if (block.type === "offer") return <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center"><p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Oferta especial</p><p className="mt-2 text-lg font-semibold text-slate-800">{interpolateAnswerVariables(block.content, answerVariables)}</p><div className="mt-3 flex flex-wrap items-baseline justify-center gap-3"><span className="text-3xl font-bold text-emerald-800">{interpolateAnswerVariables(block.offerPrice ?? "", answerVariables)}</span>{block.offerPreviousPrice && <span className="text-sm text-slate-500 line-through">{interpolateAnswerVariables(block.offerPreviousPrice, answerVariables)}</span>}</div></section>;
+  if (block.type === "offer") return <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center"><p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Oferta especial</p><p className="mt-2 text-lg font-semibold text-slate-800">{interpolateAnswerVariables(block.content, answerVariables)}</p>{(block.offerMode ?? "cash") !== "installments" && <div className="mt-3 flex flex-wrap items-baseline justify-center gap-3"><span className="text-3xl font-bold text-emerald-800">{interpolateAnswerVariables(block.offerPrice ?? "", answerVariables)}</span>{block.offerPreviousPrice && <span className="text-sm text-slate-500 line-through">{interpolateAnswerVariables(block.offerPreviousPrice, answerVariables)}</span>}</div>}{(block.offerMode === "installments" || block.offerMode === "both") && <p className="mt-3 text-xl font-bold text-emerald-800">{block.offerInstallmentCount ?? 12}x de {interpolateAnswerVariables(block.offerInstallmentPrice ?? "", answerVariables)}</p>}</section>;
   if (block.type === "contact") {
     const value = block.contactValue?.trim() ?? "";
     const digits = value.replace(/\D/g, "");
@@ -120,6 +120,13 @@ function CanvasMarketingBlock({ block, theme, answerVariables }: { block: QuizCa
   }
   if (block.type === "logo") return <div className="flex flex-col items-center gap-2">{block.imageUrl ? <QuizMedia url={block.imageUrl} alt={block.content || "Selo ou logotipo"} className="max-h-24 max-w-full object-contain" /> : null}{block.content && <p className="text-xs text-slate-500">{interpolateAnswerVariables(block.content, answerVariables)}</p>}</div>;
   return <section className="flex items-center gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-left"><BadgeCheck className="h-10 w-10 shrink-0 text-amber-600" /><div><p className="font-bold text-slate-800">{interpolateAnswerVariables(block.content, answerVariables)}</p><p className="mt-1 text-sm text-slate-600">{block.guaranteeDays ?? 7} dias de garantia</p></div></section>;
+}
+
+const PLAYER_BENEFIT_ICONS = { check: CircleCheck, star: Star, arrow: ArrowRight, heart: Heart, shield: ShieldCheck } as const;
+
+function CanvasBenefitsBlock({ block, theme, answerVariables }: { block: QuizCanvasBlock; theme: QuizThemeConfig; answerVariables: Record<string, string> }) {
+  const Icon = PLAYER_BENEFIT_ICONS[block.benefitIcon ?? "check"];
+  return <ul className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 text-left">{block.content.split("\n").filter(Boolean).map((item, index) => <li key={index} className="flex items-center gap-3 text-sm text-slate-700"><Icon className="h-5 w-5 shrink-0" style={{ color: block.benefitColor ?? theme.buttonColor }} aria-hidden="true" />{interpolateAnswerVariables(item, answerVariables)}</li>)}</ul>;
 }
 
 function CanvasCountdownBlock({ block }: { block: QuizCanvasBlock }) {
@@ -1150,6 +1157,7 @@ export function QuizPlayer({
                         if (block.type === "testimonial") return <blockquote key={block.id} className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700"><CanvasRichContent block={block} answerVariables={answerVariables} /></blockquote>;
                         if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}>{block.contentHtml ? <CanvasRichContent block={block} answerVariables={answerVariables} /> : <><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></>}</div>;
                         if (block.type === "offer" || block.type === "contact" || block.type === "logo" || block.type === "guarantee") return <CanvasMarketingBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
+                        if (block.type === "benefits") return <CanvasBenefitsBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                         if (block.type === "countdown") return <CanvasCountdownBlock key={block.id} block={block} />;
                         return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                       }) : getWelcomeContentOrder(settings.welcome).map((key) => {
@@ -1303,6 +1311,7 @@ export function QuizPlayer({
                       if (block.type === "testimonial") return <blockquote key={block.id} className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700"><CanvasRichContent block={block} answerVariables={answerVariables} /></blockquote>;
                       if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}>{block.contentHtml ? <CanvasRichContent block={block} answerVariables={answerVariables} /> : <><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></>}</div>;
                       if (block.type === "offer" || block.type === "contact" || block.type === "logo" || block.type === "guarantee") return <CanvasMarketingBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
+                      if (block.type === "benefits") return <CanvasBenefitsBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                       if (block.type === "countdown") return <CanvasCountdownBlock key={block.id} block={block} />;
                       return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                     })}
@@ -1368,6 +1377,7 @@ export function QuizPlayer({
                       if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}>{block.contentHtml ? <CanvasRichContent block={block} answerVariables={answerVariables} /> : <><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></>}</div>;
                       if (block.type === "columns") return <CanvasColumns key={block.id} layout={block.columnsLayout} mutedTextColor={theme.mutedTextColor} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} />;
                       if (block.type === "offer" || block.type === "contact" || block.type === "logo" || block.type === "guarantee") return <CanvasMarketingBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
+                      if (block.type === "benefits") return <CanvasBenefitsBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                       if (block.type === "countdown") return <CanvasCountdownBlock key={block.id} block={block} />;
                       return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                     })}
@@ -1412,6 +1422,7 @@ export function QuizPlayer({
                     if (block.type === "testimonial") return <blockquote key={block.id} className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700"><CanvasRichContent block={block} answerVariables={answerVariables} /></blockquote>;
                     if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}>{block.contentHtml ? <CanvasRichContent block={block} answerVariables={answerVariables} /> : <><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></>}</div>;
                     if (block.type === "offer" || block.type === "contact" || block.type === "logo" || block.type === "guarantee") return <CanvasMarketingBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
+                    if (block.type === "benefits") return <CanvasBenefitsBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                     if (block.type === "countdown") return <CanvasCountdownBlock key={block.id} block={block} />;
                     return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                   })}
@@ -1446,6 +1457,7 @@ export function QuizPlayer({
                     if (block.type === "testimonial") return <blockquote key={block.id} className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700"><CanvasRichContent block={block} answerVariables={answerVariables} /></blockquote>;
                     if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}>{block.contentHtml ? <CanvasRichContent block={block} answerVariables={answerVariables} /> : <><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></>}</div>;
                     if (block.type === "offer" || block.type === "contact" || block.type === "logo" || block.type === "guarantee") return <CanvasMarketingBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
+                    if (block.type === "benefits") return <CanvasBenefitsBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                     if (block.type === "countdown") return <CanvasCountdownBlock key={block.id} block={block} />;
                     return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                   })}
