@@ -163,7 +163,7 @@ function TimedCanvasLoadingBlock({ block, color, onComplete }: { block: QuizCanv
     return () => window.clearInterval(interval);
   }, [block.id, duration, onComplete]);
   if (progress >= 100 && block.hideAfterLoading) return null;
-  return <BreakdownLoadingIndicator color={color} progress={progress} style={block.loadingIndicatorStyle} />;
+  return <BreakdownLoadingIndicator color={block.loadingColor ?? color} progress={progress} style={block.loadingIndicatorStyle} width={block.loadingWidth} barHeight={block.loadingBarHeight} trackColor={block.loadingTrackColor} showGraphic={block.loadingShowGraphic} percentagePosition={block.loadingPercentagePosition} showLabel={block.loadingShowLabel} message={block.content} />;
 }
 
 function findPendingCanvasLoading(blocks: QuizCanvasBlock[], completed: Set<string>) {

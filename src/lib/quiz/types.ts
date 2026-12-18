@@ -96,8 +96,15 @@ export interface QuizCanvasBlock {
   alertBackgroundColor?: string;
   alertIconColor?: string;
   loadingDurationSeconds?: number;
-  loadingIndicatorStyle?: "linear" | "circular";
+  loadingIndicatorStyle?: "linear" | "circular" | "segmented" | "dots";
   hideAfterLoading?: boolean;
+  loadingWidth?: number;
+  loadingBarHeight?: number;
+  loadingColor?: string;
+  loadingTrackColor?: string;
+  loadingShowGraphic?: boolean;
+  loadingPercentagePosition?: "above" | "below" | "inside" | "left" | "right" | "hidden";
+  loadingShowLabel?: boolean;
   dividerSpacing?: number;
   offerPrice?: string;
   offerPreviousPrice?: string;
