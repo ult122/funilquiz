@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, ExternalLink, Flag, Info, Lightbulb, RotateCcw, Play, ShieldAlert, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, CircleAlert, CircleCheck, CircleDollarSign, ContactRound, ExternalLink, Flag, Info, Lightbulb, RotateCcw, Play, ShieldAlert, TriangleAlert } from "lucide-react";
 import type {
   PublishedQuizSnapshot,
   QuizBreakdownScreen,
@@ -105,6 +105,33 @@ function CanvasTableBlock({ block, theme, answerVariables }: { block: QuizCanvas
     ? <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(html, answerVariables)) }} />
     : interpolateAnswerVariables(text, answerVariables);
   return <div className="overflow-x-auto rounded-xl"><table className="w-full border-collapse text-left text-sm"><thead><tr>{(block.tableHeaders ?? []).map((text, index) => <th key={index} className="border px-3 py-2 font-semibold" style={{ borderColor: theme.borderColor, backgroundColor: theme.backgroundColor }}>{cell(text, block.tableHeadersHtml?.[index])}</th>)}</tr></thead><tbody>{(block.tableRows ?? []).map((row, rowIndex) => <tr key={rowIndex}>{row.map((text, columnIndex) => <td key={columnIndex} className="border px-3 py-2" style={{ borderColor: theme.borderColor }}>{cell(text, block.tableRowsHtml?.[rowIndex]?.[columnIndex])}</td>)}</tr>)}</tbody></table></div>;
+}
+
+function CanvasMarketingBlock({ block, theme, answerVariables }: { block: QuizCanvasBlock; theme: QuizThemeConfig; answerVariables: Record<string, string> }) {
+  if (block.type === "offer") return <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center"><p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Oferta especial</p><p className="mt-2 text-lg font-semibold text-slate-800">{interpolateAnswerVariables(block.content, answerVariables)}</p><div className="mt-3 flex flex-wrap items-baseline justify-center gap-3"><span className="text-3xl font-bold text-emerald-800">{interpolateAnswerVariables(block.offerPrice ?? "", answerVariables)}</span>{block.offerPreviousPrice && <span className="text-sm text-slate-500 line-through">{interpolateAnswerVariables(block.offerPreviousPrice, answerVariables)}</span>}</div></section>;
+  if (block.type === "contact") {
+    const value = block.contactValue?.trim() ?? "";
+    const digits = value.replace(/\D/g, "");
+    const href = block.contactChannel === "whatsapp" ? (digits ? `https://wa.me/${digits}` : null)
+      : block.contactChannel === "phone" ? (digits ? `tel:${digits}` : null)
+        : block.contactChannel === "email" ? (value ? `mailto:${value}` : null)
+          : sanitizeExternalUrl(value);
+    return <section className="rounded-2xl border border-slate-200 bg-white p-5 text-center"><ContactRound className="mx-auto h-6 w-6" style={{ color: theme.buttonColor }} /><p className="mt-2 font-semibold text-slate-800">{interpolateAnswerVariables(block.content, answerVariables)}</p>{href ? <a href={href} target={block.contactChannel === "link" || block.contactChannel === "whatsapp" ? "_blank" : undefined} rel="noreferrer" className="mt-3 inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold text-white" style={{ backgroundColor: theme.buttonColor }}>{block.contactChannel === "whatsapp" ? "Chamar no WhatsApp" : block.contactChannel === "email" ? "Enviar e-mail" : block.contactChannel === "phone" ? "Ligar agora" : "Acessar contato"}</a> : <p className="mt-2 text-xs text-slate-500">Configure o canal de contato no editor.</p>}</section>;
+  }
+  if (block.type === "logo") return <div className="flex flex-col items-center gap-2">{block.imageUrl ? <QuizMedia url={block.imageUrl} alt={block.content || "Selo ou logotipo"} className="max-h-24 max-w-full object-contain" /> : null}{block.content && <p className="text-xs text-slate-500">{interpolateAnswerVariables(block.content, answerVariables)}</p>}</div>;
+  return <section className="flex items-center gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-left"><BadgeCheck className="h-10 w-10 shrink-0 text-amber-600" /><div><p className="font-bold text-slate-800">{interpolateAnswerVariables(block.content, answerVariables)}</p><p className="mt-1 text-sm text-slate-600">{block.guaranteeDays ?? 7} dias de garantia</p></div></section>;
+}
+
+function CanvasCountdownBlock({ block }: { block: QuizCanvasBlock }) {
+  const [remaining, setRemaining] = React.useState(() => Math.max(0, block.countdownSeconds ?? 600));
+  React.useEffect(() => {
+    if (remaining <= 0) return;
+    const interval = window.setInterval(() => setRemaining((current) => Math.max(0, current - 1)), 1000);
+    return () => window.clearInterval(interval);
+  }, [remaining > 0]);
+  const minutes = String(Math.floor(remaining / 60)).padStart(2, "0");
+  const seconds = String(remaining % 60).padStart(2, "0");
+  return <section className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-center"><p className="text-sm font-semibold text-slate-700">{block.content}</p><p className="mt-2 font-mono text-3xl font-bold tabular-nums text-rose-700" role="timer">{minutes}:{seconds}</p></section>;
 }
 
 function TimedCanvasLoadingBlock({ block, color, onComplete }: { block: QuizCanvasBlock; color: string; onComplete: (id: string) => void }) {
@@ -1117,11 +1144,13 @@ export function QuizPlayer({
                         if (block.type === "button") {
                           return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={handleStartQuiz} />;
                         }
-                        if (block.type === "divider") return <hr key={block.id} className="border-slate-200" />;
+                        if (block.type === "divider") return <hr key={block.id} className="border-slate-200" style={{ marginBlock: `${block.dividerSpacing ?? 24}px` }} />;
                         if (block.type === "alert") return <CanvasAlertBlock key={block.id} block={block} answerVariables={answerVariables} />;
                         if (block.type === "arguments") return <CanvasArguments key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                         if (block.type === "testimonial") return <blockquote key={block.id} className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700"><CanvasRichContent block={block} answerVariables={answerVariables} /></blockquote>;
                         if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}>{block.contentHtml ? <CanvasRichContent block={block} answerVariables={answerVariables} /> : <><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></>}</div>;
+                        if (block.type === "offer" || block.type === "contact" || block.type === "logo" || block.type === "guarantee") return <CanvasMarketingBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
+                        if (block.type === "countdown") return <CanvasCountdownBlock key={block.id} block={block} />;
                         return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                       }) : getWelcomeContentOrder(settings.welcome).map((key) => {
                         if (key === "image") return settings.welcome.imageUrl ? <QuizMedia key={key} url={settings.welcome.imageUrl} alt={settings.welcome.title} className="mx-auto max-h-56 rounded-xl object-cover" autoPlay /> : null;
@@ -1268,11 +1297,13 @@ export function QuizPlayer({
                       if (block.type === "button") {
                         return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={handleContinueBreakdown} />;
                       }
-                      if (block.type === "divider") return <hr key={block.id} className="border-slate-200" />;
+                      if (block.type === "divider") return <hr key={block.id} className="border-slate-200" style={{ marginBlock: `${block.dividerSpacing ?? 24}px` }} />;
                       if (block.type === "alert") return <CanvasAlertBlock key={block.id} block={block} answerVariables={answerVariables} />;
                       if (block.type === "arguments") return <CanvasArguments key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                       if (block.type === "testimonial") return <blockquote key={block.id} className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700"><CanvasRichContent block={block} answerVariables={answerVariables} /></blockquote>;
                       if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}>{block.contentHtml ? <CanvasRichContent block={block} answerVariables={answerVariables} /> : <><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></>}</div>;
+                      if (block.type === "offer" || block.type === "contact" || block.type === "logo" || block.type === "guarantee") return <CanvasMarketingBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
+                      if (block.type === "countdown") return <CanvasCountdownBlock key={block.id} block={block} />;
                       return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                     })}
                     {(breakdownPendingLoadingIndex >= 0 ? [] : getBreakdownContentOrder(currentBreakdown)).map((key) => {
@@ -1330,12 +1361,14 @@ export function QuizPlayer({
                       if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
                       if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
                       if (block.type === "button") return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={handleContinueBreakdown} />;
-                      if (block.type === "divider") return <hr key={block.id} className="border-slate-200" />;
+                      if (block.type === "divider") return <hr key={block.id} className="border-slate-200" style={{ marginBlock: `${block.dividerSpacing ?? 24}px` }} />;
                       if (block.type === "alert") return <CanvasAlertBlock key={block.id} block={block} answerVariables={answerVariables} />;
                       if (block.type === "arguments") return <CanvasArguments key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                       if (block.type === "testimonial") return <blockquote key={block.id} className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700"><CanvasRichContent block={block} answerVariables={answerVariables} /></blockquote>;
                       if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}>{block.contentHtml ? <CanvasRichContent block={block} answerVariables={answerVariables} /> : <><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></>}</div>;
                       if (block.type === "columns") return <CanvasColumns key={block.id} layout={block.columnsLayout} mutedTextColor={theme.mutedTextColor} transformText={(text) => interpolateAnswerVariables(text, answerVariables)} />;
+                      if (block.type === "offer" || block.type === "contact" || block.type === "logo" || block.type === "guarantee") return <CanvasMarketingBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
+                      if (block.type === "countdown") return <CanvasCountdownBlock key={block.id} block={block} />;
                       return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                     })}
                       </motion.div>
@@ -1373,11 +1406,13 @@ export function QuizPlayer({
                     if (block.type === "button") {
                       return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={() => void handleNextClick()} />;
                     }
-                    if (block.type === "divider") return <hr key={block.id} className="border-slate-200" />;
+                    if (block.type === "divider") return <hr key={block.id} className="border-slate-200" style={{ marginBlock: `${block.dividerSpacing ?? 24}px` }} />;
                     if (block.type === "alert") return <CanvasAlertBlock key={block.id} block={block} answerVariables={answerVariables} />;
                     if (block.type === "arguments") return <CanvasArguments key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                     if (block.type === "testimonial") return <blockquote key={block.id} className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700"><CanvasRichContent block={block} answerVariables={answerVariables} /></blockquote>;
                     if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}>{block.contentHtml ? <CanvasRichContent block={block} answerVariables={answerVariables} /> : <><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></>}</div>;
+                    if (block.type === "offer" || block.type === "contact" || block.type === "logo" || block.type === "guarantee") return <CanvasMarketingBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
+                    if (block.type === "countdown") return <CanvasCountdownBlock key={block.id} block={block} />;
                     return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                   })}
                     {questionPendingLoadingIndex < 0 && !([...currentQuestion.appearance_config.canvasBlocks ?? [], ...currentQuestion.appearance_config.questionBottomBlocks ?? []].some((block) => block.type === "button")) && currentQuestion.appearance_config.buttonPosition === "before_question" && <div className="flex justify-end"><button type="button" disabled={completing} onClick={() => void handleNextClick()} className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold shadow-sm transition-transform active:scale-98 disabled:opacity-60 cursor-pointer ${currentQuestion.appearance_config.buttonWidth === "full" ? "w-full" : currentQuestion.appearance_config.buttonWidth === "wide" ? "w-3/4" : "w-fit"} ${currentQuestion.appearance_config.buttonSize === "small" ? "min-h-9 px-4 py-2 text-xs" : currentQuestion.appearance_config.buttonSize === "large" ? "min-h-14 px-7 py-4 text-base" : "min-h-12 px-6 py-3 text-sm"}`} style={{ backgroundColor: currentQuestion.appearance_config.buttonColor ?? theme.buttonColor, color: currentQuestion.appearance_config.buttonTextColor ?? theme.buttonTextColor, borderRadius: btnRadius }}>{completing ? "Finalizando..." : currentQuestion.appearance_config.buttonText || "Continuar"}<ArrowRight className="h-4 w-4" /></button></div>}
@@ -1405,11 +1440,13 @@ export function QuizPlayer({
                     if (block.type === "button") {
                       return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={() => void handleNextClick()} />;
                     }
-                    if (block.type === "divider") return <hr key={block.id} className="border-slate-200" />;
+                    if (block.type === "divider") return <hr key={block.id} className="border-slate-200" style={{ marginBlock: `${block.dividerSpacing ?? 24}px` }} />;
                     if (block.type === "alert") return <CanvasAlertBlock key={block.id} block={block} answerVariables={answerVariables} />;
                     if (block.type === "arguments") return <CanvasArguments key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                     if (block.type === "testimonial") return <blockquote key={block.id} className="rounded-2xl bg-slate-50 p-5 text-left text-sm italic text-slate-700"><CanvasRichContent block={block} answerVariables={answerVariables} /></blockquote>;
                     if (block.type === "faq") return <div key={block.id} className="rounded-xl border p-4 text-left text-sm" style={{ borderColor: theme.borderColor }}>{block.contentHtml ? <CanvasRichContent block={block} answerVariables={answerVariables} /> : <><p className="font-semibold">{interpolateAnswerVariables(block.content.split("\n")[0], answerVariables)}</p><p className="mt-2" style={{ color: theme.mutedTextColor }}>{interpolateAnswerVariables(block.content.split("\n").slice(1).join(" "), answerVariables)}</p></>}</div>;
+                    if (block.type === "offer" || block.type === "contact" || block.type === "logo" || block.type === "guarantee") return <CanvasMarketingBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
+                    if (block.type === "countdown") return <CanvasCountdownBlock key={block.id} block={block} />;
                     return <CanvasTableBlock key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
                   })}
 
