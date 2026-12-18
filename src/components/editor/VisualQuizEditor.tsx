@@ -177,6 +177,8 @@ function createStepButton(id: string, content: string): QuizCanvasBlock {
 }
 
 function removeBreakdownCopySuffix(value: string) {
+  const plainText = value.replace(/<[^>]*>/g, "").replace(/&nbsp;|&#160;/gi, " ").trim();
+  if (/^breaking\s+down(?:\s*\(\s*c[oó]pia\s*\)|\s+c[oó]pia)?$/i.test(plainText)) return "";
   return value.replace(/\s*(?:\(\s*c[oó]pia\s*\)|c[oó]pia)\s*(?=(?:<\/[^>]+>)*\s*$)/i, "").trimEnd();
 }
 
@@ -275,7 +277,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
       breakdowns: merged.breakdowns.map((screen) => ({
         ...screen,
         title: removeBreakdownCopySuffix(screen.title),
-        titleHtml: screen.titleHtml ? removeBreakdownCopySuffix(screen.titleHtml) : undefined,
+        titleHtml: screen.titleHtml ? removeBreakdownCopySuffix(screen.titleHtml) || undefined : undefined,
       })),
     };
   }, [initialQuiz.settings_config]);
@@ -760,7 +762,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
       ...structuredClone(source),
       id,
       title: removeBreakdownCopySuffix(source.title),
-      titleHtml: source.titleHtml ? removeBreakdownCopySuffix(source.titleHtml) : undefined,
+      titleHtml: source.titleHtml ? removeBreakdownCopySuffix(source.titleHtml) || undefined : undefined,
       ...(extraTexts ? { extraTexts } : {}),
       ...(extraImages ? { extraImages } : {}),
       ...(columnBlocks ? { columnBlocks } : {}),
