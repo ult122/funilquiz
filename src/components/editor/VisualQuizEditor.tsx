@@ -942,11 +942,6 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
             <div aria-label="Elementos do quiz" className="grid max-h-[324px] grid-cols-1 gap-2 overflow-y-auto pr-1">
               {PALETTE.map((item) => <PaletteItem key={item.type} item={item} onAdd={addBlock} />)}
             </div>
-            <section className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <p className="text-xs font-semibold text-slate-800">Sua página</p>
-              <p className="mt-1 text-xs text-slate-500">{activeStep === "welcome" ? "Tela de abertura" : activeBreakdown ? "Tela Breaking Down" : `Quadro ${questions.findIndex((question) => question.id === activeStep) + 1}`}</p>
-              <p className="mt-3 text-xs text-slate-500">{blocks.length} {blocks.length === 1 ? "bloco" : "blocos"} · botão de início incluído</p>
-            </section>
             <section className="mt-6">
               <div className="mb-2 flex items-center justify-between"><h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">Quadros</h2><span className="text-xs text-slate-400">{questions.length + settings.breakdowns.length + 1}</span></div>
               <div className="space-y-1 pr-1" aria-label="Lista de quadros">
@@ -958,6 +953,11 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
               <label className="mt-3 block text-xs font-medium text-slate-600">Tipo de quadro<select value={questionType} onChange={(event) => setQuestionType(event.target.value as QuestionType | "breaking_down")} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-sky-500"><option value="breaking_down">Breaking Down</option>{(["single_choice", "multiple_choice", "image_choice", "image_question", "short_text", "long_text", "name", "email", "phone", "number", "date", "rating"] as QuestionType[]).map((type) => <option key={type} value={type}>{QUESTION_TYPE_META[type].label}</option>)}</select></label>
               <button type="button" onClick={addSelectedFrame} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-black"><Plus className="h-4 w-4" />Novo quadro</button>
               <button type="button" data-quiz-settings-trigger onClick={() => { setSettingsPanelOpen((open) => !open); setSelectedId(null); }} className={`mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border px-3 text-xs font-semibold ${settingsPanelOpen ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}><SlidersHorizontal className="h-4 w-4" />Configuração &amp; comportamento</button>
+            </section>
+            <section className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <p className="text-xs font-semibold text-slate-800">Sua página</p>
+              <p className="mt-1 text-xs text-slate-500">{activeStep === "welcome" ? "Tela de abertura" : activeBreakdown ? "Tela Breaking Down" : `Quadro ${questions.findIndex((question) => question.id === activeStep) + 1}`}</p>
+              <p className="mt-3 text-xs text-slate-500">{blocks.length} {blocks.length === 1 ? "bloco" : "blocos"} · botão de início incluído</p>
             </section>
 
         </aside>
