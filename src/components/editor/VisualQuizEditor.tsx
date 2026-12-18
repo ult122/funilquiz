@@ -917,7 +917,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
       const target = event.target;
       if (target instanceof Element && (target.closest("[data-quiz-settings-panel]") || target.closest("[data-quiz-settings-trigger]"))) return;
       setSettingsPanelOpen(false);
-    }} className="flex min-h-screen flex-col text-slate-900">
+    }} className="flex min-h-screen flex-col text-slate-900 lg:h-dvh lg:min-h-0 lg:overflow-hidden">
       <header className="z-20 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/dashboard" aria-label="Voltar ao painel" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"><ArrowLeft className="h-5 w-5" /></Link>
@@ -936,8 +936,8 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
       </header>
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-      <div className="grid flex-1 grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)_280px]">
-        <aside className="border-b border-slate-200 bg-white p-4 lg:border-b-0 lg:border-r lg:p-5">
+      <div className="grid flex-1 grid-cols-1 lg:min-h-0 lg:overflow-hidden lg:grid-cols-[250px_minmax(0,1fr)_280px]">
+        <aside className="border-b border-slate-200 bg-white p-4 lg:min-h-0 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-5">
           <div className="mb-4"><h1 className="text-sm font-bold">Elementos</h1><p className="mt-1 text-xs leading-5 text-slate-500">Arraste para a página ou selecione para adicionar.</p></div>
             <div aria-label="Elementos do quiz" className="grid max-h-[324px] grid-cols-1 gap-2 overflow-y-auto pr-1">
               {PALETTE.map((item) => <PaletteItem key={item.type} item={item} onAdd={addBlock} />)}
@@ -961,7 +961,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
             </section>
 
         </aside>
-            <section ref={previewScrollRef} onScroll={(event) => updatePreviewViewport(event.currentTarget)} className="min-w-0 overflow-x-auto p-4 overscroll-contain sm:p-7 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:p-8">
+            <section ref={previewScrollRef} onScroll={(event) => updatePreviewViewport(event.currentTarget)} className="min-w-0 overflow-x-auto p-4 overscroll-contain sm:p-7 lg:h-full lg:min-h-0 lg:max-h-full lg:overflow-y-auto lg:p-8">
               <div className="mx-auto mb-3 flex max-w-[520px] items-center justify-between text-xs text-slate-500"><span>Prévia da página</span><span>Mobile · 390 px</span></div>
               <div className="mx-auto max-w-[520px]" style={{ zoom: previewZoom }}>
                 <DropCanvas backgroundColor={theme.surfaceColor} fullBleed={fullBleed}>
@@ -1002,7 +1002,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
                 <div className="mt-3 flex items-center justify-between text-[10px] text-slate-500"><span>{previewMapItems.length} elementos nesta tela</span><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm border border-sky-500 bg-sky-200" />Área visível</span></div>
               </section>}
 
-          <aside className="border-t border-slate-200 bg-white p-4 lg:border-l lg:border-t-0 lg:p-5">
+          <aside className="border-t border-slate-200 bg-white p-4 lg:min-h-0 lg:overflow-y-auto lg:border-l lg:border-t-0 lg:p-5">
             {settingsPanelOpen ? <div data-quiz-settings-panel className="space-y-5">
               <div><h2 className="text-sm font-bold">Configuração &amp; comportamento</h2><p className="mt-1 text-xs text-slate-500">Preferências gerais deste quiz.</p></div>
               <section className="space-y-3 border-b border-slate-200 pb-5">
