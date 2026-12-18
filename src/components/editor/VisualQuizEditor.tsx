@@ -731,7 +731,8 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
     const duplicate: QuizBreakdownScreen = {
       ...structuredClone(source),
       id,
-      title: source.title,
+      title: `${source.title || "Breaking Down"} (cópia)`,
+      titleHtml: undefined,
       ...(extraTexts ? { extraTexts } : {}),
       ...(extraImages ? { extraImages } : {}),
       ...(columnBlocks ? { columnBlocks } : {}),
