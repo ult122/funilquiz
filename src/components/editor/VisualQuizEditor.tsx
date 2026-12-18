@@ -939,7 +939,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
       <div className="grid flex-1 grid-cols-1 lg:min-h-0 lg:overflow-hidden lg:grid-cols-[250px_minmax(0,1fr)_280px]">
         <aside className="border-b border-slate-200 bg-white p-4 lg:min-h-0 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-5">
           <div className="mb-4"><h1 className="text-sm font-bold">Elementos</h1><p className="mt-1 text-xs leading-5 text-slate-500">Arraste para a página ou selecione para adicionar.</p></div>
-            <div aria-label="Elementos do quiz" className="grid grid-cols-1 gap-2 pr-1">
+            <div aria-label="Elementos do quiz" className="grid max-h-[324px] grid-cols-1 gap-2 overflow-y-auto pr-1">
               {PALETTE.map((item) => <PaletteItem key={item.type} item={item} onAdd={addBlock} />)}
             </div>
             <section className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-3">
