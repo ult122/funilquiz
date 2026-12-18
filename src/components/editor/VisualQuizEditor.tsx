@@ -731,8 +731,8 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
     const duplicate: QuizBreakdownScreen = {
       ...structuredClone(source),
       id,
-      title: `${source.title || "Breaking Down"} (cópia)`,
-      titleHtml: source.titleHtml ? `${source.titleHtml} (cópia)` : undefined,
+      title: source.title,
+      titleHtml: source.titleHtml,
       ...(extraTexts ? { extraTexts } : {}),
       ...(extraImages ? { extraImages } : {}),
       ...(columnBlocks ? { columnBlocks } : {}),
@@ -1039,7 +1039,6 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
               <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700"><input type="checkbox" checked={settings.welcome.enabled} onChange={(event) => { setSettings((current) => ({ ...current, welcome: { ...current.welcome, enabled: event.target.checked } })); setSaveState("dirty"); }} className="mt-0.5 h-4 w-4 accent-sky-600" /><span><span className="block font-semibold">Exibir tela inicial antes das perguntas</span><span className="text-slate-500">Desative para começar direto na primeira pergunta.</span></span></label>
               <label className={`flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-700 ${settings.welcome.enabled ? "cursor-pointer" : "cursor-not-allowed opacity-50"}`}><input type="checkbox" checked={settings.welcome.showQuestionCount} disabled={!settings.welcome.enabled} onChange={(event) => { setSettings((current) => ({ ...current, welcome: { ...current.welcome, showQuestionCount: event.target.checked } })); setSaveState("dirty"); }} className="mt-0.5 h-4 w-4 accent-sky-600" /><span>Mostrar quantidade de perguntas</span></label>
             </section>}
-            {activeBreakdown && selected && <button type="button" onClick={() => setSelectedId(null)} className="mb-4 w-full rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-100">Voltar às configurações do Breaking Down</button>}
             {activeBreakdown && !selected ? <section className="space-y-4">
               <div className="flex items-center justify-between"><div><h2 className="text-sm font-bold">Editar Breaking Down</h2><p className="mt-1 text-xs text-slate-500">A tela aparecerá no fluxo do quiz.</p></div><button type="button" onClick={removeActiveBreakdown} aria-label="Excluir tela Breaking Down" className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button></div>
               <label className="block text-xs font-semibold text-slate-700">Texto do botão<input value={activeBreakdown.buttonText} onChange={(event) => updateActiveBreakdown({ buttonText: event.target.value })} className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal" /></label>
