@@ -176,6 +176,10 @@ function createStepButton(id: string, content: string): QuizCanvasBlock {
   return { id, type: "button", content: content || "Continuar", buttonAction: "continue", buttonSize: "medium", buttonEmoji: "" };
 }
 
+function removeBreakdownCopySuffix(value: string) {
+  return value.replace(/\s*(?:\(\s*c[oó]pia\s*\)|c[oó]pia)\s*(?=(?:<\/[^>]+>)*\s*$)/i, "").trimEnd();
+}
+
 function cloneCanvasBlocks(blocks: QuizCanvasBlock[] = []) {
   return blocks.map((block) => ({
     ...structuredClone(block),
@@ -227,7 +231,7 @@ function PaletteItem({ item, onAdd }: { item: (typeof PALETTE)[number]; onAdd: (
   );
 }
 
-function SortableCanvasBlock({ block, selected, onSelect, children }: { block: QuizCanvasBlock; selected: boolean; onSelect: () => void; children: React.ReactNode }) {
+function SortableCanvasBlock({ block, selected, onSelect, onDuplicate, onRemove, children }: { block: QuizCanvasBlock; selected: boolean; onSelect: () => void; onDuplicate: () => void; onRemove: () => void; children: React.ReactNode }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: block.id });
   return (
     <div ref={setNodeRef} data-preview-block={block.id} style={{ transform: CSS.Transform.toString(transform), transition }} onClick={onSelect}
@@ -235,6 +239,10 @@ function SortableCanvasBlock({ block, selected, onSelect, children }: { block: Q
       <button type="button" {...attributes} {...listeners} onClick={(event) => event.stopPropagation()} aria-label="Arrastar bloco" className="absolute -left-3 top-1/2 z-10 flex h-8 w-7 -translate-y-1/2 touch-none items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 opacity-0 shadow-sm transition group-hover:opacity-100 focus:opacity-100"><GripVertical className="h-4 w-4" /></button>
       {children}
       {selected && <span className="absolute -top-2.5 left-3 rounded bg-sky-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">{PALETTE.find((item) => item.type === block.type)?.label ?? "Bloco"}</span>}
+      {selected && <div className="absolute -top-3 right-2 z-20 flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 shadow-sm">
+        <button type="button" aria-label="Duplicar bloco" title="Duplicar bloco" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); onDuplicate(); }} className="flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-sky-50 hover:text-sky-700"><Copy className="h-3.5 w-3.5" /></button>
+        <button type="button" aria-label="Excluir bloco" title="Excluir bloco" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); onRemove(); }} className="flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-3.5 w-3.5" /></button>
+      </div>}
     </div>
   );
 }
@@ -260,7 +268,17 @@ function SortableFlowItem({ id, children }: { id: string; children: React.ReactN
 }
 
 export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking, canManageDomain }: { initialQuiz: QuizRecord; initialQuestions: QuizQuestion[]; canUseTracking: boolean; canManageDomain: boolean }) {
-  const initialSettings = React.useMemo(() => mergeSettingsConfig(initialQuiz.settings_config), [initialQuiz.settings_config]);
+  const initialSettings = React.useMemo(() => {
+    const merged = mergeSettingsConfig(initialQuiz.settings_config);
+    return {
+      ...merged,
+      breakdowns: merged.breakdowns.map((screen) => ({
+        ...screen,
+        title: removeBreakdownCopySuffix(screen.title),
+        titleHtml: screen.titleHtml ? removeBreakdownCopySuffix(screen.titleHtml) : undefined,
+      })),
+    };
+  }, [initialQuiz.settings_config]);
   const legacyFullBleed = Boolean(initialSettings.welcome.hideContentCard)
     && initialQuestions.every((question) => question.appearance_config.hideContentCard === true);
   const initialFullBleed = legacyFullBleed
@@ -597,6 +615,16 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
     if (remaining.length === 0 && otherZone.length > 0) setSelectedZone(selectedZone === "above" ? "below" : "above");
   }
 
+  function duplicateSelected() {
+    if (!selected) return;
+    const duplicate = cloneCanvasBlocks([selected])[0];
+    updateBlocks((current) => {
+      const index = current.findIndex((block) => block.id === selected.id);
+      return index < 0 ? current : [...current.slice(0, index + 1), duplicate, ...current.slice(index + 1)];
+    }, selectedZone);
+    setSelectedId(duplicate.id);
+  }
+
   const selectedPaletteItem = selected ? PALETTE.find((item) => item.type === selected.type) : null;
 
   function addQuestion() {
@@ -731,8 +759,8 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
     const duplicate: QuizBreakdownScreen = {
       ...structuredClone(source),
       id,
-      title: source.title,
-      titleHtml: source.titleHtml,
+      title: removeBreakdownCopySuffix(source.title),
+      titleHtml: source.titleHtml ? removeBreakdownCopySuffix(source.titleHtml) : undefined,
       ...(extraTexts ? { extraTexts } : {}),
       ...(extraImages ? { extraImages } : {}),
       ...(columnBlocks ? { columnBlocks } : {}),
@@ -894,7 +922,7 @@ export function VisualQuizEditor({ initialQuiz, initialQuestions, canUseTracking
   }
 
   function renderBlock(block: QuizCanvasBlock, zone: "above" | "below") {
-    return <SortableCanvasBlock key={block.id} block={block} selected={block.id === selectedId} onSelect={() => { setSelectedId(block.id); setSelectedZone(zone); }}>
+    return <SortableCanvasBlock key={block.id} block={block} selected={block.id === selectedId} onSelect={() => { setSelectedId(block.id); setSelectedZone(zone); }} onDuplicate={duplicateSelected} onRemove={removeSelected}>
       {block.type === "title" && (block.contentHtml ? <div style={{ color: theme.textColor }} className="text-center text-2xl font-bold leading-tight" dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(block.contentHtml) }} /> : <h2 style={{ color: theme.textColor }} className="whitespace-pre-wrap text-center text-2xl font-bold leading-tight">{block.content || "Seu título"}</h2>)}
       {block.type === "text" && (block.contentHtml ? <div style={{ color: theme.mutedTextColor }} className="text-center text-sm leading-6" dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(block.contentHtml) }} /> : <p style={{ color: theme.mutedTextColor }} className="whitespace-pre-wrap text-center text-sm leading-6">{block.content || "Seu texto"}</p>)}
       {block.type === "image" && (block.imageUrl ? <QuizMedia url={block.imageUrl} alt={block.content || "Imagem do quiz"} className={`mx-auto w-full rounded-xl object-cover ${block.imageMinimized ? "max-h-28" : "max-h-64"}`} /> : <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-500"><ImageIcon className="mr-2 h-4 w-4" />Adicione o endereço da imagem</div>)}
