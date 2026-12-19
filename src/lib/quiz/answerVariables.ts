@@ -73,9 +73,19 @@ export function interpolateAnswerVariables(
   text: string,
   variables: QuizAnswerVariables
 ): string {
-  return text.replace(/\{\{\s*([a-zA-Z][\w]*)\s*\}\}/g, (token, key: string) =>
-    Object.hasOwn(variables, key) && variables[key] ? variables[key] : token
-  );
+  function expand(value: string, resolving: Set<string>): string {
+    return value.replace(/\{\{\s*([a-zA-Z][\w]*)\s*\}\}/g, (token, key: string) => {
+      if (!Object.hasOwn(variables, key) || !variables[key] || resolving.has(key)) {
+        return token;
+      }
+
+      const nextResolving = new Set(resolving);
+      nextResolving.add(key);
+      return expand(variables[key], nextResolving);
+    });
+  }
+
+  return expand(text, new Set());
 }
 
 export function escapeHtmlText(value: string): string {
@@ -92,9 +102,17 @@ export function interpolateAnswerVariablesInHtml(
   html: string,
   variables: QuizAnswerVariables
 ): string {
-  return html.replace(/\{\{\s*([a-zA-Z][\w]*)\s*\}\}/g, (token, key: string) =>
-    Object.hasOwn(variables, key) && variables[key]
-      ? escapeHtmlText(variables[key])
-      : token
-  );
+  function expand(value: string, resolving: Set<string>): string {
+    return value.replace(/\{\{\s*([a-zA-Z][\w]*)\s*\}\}/g, (token, key: string) => {
+      if (!Object.hasOwn(variables, key) || !variables[key] || resolving.has(key)) {
+        return token;
+      }
+
+      const nextResolving = new Set(resolving);
+      nextResolving.add(key);
+      return escapeHtmlText(expand(variables[key], nextResolving));
+    });
+  }
+
+  return expand(html, new Set());
 }
