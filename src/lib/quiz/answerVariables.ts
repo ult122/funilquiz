@@ -102,7 +102,7 @@ export function interpolateAnswerVariablesInHtml(
   html: string,
   variables: QuizAnswerVariables
 ): string {
-  function expand(value: string, resolving: Set<string>): string {
+  function expandText(value: string, resolving: Set<string>): string {
     return value.replace(/\{\{\s*([a-zA-Z][\w]*)\s*\}\}/g, (token, key: string) => {
       if (!Object.hasOwn(variables, key) || !variables[key] || resolving.has(key)) {
         return token;
@@ -110,9 +110,18 @@ export function interpolateAnswerVariablesInHtml(
 
       const nextResolving = new Set(resolving);
       nextResolving.add(key);
-      return escapeHtmlText(expand(variables[key], nextResolving));
+      return expandText(variables[key], nextResolving);
     });
   }
 
-  return expand(html, new Set());
+  return html.replace(/\{\{([\s\S]*?)\}\}/g, (token, contents: string) => {
+    // Rich text can place formatting tags inside a token, for example
+    // {{<span>tjogo</span>}}. Ignore those tags when resolving its key.
+    const key = contents.replace(/<[^>]*>/g, "").trim();
+    if (!/^[a-zA-Z][\w]*$/.test(key) || !Object.hasOwn(variables, key) || !variables[key]) {
+      return token;
+    }
+
+    return escapeHtmlText(expandText(variables[key], new Set([key])));
+  });
 }
