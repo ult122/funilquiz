@@ -95,7 +95,7 @@ export async function DELETE(
 
   const url = new URL(request.url);
   const action = url.searchParams.get("action");
-  if (action === "delete-answers") {
+  if (action === "delete-answers" || action === "delete-participants") {
     const body = await request.json().catch(() => null);
     const sessionIds = Array.isArray(body?.sessionIds)
       ? [...new Set(body.sessionIds.filter((value: unknown) => typeof value === "string" && value.length > 0))]
@@ -134,6 +134,19 @@ export async function DELETE(
     }
 
     const admin = createAdminClient();
+    if (action === "delete-participants") {
+      const { data: deletedSessions, error: deleteError } = await admin
+        .from("quiz_sessions")
+        .delete()
+        .eq("quiz_id", id)
+        .in("id", validIds)
+        .select("id");
+      if (deleteError) {
+        return NextResponse.json({ error: deleteError.message }, { status: 500 });
+      }
+      return NextResponse.json({ ok: true, sessionIds: (deletedSessions ?? []).map((session) => session.id) });
+    }
+
     const { data: deletedAnswers, error } = await admin
       .from("quiz_answers")
       .delete()

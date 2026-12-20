@@ -75,6 +75,7 @@ export function ParticipantsClient({
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
   const [bulkDeleting, setBulkDeleting] = React.useState(false);
+  const [bulkDeletingParticipants, setBulkDeletingParticipants] = React.useState(false);
 
   async function refreshData() {
     setRefreshing(true);
@@ -132,6 +133,32 @@ export function ParticipantsClient({
       window.alert("Falha de conexão ao apagar respostas. Tente novamente.");
     } finally {
       setBulkDeleting(false);
+    }
+  }
+
+  async function handleDeleteParticipants() {
+    const count = selectedIds.length;
+    if (!count || !window.confirm(`Excluir permanentemente os ${count} participante(s) selecionado(s), incluindo todas as respostas?`)) return;
+    setBulkDeletingParticipants(true);
+    try {
+      const res = await fetch(`/api/quizzes/${quiz.id}/participants?action=delete-participants`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionIds: selectedIds }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        window.alert(data.error ?? "Não foi possível excluir os participantes.");
+        return;
+      }
+      const deletedIds = new Set<string>(data.sessionIds ?? []);
+      setSessions((current) => current.filter((session) => !deletedIds.has(session.id)));
+      setSelectedIds((current) => current.filter((sessionId) => !deletedIds.has(sessionId)));
+      if (selectedSession && deletedIds.has(selectedSession.id)) setSelectedSession(null);
+    } catch {
+      window.alert("Falha de conexão ao excluir participantes. Tente novamente.");
+    } finally {
+      setBulkDeletingParticipants(false);
     }
   }
 
@@ -339,10 +366,16 @@ export function ParticipantsClient({
           <input type="checkbox" checked={allFilteredSelected} onChange={toggleFilteredSelection} className="h-4 w-4 accent-[#1d1d1f]" />
           Selecionar participantes exibidos ({filtered.length})
         </label>
-        <Button variant="outline" size="sm" disabled={selectedIds.length === 0} loading={bulkDeleting} onClick={handleDeleteAnswers} className="text-rose-600 hover:bg-rose-50">
-          <CheckSquare className="h-3.5 w-3.5" />
-          Apagar respostas ({selectedIds.length})
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" disabled={selectedIds.length === 0 || bulkDeletingParticipants} loading={bulkDeleting} onClick={handleDeleteAnswers}>
+            <CheckSquare className="h-3.5 w-3.5" />
+            Apagar respostas ({selectedIds.length})
+          </Button>
+          <Button variant="outline" size="sm" disabled={selectedIds.length === 0 || bulkDeleting} loading={bulkDeletingParticipants} onClick={handleDeleteParticipants} className="text-rose-600 hover:bg-rose-50">
+            <Trash2 className="h-3.5 w-3.5" />
+            Excluir participantes ({selectedIds.length})
+          </Button>
+        </div>
       </div>
       <div className="glass-surface overflow-hidden rounded-[24px]">
         {filtered.length === 0 ? (
