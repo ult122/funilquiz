@@ -6,6 +6,7 @@ import { QUIZ_TEMPLATES } from "@/lib/quiz/templates";
 import { generateUniqueSlug } from "@/lib/utils/slug";
 import { DEFAULT_SETTINGS_CONFIG, DEFAULT_THEME_CONFIG } from "@/lib/quiz/themes";
 import { getAccountFeatures } from "@/lib/billing/entitlements";
+import { getCurrentAccount } from "@/lib/auth/account";
 
 const createQuizSchema = z.object({
   title: z.string().trim().min(1, "Informe um nome para o quiz").max(160),
@@ -56,6 +57,10 @@ export async function POST(request: Request) {
     );
   }
 
+  const account = await getCurrentAccount();
+  const isAdministrator = account.kind === "ready" && account.role === "administrator";
+  const creationMode = isAdministrator ? parsed.data.creationMode : "visual";
+
   const features = await getAccountFeatures(user.id);
   if (features.quizLimit !== null) {
     const { count, error: countError } = await supabase
@@ -68,7 +73,7 @@ export async function POST(request: Request) {
     }
   }
 
-  const template = parsed.data.creationMode === "ai"
+  const template = creationMode === "ai"
     ? QUIZ_TEMPLATES.find((item) => item.id === "blank") ?? QUIZ_TEMPLATES[0]
     : QUIZ_TEMPLATES.find((t) => t.id === parsed.data.templateId) ?? QUIZ_TEMPLATES[0];
 
@@ -102,7 +107,7 @@ export async function POST(request: Request) {
   }
 
   // Insere perguntas iniciais do modelo escolhido
-  const initialQuestions = parsed.data.creationMode === "ai" ? [] : template.questions;
+  const initialQuestions = creationMode === "ai" ? [] : template.questions;
   for (let i = 0; i < initialQuestions.length; i++) {
     const tq = initialQuestions[i];
     const { data: insertedQuestion, error: qErr } = await supabase
@@ -146,7 +151,7 @@ export async function POST(request: Request) {
     quiz_id: quiz.id,
     user_id: user.id,
     action: "quiz_created",
-    metadata: { templateId: template.id, creationMode: parsed.data.creationMode ?? "manual" },
+    metadata: { templateId: template.id, creationMode: creationMode ?? "manual" },
   });
 
   return NextResponse.json({ quiz }, { status: 201 });

@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getAuthenticatedUser, getQuizWithQuestions } from "@/lib/quiz/queries";
 import { getQuizOwnerFeatures } from "@/lib/billing/entitlements";
 import { QuizEditor } from "@/components/editor/QuizEditor";
+import { getCurrentAccount } from "@/lib/auth/account";
 
 async function EditQuizContent({
   params,
@@ -20,6 +21,9 @@ async function EditQuizContent({
     notFound();
   }
   const ownerFeatures = await getQuizOwnerFeatures(id);
+  const account = await getCurrentAccount();
+  const isAdministrator = account.kind === "ready" && account.role === "administrator";
+  if (!isAdministrator) redirect(`/quizzes/${id}/visual`);
   const canManageCollaborators =
     data.quiz.user_id === user.id &&
     ownerFeatures.sharedEditing;
@@ -32,6 +36,7 @@ async function EditQuizContent({
       canUseTracking={ownerFeatures.trackingPixels}
       canViewParticipants={data.quiz.user_id === user.id}
       canManageDomains={data.quiz.user_id === user.id}
+      isAdministrator={isAdministrator}
     />
   );
 }

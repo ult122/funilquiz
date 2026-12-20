@@ -51,6 +51,7 @@ export function QuizEditor({
   canUseTracking = true,
   canViewParticipants = true,
   canManageDomains = true,
+  isAdministrator = false,
 }: {
   initialQuiz: QuizRecord;
   initialQuestions: QuizQuestion[];
@@ -58,6 +59,7 @@ export function QuizEditor({
   canUseTracking?: boolean;
   canViewParticipants?: boolean;
   canManageDomains?: boolean;
+  isAdministrator?: boolean;
 }) {
   const router = useRouter();
   const initialState: EditorSnapshot = {
@@ -671,7 +673,7 @@ export function QuizEditor({
         </div>
 
         <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto sm:gap-2">
-          <div className="flex items-center rounded-full border border-black/[0.06] bg-black/[0.035] p-0.5">
+          {isAdministrator && <div className="flex items-center rounded-full border border-black/[0.06] bg-black/[0.035] p-0.5">
             <button
               type="button"
               onClick={() => {
@@ -701,7 +703,7 @@ export function QuizEditor({
               <GitBranch className="h-3.5 w-3.5" />
               Avançado
             </button>
-          </div>
+          </div>}
 
           {editorMode === "flow" && (
             <button
@@ -733,8 +735,8 @@ export function QuizEditor({
               title="Desfazer"
             >
               <Undo2 className="h-4 w-4" />
-            </button>
-            <button
+          </button>
+          <button
               type="button"
               disabled={future.length === 0}
               onClick={redo}
@@ -742,7 +744,7 @@ export function QuizEditor({
               title="Refazer"
             >
               <Redo2 className="h-4 w-4" />
-            </button>
+          </button>
           </div>
 
           {canViewParticipants && (

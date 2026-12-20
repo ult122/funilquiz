@@ -2,6 +2,7 @@ import * as React from "react";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser, getDashboardData } from "@/lib/quiz/queries";
 import { DashboardClient } from "@/components/dashboard/DashboardClient";
+import { getCurrentAccount } from "@/lib/auth/account";
 
 async function DashboardContent() {
   const user = await getAuthenticatedUser();
@@ -10,7 +11,8 @@ async function DashboardContent() {
   }
 
   const { kpis, quizzes } = await getDashboardData(user.id);
-  return <DashboardClient initialKpis={kpis} initialQuizzes={quizzes} />;
+  const account = await getCurrentAccount();
+  return <DashboardClient initialKpis={kpis} initialQuizzes={quizzes} isAdministrator={account.kind === "ready" && account.role === "administrator"} />;
 }
 
 export default function DashboardPage() {

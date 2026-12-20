@@ -38,10 +38,12 @@ function formatDate(iso: string) {
 export function DashboardClient({
   initialKpis,
   initialQuizzes,
+  isAdministrator = false,
   view = "quizzes",
 }: {
   initialKpis: DashboardKPIs;
   initialQuizzes: QuizListItem[];
+  isAdministrator?: boolean;
   view?: "quizzes" | "analytics";
 }) {
   const router = useRouter();
@@ -399,7 +401,7 @@ export function DashboardClient({
         )}
       </section>}
 
-      <CreateQuizModal open={createOpen} onClose={() => setCreateOpen(false)} />
+      <CreateQuizModal open={createOpen} onClose={() => setCreateOpen(false)} isAdministrator={isAdministrator} />
 
       <ShareQuizModal
         quiz={shareQuiz}

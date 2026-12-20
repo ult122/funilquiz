@@ -10,13 +10,15 @@ import { QUIZ_TEMPLATES } from "@/lib/quiz/templates";
 export function CreateQuizModal({
   open,
   onClose,
+  isAdministrator = false,
 }: {
   open: boolean;
   onClose: () => void;
+  isAdministrator?: boolean;
 }) {
   const router = useRouter();
   const [title, setTitle] = React.useState("");
-  const [creationMode, setCreationMode] = React.useState<"manual" | "ai" | "visual">("manual");
+  const [creationMode, setCreationMode] = React.useState<"manual" | "ai" | "visual">(isAdministrator ? "manual" : "visual");
   const [selectedTemplateId, setSelectedTemplateId] = React.useState(
     QUIZ_TEMPLATES[0].id
   );
@@ -39,7 +41,7 @@ export function CreateQuizModal({
         body: JSON.stringify({
           title: title.trim(),
           templateId: creationMode === "ai" ? "blank" : selectedTemplateId,
-          creationMode,
+          creationMode: isAdministrator ? creationMode : "visual",
         }),
       });
       const data = await res.json();
@@ -51,7 +53,8 @@ export function CreateQuizModal({
       onClose();
       setTitle("");
       setCreationMode("manual");
-      router.push(creationMode === "ai" ? `/quizzes/${data.quiz.id}/ai` : creationMode === "visual" ? `/quizzes/${data.quiz.id}/visual` : `/quizzes/${data.quiz.id}/edit`);
+      const effectiveMode = isAdministrator ? creationMode : "visual";
+      router.push(effectiveMode === "ai" ? `/quizzes/${data.quiz.id}/ai` : effectiveMode === "visual" ? `/quizzes/${data.quiz.id}/visual` : `/quizzes/${data.quiz.id}/edit`);
     } catch {
       setError("Falha de rede ao criar quiz. Tente novamente.");
     } finally {
@@ -91,7 +94,8 @@ export function CreateQuizModal({
           <legend className="mb-2 block text-sm font-medium text-slate-700">
             Como deseja criar?
           </legend>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className={`grid gap-3 ${isAdministrator ? "sm:grid-cols-3" : "sm:grid-cols-1"}`}>
+            {isAdministrator && <>
             <button
               type="button"
               aria-pressed={creationMode === "manual"}
@@ -116,6 +120,7 @@ export function CreateQuizModal({
                 <span className="mt-1 block text-xs leading-4 text-slate-500">Sua IA organiza as perguntas e imagens e monta o design.</span>
               </span>
             </button>
+            </>}
             <button
               type="button"
               aria-pressed={creationMode === "visual"}
@@ -131,7 +136,7 @@ export function CreateQuizModal({
           </div>
         </fieldset>
 
-        {creationMode !== "ai" ? <div>
+        {(isAdministrator ? creationMode !== "ai" : true) ? <div>
           <span className="block text-sm font-medium text-slate-700 mb-2">
             Escolha um modelo inicial
           </span>
@@ -175,7 +180,7 @@ export function CreateQuizModal({
               );
             })}
           </div>
-          {creationMode === "visual" && <p className="mt-2 text-xs leading-5 text-slate-500">Você poderá reorganizar cada etapa e personalizar os blocos no editor visual.</p>}
+          {(creationMode === "visual" || !isAdministrator) && <p className="mt-2 text-xs leading-5 text-slate-500">Você poderá reorganizar cada etapa e personalizar os blocos no editor visual.</p>}
         </div> : (
           <div className="flex items-start gap-3 rounded-xl border border-violet-200 bg-violet-50/70 p-3.5 text-sm text-violet-950">
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
