@@ -9,23 +9,20 @@ import {
   normalizeMetaPixelId,
 } from "@/lib/quiz/tracking";
 
-type TrackingWindow = Window & {
-  fbq?: (...args: unknown[]) => void;
-  gtag?: (...args: unknown[]) => void;
-};
-
 export function TrackingPixels({
   quizId,
   config,
   active,
   completed,
   isPreview,
+  onLead,
 }: {
   quizId: string;
   config: QuizTrackingConfig;
   active: boolean;
   completed: boolean;
   isPreview: boolean;
+  onLead: () => void;
 }) {
   const metaPixelId = normalizeMetaPixelId(config.metaPixelId);
   const googleAdsId = normalizeGoogleAdsConversionId(
@@ -40,17 +37,9 @@ export function TrackingPixels({
   React.useEffect(() => {
     if (!shouldLoad || !completed || completionSent.current) return;
 
-    const trackingWindow = window as TrackingWindow;
-    if (metaPixelId) {
-      trackingWindow.fbq?.("track", "Lead");
-    }
-    if (googleAdsId && googleAdsLabel) {
-      trackingWindow.gtag?.("event", "conversion", {
-        send_to: `${googleAdsId}/${googleAdsLabel}`,
-      });
-    }
+    onLead();
     completionSent.current = true;
-  }, [completed, googleAdsId, googleAdsLabel, metaPixelId, shouldLoad]);
+  }, [completed, onLead, shouldLoad]);
 
   if (!shouldLoad || (!metaPixelId && !googleAdsId)) return null;
 

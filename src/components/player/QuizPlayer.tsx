@@ -30,6 +30,7 @@ import { SaveIndicator, type AutoSaveStatus } from "./SaveIndicator";
 import { buildQuestionPath, getNextQuestionId } from "@/lib/quiz/flow";
 import { calculateQuizReport } from "@/lib/quiz/results";
 import { TrackingPixels } from "./TrackingPixels";
+import { dispatchLeadEvent } from "@/lib/quiz/tracking";
 import { buildAnswerVariables, interpolateAnswerVariables, interpolateAnswerVariablesInHtml } from "@/lib/quiz/answerVariables";
 import { sanitizeQuestionTitleHtml } from "@/lib/quiz/richText";
 import { QuizMedia } from "@/components/media/QuizMedia";
@@ -176,7 +177,7 @@ function CanvasArguments({ block, theme, answerVariables }: { block: { content: 
   return <ul className="space-y-2 text-left text-sm">{block.contentHtml ? <li className="rounded-xl border p-3" style={{ borderColor: color || theme.borderColor, color }}><span className="mr-2 font-bold">{symbol}</span><span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(block.contentHtml, answerVariables)) }} /></li> : block.content.split("\n").filter(Boolean).map((line, index) => <li key={index} className="rounded-xl border p-3" style={{ borderColor: color || theme.borderColor, color }}>{symbol} {interpolateAnswerVariables(line, answerVariables)}</li>)}</ul>;
 }
 
-function CanvasActionButton({ block, theme, answerVariables, onContinue }: { block: { id: string; content: string; contentHtml?: string; url?: string; buttonAction?: "link" | "continue"; buttonColor?: string; buttonTextColor?: string; buttonAlign?: "left" | "center" | "right"; buttonSize?: "small" | "medium" | "large"; buttonWidth?: "auto" | "wide" | "full"; buttonEmoji?: string }; theme: { buttonColor: string; buttonTextColor: string }; answerVariables: Record<string, string>; onContinue: () => void }) {
+function CanvasActionButton({ block, theme, answerVariables, onContinue, onLead }: { block: { id: string; content: string; contentHtml?: string; url?: string; buttonAction?: "link" | "continue"; buttonColor?: string; buttonTextColor?: string; buttonAlign?: "left" | "center" | "right"; buttonSize?: "small" | "medium" | "large"; buttonWidth?: "auto" | "wide" | "full"; buttonEmoji?: string }; theme: { buttonColor: string; buttonTextColor: string }; answerVariables: Record<string, string>; onContinue: () => void; onLead: () => void }) {
   const style = { backgroundColor: block.buttonColor ?? theme.buttonColor, color: block.buttonTextColor ?? theme.buttonTextColor };
   const alignment = block.buttonAlign === "left" ? "mr-auto" : block.buttonAlign === "right" ? "ml-auto" : "mx-auto";
   const size = block.buttonSize === "small" ? "min-h-9 px-3 py-2 text-xs" : block.buttonSize === "large" ? "min-h-14 px-7 py-4 text-base" : "min-h-12 px-5 py-3 text-sm";
@@ -185,7 +186,8 @@ function CanvasActionButton({ block, theme, answerVariables, onContinue }: { blo
   const label = interpolateAnswerVariables(block.content || (block.buttonAction === "continue" ? "Continuar" : "Saiba mais"), answerVariables);
   const content = <>{block.buttonEmoji && <span aria-hidden="true">{block.buttonEmoji}</span>}{block.contentHtml ? <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionTitleHtml(interpolateAnswerVariablesInHtml(block.contentHtml, answerVariables)) }} /> : label}{block.buttonAction === "continue" && <ArrowRight className="h-4 w-4" />}</>;
   if (block.buttonAction === "continue") return <button type="button" onClick={onContinue} className={className} style={style}>{content}</button>;
-  return /^https?:\/\//i.test(block.url ?? "") ? <a href={block.url} target="_blank" rel="noreferrer" className={className} style={style}>{content}</a> : <span className={`${className} opacity-60`} style={style}>{content}</span>;
+  const externalUrl = sanitizeExternalUrl(block.url);
+  return externalUrl ? <a href={externalUrl} target="_blank" rel="noreferrer" onClick={onLead} className={className} style={style}>{content}</a> : <span className={`${className} opacity-60`} style={style}>{content}</span>;
 }
 
 export function QuizPlayer({
@@ -278,6 +280,7 @@ export function QuizPlayer({
   );
   const creatingSessionRef = React.useRef<Promise<string | null> | null>(null);
   const viewRecordedRef = React.useRef(false);
+  const leadEventSentRef = React.useRef(false);
 
   // Grava cache local temporário de segurança
   const persistLocalCache = React.useCallback(
@@ -969,6 +972,12 @@ export function QuizPlayer({
   );
 
   const validRedirectUrl = sanitizeExternalUrl(settings.ending.redirectUrl);
+  const trackingActive = !settings.privacy.enabled || !settings.privacy.requireConsent || consentChecked;
+  const handleExternalLead = React.useCallback(() => {
+    if (isPreview || !trackingActive || leadEventSentRef.current) return;
+    dispatchLeadEvent(settings.tracking);
+    leadEventSentRef.current = true;
+  }, [isPreview, settings.tracking, trackingActive]);
   const hideCurrentContentCard =
     (step === "question" && currentQuestion?.appearance_config.hideContentCard) ||
     (step === "breakdown" && currentBreakdown?.hideContentCard) ||
@@ -1024,6 +1033,7 @@ export function QuizPlayer({
         }
         completed={step === "ending"}
         isPreview={isPreview}
+        onLead={handleExternalLead}
       />
 
       {isPreview && (
@@ -1160,7 +1170,7 @@ export function QuizPlayer({
                         if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo do quiz" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
                         if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
                         if (block.type === "button") {
-                          return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={handleStartQuiz} />;
+                          return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={handleStartQuiz} onLead={handleExternalLead} />;
                         }
                         if (block.type === "divider") return <hr key={block.id} className="border-slate-200" style={{ marginBlock: `${block.dividerSpacing ?? 24}px` }} />;
                         if (block.type === "alert") return <CanvasAlertBlock key={block.id} block={block} answerVariables={answerVariables} />;
@@ -1314,7 +1324,7 @@ export function QuizPlayer({
                       if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
                       if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
                       if (block.type === "button") {
-                        return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={handleContinueBreakdown} />;
+                        return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={handleContinueBreakdown} onLead={handleExternalLead} />;
                       }
                       if (block.type === "divider") return <hr key={block.id} className="border-slate-200" style={{ marginBlock: `${block.dividerSpacing ?? 24}px` }} />;
                       if (block.type === "alert") return <CanvasAlertBlock key={block.id} block={block} answerVariables={answerVariables} />;
@@ -1380,7 +1390,7 @@ export function QuizPlayer({
                       if (block.type === "image") return block.imageUrl ? <QuizMedia key={block.id} url={block.imageUrl} alt={block.content || "Imagem"} className={`mx-auto w-full rounded-xl object-cover ${block.imageMinimized ? "max-h-28" : "max-h-72"}`} /> : null;
                       if (block.type === "video") return block.content ? <QuizMedia key={block.id} url={block.content} alt="Vídeo" className="mx-auto aspect-video w-full rounded-xl bg-black object-contain" /> : null;
                       if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
-                      if (block.type === "button") return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={handleContinueBreakdown} />;
+                      if (block.type === "button") return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={handleContinueBreakdown} onLead={handleExternalLead} />;
                       if (block.type === "divider") return <hr key={block.id} className="border-slate-200" style={{ marginBlock: `${block.dividerSpacing ?? 24}px` }} />;
                       if (block.type === "alert") return <CanvasAlertBlock key={block.id} block={block} answerVariables={answerVariables} />;
                       if (block.type === "arguments") return <CanvasArguments key={block.id} block={block} theme={theme} answerVariables={answerVariables} />;
@@ -1426,7 +1436,7 @@ export function QuizPlayer({
                     if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
                     if (block.type === "button") {
                       if (block.buttonAction === "continue") return null;
-                      return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={() => void handleNextClick()} />;
+                      return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={() => void handleNextClick()} onLead={handleExternalLead} />;
                     }
                     if (block.type === "divider") return <hr key={block.id} className="border-slate-200" style={{ marginBlock: `${block.dividerSpacing ?? 24}px` }} />;
                     if (block.type === "alert") return <CanvasAlertBlock key={block.id} block={block} answerVariables={answerVariables} />;
@@ -1461,7 +1471,7 @@ export function QuizPlayer({
                     if (block.type === "audio") return block.content ? <audio key={block.id} controls src={block.content} className="w-full" /> : null;
                     if (block.type === "button") {
                       if (block.buttonAction === "continue") return null;
-                      return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={() => void handleNextClick()} />;
+                      return <CanvasActionButton key={block.id} block={block} theme={theme} answerVariables={answerVariables} onContinue={() => void handleNextClick()} onLead={handleExternalLead} />;
                     }
                     if (block.type === "divider") return <hr key={block.id} className="border-slate-200" style={{ marginBlock: `${block.dividerSpacing ?? 24}px` }} />;
                     if (block.type === "alert") return <CanvasAlertBlock key={block.id} block={block} answerVariables={answerVariables} />;
@@ -1494,7 +1504,7 @@ export function QuizPlayer({
                       <span />
                     )}
 
-                    {questionContinueButton ? <div className={questionContinueButton.buttonAlign === "left" ? "col-start-2 justify-self-start" : questionContinueButton.buttonAlign === "center" ? "col-start-2 justify-self-center" : "col-start-3 justify-self-end"}><CanvasActionButton block={questionContinueButton} theme={theme} answerVariables={answerVariables} onContinue={() => void handleNextClick()} /></div> : <button
+                    {questionContinueButton ? <div className={questionContinueButton.buttonAlign === "left" ? "col-start-2 justify-self-start" : questionContinueButton.buttonAlign === "center" ? "col-start-2 justify-self-center" : "col-start-3 justify-self-end"}><CanvasActionButton block={questionContinueButton} theme={theme} answerVariables={answerVariables} onContinue={() => void handleNextClick()} onLead={handleExternalLead} /></div> : <button
                       type="button"
                       disabled={completing}
                       onClick={() => void handleNextClick()}

@@ -20,7 +20,12 @@ export function sanitizeExternalUrl(url: string | undefined | null): string | nu
   const trimmed = url.trim();
   if (!trimmed) return null;
   try {
-    const parsed = new URL(trimmed);
+    const hasScheme = /^[a-z][a-z\d+.-]*:/i.test(trimmed);
+    const normalized = hasScheme
+      ? trimmed
+      : `https://${trimmed.replace(/^\/\//, "")}`;
+    const parsed = new URL(normalized);
+    if (!hasScheme && !parsed.hostname.includes(".")) return null;
     if (parsed.protocol === "http:" || parsed.protocol === "https:") {
       return parsed.toString();
     }

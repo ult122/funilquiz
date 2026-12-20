@@ -11,7 +11,6 @@ import {
   Trash2,
   Pencil,
   ShieldCheck,
-  CheckSquare,
 } from "lucide-react";
 import type { QuizSessionRecord } from "@/lib/quiz/types";
 import { Badge } from "@/components/ui/Badge";
@@ -75,7 +74,6 @@ export function ParticipantsClient({
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
   const [bulkDeleting, setBulkDeleting] = React.useState(false);
-  const [bulkDeletingParticipants, setBulkDeletingParticipants] = React.useState(false);
 
   async function refreshData() {
     setRefreshing(true);
@@ -106,40 +104,10 @@ export function ParticipantsClient({
     }
   }
 
-  async function handleDeleteAnswers() {
-    const count = selectedIds.length;
-    if (!count || !window.confirm(`Apagar todas as respostas dos ${count} participante(s) selecionado(s)? Os registros dos participantes serão mantidos.`)) return;
-    setBulkDeleting(true);
-    try {
-      const res = await fetch(`/api/quizzes/${quiz.id}/participants?action=delete-answers`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionIds: selectedIds }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        window.alert(data.error ?? "Não foi possível apagar as respostas.");
-        return;
-      }
-      const deletedIds = new Set<string>(data.sessionIds ?? []);
-      setSessions((current) => current.map((session) => deletedIds.has(session.id)
-        ? { ...session, answers: [], answered_count: 0 }
-        : session));
-      setSelectedIds((current) => current.filter((id) => !deletedIds.has(id)));
-      if (selectedSession && deletedIds.has(selectedSession.id)) {
-        setSelectedSession({ ...selectedSession, answers: [], answered_count: 0 });
-      }
-    } catch {
-      window.alert("Falha de conexão ao apagar respostas. Tente novamente.");
-    } finally {
-      setBulkDeleting(false);
-    }
-  }
-
   async function handleDeleteParticipants() {
     const count = selectedIds.length;
     if (!count || !window.confirm(`Excluir permanentemente os ${count} participante(s) selecionado(s), incluindo todas as respostas?`)) return;
-    setBulkDeletingParticipants(true);
+    setBulkDeleting(true);
     try {
       const res = await fetch(`/api/quizzes/${quiz.id}/participants?action=delete-participants`, {
         method: "DELETE",
@@ -158,7 +126,7 @@ export function ParticipantsClient({
     } catch {
       window.alert("Falha de conexão ao excluir participantes. Tente novamente.");
     } finally {
-      setBulkDeletingParticipants(false);
+      setBulkDeleting(false);
     }
   }
 
@@ -366,16 +334,10 @@ export function ParticipantsClient({
           <input type="checkbox" checked={allFilteredSelected} onChange={toggleFilteredSelection} className="h-4 w-4 accent-[#1d1d1f]" />
           Selecionar participantes exibidos ({filtered.length})
         </label>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" disabled={selectedIds.length === 0 || bulkDeletingParticipants} loading={bulkDeleting} onClick={handleDeleteAnswers}>
-            <CheckSquare className="h-3.5 w-3.5" />
-            Apagar respostas ({selectedIds.length})
-          </Button>
-          <Button variant="outline" size="sm" disabled={selectedIds.length === 0 || bulkDeleting} loading={bulkDeletingParticipants} onClick={handleDeleteParticipants} className="text-rose-600 hover:bg-rose-50">
-            <Trash2 className="h-3.5 w-3.5" />
-            Excluir participantes ({selectedIds.length})
-          </Button>
-        </div>
+        <Button variant="outline" size="sm" disabled={selectedIds.length === 0} loading={bulkDeleting} onClick={handleDeleteParticipants} className="text-rose-600 hover:bg-rose-50">
+          <Trash2 className="h-3.5 w-3.5" />
+          Excluir participantes e respostas ({selectedIds.length})
+        </Button>
       </div>
       <div className="glass-surface overflow-hidden rounded-[24px]">
         {filtered.length === 0 ? (

@@ -1,3 +1,5 @@
+import type { QuizTrackingConfig } from "./types";
+
 export function normalizeMetaPixelId(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const id = value.trim();
@@ -14,6 +16,25 @@ export function normalizeGoogleAdsConversionLabel(value: unknown): string | null
   if (typeof value !== "string") return null;
   const label = value.trim();
   return label.length > 0 && label.length <= 256 ? label : null;
+}
+
+export function dispatchLeadEvent(config: QuizTrackingConfig): void {
+  if (typeof window === "undefined") return;
+
+  const trackingWindow = window as Window & {
+    fbq?: (...args: unknown[]) => void;
+    gtag?: (...args: unknown[]) => void;
+  };
+  const metaPixelId = normalizeMetaPixelId(config.metaPixelId);
+  const googleAdsId = normalizeGoogleAdsConversionId(config.googleAdsConversionId);
+  const googleAdsLabel = normalizeGoogleAdsConversionLabel(config.googleAdsConversionLabel);
+
+  if (metaPixelId) trackingWindow.fbq?.("track", "Lead");
+  if (googleAdsId && googleAdsLabel) {
+    trackingWindow.gtag?.("event", "conversion", {
+      send_to: `${googleAdsId}/${googleAdsLabel}`,
+    });
+  }
 }
 
 export function normalizeCustomDomain(value: unknown): string | null {
