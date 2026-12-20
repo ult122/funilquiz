@@ -11,6 +11,7 @@ import {
   Trash2,
   Pencil,
   ShieldCheck,
+  CheckSquare,
 } from "lucide-react";
 import type { QuizSessionRecord } from "@/lib/quiz/types";
 import { Badge } from "@/components/ui/Badge";
@@ -72,6 +73,8 @@ export function ParticipantsClient({
     React.useState<QuizSessionRecord | null>(null);
   const [refreshing, setRefreshing] = React.useState(false);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
+  const [bulkDeleting, setBulkDeleting] = React.useState(false);
 
   async function refreshData() {
     setRefreshing(true);
@@ -99,6 +102,34 @@ export function ParticipantsClient({
       }
     } finally {
       setDeletingId(null);
+    }
+  }
+
+  async function handleDeleteAnswers() {
+    const count = selectedIds.length;
+    if (!count || !window.confirm(`Apagar todas as respostas dos ${count} participante(s) selecionado(s)? Os registros dos participantes serão mantidos.`)) return;
+    setBulkDeleting(true);
+    try {
+      const res = await fetch(`/api/quizzes/${quiz.id}/participants?action=delete-answers`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionIds: selectedIds }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        window.alert(data.error ?? "Não foi possível apagar as respostas.");
+        return;
+      }
+      const deletedIds = new Set<string>(data.sessionIds ?? []);
+      setSessions((current) => current.map((session) => deletedIds.has(session.id)
+        ? { ...session, answers: [], answered_count: 0 }
+        : session));
+      setSelectedIds((current) => current.filter((id) => !deletedIds.has(id)));
+      if (selectedSession && deletedIds.has(selectedSession.id)) {
+        setSelectedSession({ ...selectedSession, answers: [], answered_count: 0 });
+      }
+    } finally {
+      setBulkDeleting(false);
     }
   }
 
@@ -134,6 +165,14 @@ export function ParticipantsClient({
       );
     });
   }, [sessions, tab, search]);
+
+  const allFilteredSelected = filtered.length > 0 && filtered.every((session) => selectedIds.includes(session.id));
+
+  function toggleFilteredSelection() {
+    setSelectedIds((current) => allFilteredSelected
+      ? current.filter((id) => !filtered.some((session) => session.id === id))
+      : [...new Set([...current, ...filtered.map((session) => session.id)])]);
+  }
 
   function handleExportCsv() {
     const headers = [
@@ -293,6 +332,16 @@ export function ParticipantsClient({
       </div>
 
       {/* Tabela de Participantes */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-600">
+          <input type="checkbox" checked={allFilteredSelected} onChange={toggleFilteredSelection} className="h-4 w-4 accent-[#1d1d1f]" />
+          Selecionar participantes exibidos ({filtered.length})
+        </label>
+        <Button variant="outline" size="sm" disabled={selectedIds.length === 0} loading={bulkDeleting} onClick={handleDeleteAnswers} className="text-rose-600 hover:bg-rose-50">
+          <CheckSquare className="h-3.5 w-3.5" />
+          Apagar respostas ({selectedIds.length})
+        </Button>
+      </div>
       <div className="glass-surface overflow-hidden rounded-[24px]">
         {filtered.length === 0 ? (
           <div className="p-12 text-center">
@@ -308,6 +357,7 @@ export function ParticipantsClient({
             <table className="w-full text-left text-xs">
               <thead className="border-b border-black/[0.05] bg-white/45 uppercase tracking-[0.08em] text-[#85858b] backdrop-blur-xl">
                 <tr>
+                  <th className="px-4 py-3 font-semibold"><span className="sr-only">Selecionar</span></th>
                   <th className="px-4 py-3 font-semibold">Participante</th>
                   <th className="px-4 py-3 font-semibold">Contato</th>
                   <th className="px-4 py-3 font-semibold">Status</th>
@@ -321,6 +371,9 @@ export function ParticipantsClient({
                   const pct = getProgressPct(s);
                   return (
                     <tr key={s.id} className="transition-colors hover:bg-[#f7f7f9]">
+                      <td className="px-4 py-3.5">
+                        <input type="checkbox" aria-label={`Selecionar ${s.respondent_name || "participante anônimo"}`} checked={selectedIds.includes(s.id)} onChange={() => setSelectedIds((current) => current.includes(s.id) ? current.filter((id) => id !== s.id) : [...current, s.id])} className="h-4 w-4 accent-[#1d1d1f]" />
+                      </td>
                       <td className="px-4 py-3.5">
                         <p className="font-semibold text-slate-900">
                           {s.respondent_name || "Visitante anônimo"}

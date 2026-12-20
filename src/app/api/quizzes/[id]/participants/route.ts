@@ -93,6 +93,56 @@ export async function DELETE(
   }
 
   const url = new URL(request.url);
+  const action = url.searchParams.get("action");
+  if (action === "delete-answers") {
+    const body = await request.json().catch(() => null);
+    const sessionIds = Array.isArray(body?.sessionIds)
+      ? [...new Set(body.sessionIds.filter((value: unknown) => typeof value === "string" && value.length > 0))]
+      : [];
+
+    if (sessionIds.length === 0 || sessionIds.length > 500) {
+      return NextResponse.json({ error: "Selecione entre 1 e 500 participantes" }, { status: 400 });
+    }
+
+    const { data: quiz } = await supabase
+      .from("quizzes")
+      .select("id")
+      .eq("id", id)
+      .eq("user_id", user.id)
+      .single();
+
+    if (!quiz) {
+      return NextResponse.json({ error: "Quiz nÃ£o encontrado" }, { status: 404 });
+    }
+
+    const features = await getQuizOwnerFeatures(id);
+    let ownedSessions = supabase
+      .from("quiz_sessions")
+      .select("id")
+      .eq("quiz_id", id)
+      .in("id", sessionIds);
+    if (!features.partialResponses) ownedSessions = ownedSessions.eq("status", "completed");
+    const { data: rows, error: sessionsError } = await ownedSessions;
+    if (sessionsError) {
+      return NextResponse.json({ error: sessionsError.message }, { status: 500 });
+    }
+
+    const validIds = (rows ?? []).map((row) => row.id);
+    if (validIds.length === 0) {
+      return NextResponse.json({ error: "Nenhum participante válido encontrado" }, { status: 404 });
+    }
+
+    const { error } = await supabase
+      .from("quiz_answers")
+      .delete()
+      .in("session_id", validIds);
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ ok: true, sessionIds: validIds });
+  }
+
   const sessionId = url.searchParams.get("sessionId");
   if (!sessionId) {
     return NextResponse.json({ error: "sessionId obrigatório" }, { status: 400 });
