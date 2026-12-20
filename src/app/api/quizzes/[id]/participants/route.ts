@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getQuizOwnerFeatures } from "@/lib/billing/entitlements";
 
 export async function GET(
@@ -132,15 +133,26 @@ export async function DELETE(
       return NextResponse.json({ error: "Nenhum participante válido encontrado" }, { status: 404 });
     }
 
-    const { error } = await supabase
+    const admin = createAdminClient();
+    const { data: deletedAnswers, error } = await admin
       .from("quiz_answers")
       .delete()
-      .in("session_id", validIds);
+      .in("session_id", validIds)
+      .select("id");
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ ok: true, sessionIds: validIds });
+    const { error: updateError } = await admin
+      .from("quiz_sessions")
+      .update({ answered_count: 0 })
+      .eq("quiz_id", id)
+      .in("id", validIds);
+    if (updateError) {
+      return NextResponse.json({ error: updateError.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ ok: true, sessionIds: validIds, deletedAnswers: deletedAnswers?.length ?? 0 });
   }
 
   const sessionId = url.searchParams.get("sessionId");

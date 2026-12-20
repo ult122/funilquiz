@@ -128,6 +128,8 @@ export function ParticipantsClient({
       if (selectedSession && deletedIds.has(selectedSession.id)) {
         setSelectedSession({ ...selectedSession, answers: [], answered_count: 0 });
       }
+    } catch {
+      window.alert("Falha de conexão ao apagar respostas. Tente novamente.");
     } finally {
       setBulkDeleting(false);
     }
