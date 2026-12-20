@@ -586,7 +586,6 @@ export function QuizPlayer({
   React.useEffect(() => {
     if (previousCardKey.current === activeCardKey) return;
     previousCardKey.current = activeCardKey;
-    if (!window.matchMedia("(max-width: 639px)").matches) return;
     window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
   }, [activeCardKey]);
   const [breakdownLoadingProgress, setBreakdownLoadingProgress] = React.useState(0);
