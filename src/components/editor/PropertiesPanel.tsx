@@ -1563,6 +1563,11 @@ function BreakdownProperties({
           ))}
         </select>
       </label>
+      {screen.afterQuestionId && (() => {
+        const sourceQuestion = questions.find((question) => question.id === screen.afterQuestionId);
+        if (!sourceQuestion || sourceQuestion.options.length === 0) return null;
+        return <label className="block"><span className="mb-1 block text-xs font-medium text-slate-700">Exibir somente para esta alternativa</span><select value={screen.triggerOptionId ?? ""} onChange={(event) => updateScreen({ triggerOptionId: event.target.value || null })} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"><option value="">Todas as respostas</option>{sourceQuestion.options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>;
+      })()}
     </div>
   );
 }

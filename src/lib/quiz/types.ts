@@ -190,6 +190,7 @@ export interface QuizBreakdownScreen {
   canvasBottomBlocks?: QuizCanvasBlock[];
   hideContentCard?: boolean;
   afterQuestionId: string | null;
+  triggerOptionId?: string | null;
   flowPosition?: { x: number; y: number };
 }
 

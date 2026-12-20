@@ -506,7 +506,10 @@ export function QuizPlayer({
     const nextQuestionId =
       resumePrompt.savedPath[resumePrompt.resumeIndex] ?? null;
     const screens = settings.breakdowns.filter(
-      (screen) => screen.afterQuestionId === previousQuestionId
+      (screen) =>
+        screen.afterQuestionId === previousQuestionId &&
+        (!screen.triggerOptionId ||
+          resumePrompt.savedAnswers[previousQuestionId ?? ""]?.selectedOptionIds?.includes(screen.triggerOptionId))
     );
     if (screens.length > 0) {
       showBreakdownScreens(screens, {
@@ -790,7 +793,9 @@ export function QuizPlayer({
     const nextQuestionId = getNextQuestionId(questions, questionId, answer);
     setLastBreakdownRoute(null);
     const screens = settings.breakdowns.filter(
-      (screen) => screen.afterQuestionId === questionId
+      (screen) =>
+        screen.afterQuestionId === questionId &&
+        (!screen.triggerOptionId || answer?.selectedOptionIds?.includes(screen.triggerOptionId))
     );
     if (screens.length > 0) {
       showBreakdownScreens(screens, {
